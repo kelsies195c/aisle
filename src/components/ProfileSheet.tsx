@@ -87,17 +87,17 @@ export function ProfileSheet({
             </h2>
           </div>
           <button type="button" className="aisle-icon-btn" onClick={onClose} aria-label="Close household profile">
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <p className="aisle-muted" style={{ marginTop: 0 }}>
-          Stored only in your browser&apos;s localStorage. Every scan is checked instantly against this profile (and sent as context when you ask).
+        <p style={{ marginTop: 0, fontSize: 13 }}>
+          Saved locally in your browser. Every product is checked against this list automatically.
         </p>
 
         <div className="aisle-sheet-section">
           <label htmlFor="profile-names" className="aisle-field-label">
-            Household / member names (optional)
+            Household names (optional)
           </label>
           <input
             id="profile-names"
@@ -121,7 +121,7 @@ export function ProfileSheet({
                   type="button"
                   aria-pressed={active}
                   data-testid={`allergen-chip-${allergen.id}`}
-                  className={active ? "aisle-chip is-active-danger" : "aisle-chip"}
+                  className={active ? "aisle-chip is-active" : "aisle-chip"}
                   onClick={() => toggleAllergy(allergen.id)}
                 >
                   {allergen.label}
@@ -202,7 +202,7 @@ export function ProfileSheet({
             <Trash2 size={16} aria-hidden />
             <span>Clear profile</span>
           </button>
-          <button type="button" className="aisle-search-btn" onClick={onClose} data-testid="profile-done-btn">
+          <button type="button" className="aisle-btn-primary" onClick={onClose} data-testid="profile-done-btn">
             Done
           </button>
         </div>

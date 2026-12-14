@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Code2, Copy, Loader2, Sparkles } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Code2, Copy } from "lucide-react";
 
 type TokenKind = "ident" | "state" | "comp" | "str" | "num" | "punct" | "plain";
 
@@ -36,22 +36,89 @@ export function tokenizeOpenUiLine(line: string): Token[] {
   return tokens;
 }
 
-export function OpenUiSourcePanel({
-  program,
+function formatModelShort(model?: string | null): string {
+  const clean = (model ?? "").trim().replace(/-instruct$/i, "");
+  return clean || "qwen3-next-80b";
+}
+
+export function OpenUiStatusBar({
   isStreaming,
   statementCount,
   answerSource,
   sourceNote,
+  elapsedSec,
+  modelName,
   open,
   onToggle,
 }: {
-  program: string;
   isStreaming: boolean;
   statementCount: number;
   answerSource: "live" | "recorded" | null;
   sourceNote: string | null;
+  elapsedSec?: number | null;
+  modelName?: string | null;
   open: boolean;
   onToggle: () => void;
+}) {
+  const secStr = typeof elapsedSec === "number" ? elapsedSec.toFixed(1) : "0.0";
+
+  return (
+    <div className="aisle-openui-bar" data-testid="openui-status-bar">
+      <div className="aisle-openui-bar__left">
+        {isStreaming ? (
+          <span className="aisle-openui-building" data-testid="building-screen-label">
+            <span>
+              Printing, <span data-testid="openui-component-count">{statementCount}</span>{" "}
+              {statementCount === 1 ? "part" : "parts"} so far
+            </span>
+          </span>
+        ) : answerSource === "live" ? (
+          <span className="aisle-source-badge is-live" data-testid="live-badge">
+            <span>
+              Printed in {secStr} s by {formatModelShort(modelName)}
+            </span>
+          </span>
+        ) : answerSource === "recorded" ? (
+          <span
+            className="aisle-source-badge is-recorded"
+            data-testid="recorded-badge"
+            title={sourceNote ?? undefined}
+          >
+            Demo answer, printed in {secStr} s
+          </span>
+        ) : (
+          <span className="aisle-openui-building">
+            <span>
+              Ready, <span data-testid="openui-component-count">{statementCount}</span>{" "}
+              {statementCount === 1 ? "part" : "parts"}
+            </span>
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className={open ? "aisle-openui-toggle is-open" : "aisle-openui-toggle"}
+        aria-expanded={open}
+        onClick={onToggle}
+        data-testid="view-openui-toggle"
+      >
+        <Code2 size={14} aria-hidden />
+        <span>View OpenUI</span>
+        {open ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+      </button>
+    </div>
+  );
+}
+
+export function OpenUiCodeBox({
+  program,
+  isStreaming,
+  open,
+}: {
+  program: string;
+  isStreaming: boolean;
+  open: boolean;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -72,98 +139,88 @@ export function OpenUiSourcePanel({
   };
 
   return (
-    <div className="aisle-openui-wrap">
-      <div className="aisle-openui-bar" data-testid="openui-status-bar">
-        <div className="aisle-openui-bar__left">
-          {isStreaming ? (
-            <span className="aisle-openui-building" data-testid="building-screen-label">
-              <Loader2 size={14} className="aisle-spin" aria-hidden />
-              <span>Building your screen…</span>
-            </span>
-          ) : answerSource === "live" ? (
-            <span className="aisle-source-badge is-live" data-testid="live-badge">
-              <Sparkles size={12} aria-hidden />
-              <span>Live OpenUI screen</span>
-            </span>
-          ) : answerSource === "recorded" ? (
-            <span
-              className="aisle-source-badge is-recorded"
-              data-testid="recorded-badge"
-              title={sourceNote ?? undefined}
-            >
-              Demo answer
-            </span>
-          ) : (
-            <span className="aisle-openui-building">
-              <span>OpenUI screen</span>
-            </span>
-          )}
-
-          <span className="aisle-openui-count" data-testid="openui-component-count">
-            {statementCount} {statementCount === 1 ? "component" : "components"}
+    <div
+      className={open ? "aisle-openui-drawer is-open" : "aisle-openui-drawer"}
+      data-testid="openui-source-panel"
+      aria-hidden={!open}
+    >
+      <div className="aisle-openui-codebox">
+        <div className="aisle-openui-codebox__head">
+          <span>
+            openui-lang, {lines.length} {lines.length === 1 ? "line" : "lines"}
+            {isStreaming ? ", streaming" : ""}
           </span>
+          <button
+            type="button"
+            className="aisle-openui-copy"
+            onClick={() => void handleCopy()}
+            disabled={!program}
+          >
+            {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+            <span>{copied ? "Copied" : "Copy"}</span>
+          </button>
         </div>
-
-        <button
-          type="button"
-          className={open ? "aisle-openui-toggle is-open" : "aisle-openui-toggle"}
-          aria-expanded={open}
-          onClick={onToggle}
-          data-testid="view-openui-toggle"
-        >
-          <Code2 size={14} aria-hidden />
-          <span>View OpenUI</span>
-          {open ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
-        </button>
-      </div>
-
-      <div
-        className={open ? "aisle-openui-drawer is-open" : "aisle-openui-drawer"}
-        data-testid="openui-source-panel"
-        aria-hidden={!open}
-      >
-        <div className="aisle-openui-drawer__inner">
-          <div className="aisle-openui-codebox">
-            <div className="aisle-openui-codebox__head">
-              <span className="aisle-openui-codebox__lang">
-                openui-lang · {lines.length} {lines.length === 1 ? "line" : "lines"}
-                {isStreaming ? " · streaming" : ""}
-              </span>
-              <button
-                type="button"
-                className="aisle-openui-copy"
-                onClick={() => void handleCopy()}
-                disabled={!program}
-              >
-                {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
-                <span>{copied ? "Copied" : "Copy"}</span>
-              </button>
-            </div>
-            <pre className="aisle-openui-code">
-              <code>
-                {lines.length === 0 ? (
-                  <span className="tok-plain">Waiting for OpenUI Lang stream…</span>
-                ) : (
-                  lines.map((line, i) => (
-                    <span key={i} className="aisle-openui-line">
-                      <span className="aisle-openui-ln" aria-hidden>
-                        {i + 1}
+        <pre className="aisle-openui-code">
+          <code>
+            {lines.length === 0 ? (
+              <span className="tok-plain">Waiting for OpenUI Lang stream...</span>
+            ) : (
+              lines.map((line, i) => (
+                <span key={i} className="aisle-openui-line">
+                  <span className="aisle-openui-ln" aria-hidden>
+                    {i + 1}
+                  </span>
+                  <span className="aisle-openui-src">
+                    {tokenizeOpenUiLine(line).map((tok, j) => (
+                      <span key={j} className={`tok-${tok.kind}`}>
+                        {tok.text}
                       </span>
-                      <span className="aisle-openui-src">
-                        {tokenizeOpenUiLine(line).map((tok, j) => (
-                          <span key={j} className={`tok-${tok.kind}`}>
-                            {tok.text}
-                          </span>
-                        ))}
-                      </span>
-                    </span>
-                  ))
-                )}
-              </code>
-            </pre>
-          </div>
-        </div>
+                    ))}
+                  </span>
+                </span>
+              ))
+            )}
+          </code>
+        </pre>
       </div>
+    </div>
+  );
+}
+
+export function OpenUiSourcePanel({
+  program,
+  isStreaming,
+  statementCount,
+  answerSource,
+  sourceNote,
+  elapsedSec,
+  modelName,
+  open,
+  onToggle,
+}: {
+  program: string;
+  isStreaming: boolean;
+  statementCount: number;
+  answerSource: "live" | "recorded" | null;
+  sourceNote: string | null;
+  elapsedSec?: number | null;
+  modelName?: string | null;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="aisle-openui-wrap">
+      <OpenUiStatusBar
+        isStreaming={isStreaming}
+        statementCount={statementCount}
+        answerSource={answerSource}
+        sourceNote={sourceNote}
+        elapsedSec={elapsedSec}
+        modelName={modelName}
+        open={open}
+        onToggle={onToggle}
+      />
+      <OpenUiCodeBox program={program} isStreaming={isStreaming} open={open} />
     </div>
   );
 }

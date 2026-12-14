@@ -1,27 +1,25 @@
 import React, { useMemo, useState } from "react";
 import { useIsQueryLoading, useIsStreaming, useStateField } from "@openuidev/react-lang";
-import { Button as OpenUIButton, Card as OpenUICard, Tag as OpenUITag, TextContentWrapper } from "@openuidev/react-ui";
-import { AlertTriangle, Check, CheckCircle2, Info, Plus, ShieldAlert, Sparkles } from "lucide-react";
+import { TextContentWrapper } from "@openuidev/react-ui";
+import { AlertTriangle, Check, CheckCircle2, Info, ShieldAlert } from "lucide-react";
 import { useAisleRuntime } from "../../lib/aisle-context";
 import type { SimilarProductItem } from "../../lib/off";
+import { EU_ALLERGENS } from "../../lib/profile";
 import { ProductThumb } from "../ProductThumb";
-
-const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
-const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
 
 // ─── Verdict ─────────────────────────────────────────────────────────────────
 
 const VERDICT_META: Record<
   string,
-  { tone: "contains" | "clear" | "may_contain" | "info"; badge: "danger" | "success" | "warning" | "info"; label: string }
+  { tone: "contains" | "clear" | "may_contain" | "info"; badge: "danger" | "success" | "warning" | "info" }
 > = {
-  contains: { tone: "contains", badge: "danger", label: "CONTAINS" },
-  danger: { tone: "contains", badge: "danger", label: "CONTAINS" },
-  clear: { tone: "clear", badge: "success", label: "NOT LISTED" },
-  safe: { tone: "clear", badge: "success", label: "NOT LISTED" },
-  may_contain: { tone: "may_contain", badge: "warning", label: "MAY CONTAIN" },
-  warning: { tone: "may_contain", badge: "warning", label: "MAY CONTAIN" },
-  info: { tone: "info", badge: "info", label: "LABEL FACT" },
+  contains: { tone: "contains", badge: "danger" },
+  danger: { tone: "contains", badge: "danger" },
+  clear: { tone: "clear", badge: "success" },
+  safe: { tone: "clear", badge: "success" },
+  may_contain: { tone: "may_contain", badge: "warning" },
+  warning: { tone: "may_contain", badge: "warning" },
+  info: { tone: "info", badge: "info" },
 };
 
 export function VerdictView({
@@ -55,10 +53,9 @@ export function VerdictView({
       data-testid="aisle-verdict"
       data-status={key}
     >
+      <div className="aisle-verdict__bar" aria-hidden />
       <div className="aisle-verdict__head">
-        <span className="aisle-verdict__icon-wrap" aria-hidden>
-          <Icon size={28} className="aisle-verdict__icon" />
-        </span>
+        <Icon size={44} className="aisle-verdict__icon" aria-hidden />
         <h2 className="aisle-verdict__title">{title}</h2>
       </div>
       {reasons.length > 0 && (
@@ -83,6 +80,33 @@ function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const ALLERGEN_UNDERLINE_TERMS = Array.from(
+  new Set([
+    ...EU_ALLERGENS.flatMap((a) => a.synonyms),
+    "blé",
+    "œuf",
+    "œufs",
+    "crème",
+    "sésame",
+    "soja",
+    "milk",
+    "hazelnuts",
+    "hazelnut",
+    "nuts",
+    "wheat",
+    "oats",
+    "soy",
+    "soya",
+  ]),
+)
+  .filter(Boolean)
+  .sort((a, b) => b.length - a.length);
+
+const ALLERGEN_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(${ALLERGEN_UNDERLINE_TERMS.map(escapeRegExp).join("|")})(?![\\p{L}\\p{N}])`,
+  "giu",
+);
+
 export function IngredientTextView({ text, highlight }: { text: string; highlight: string[] }) {
   const terms = useMemo(
     () => highlight.map((h) => h.trim()).filter(Boolean).sort((a, b) => b.length - a.length),
@@ -91,42 +115,73 @@ export function IngredientTextView({ text, highlight }: { text: string; highligh
 
   const parts = useMemo(() => {
     if (!text) return [];
-    if (!terms.length) return [{ text, match: false }];
-    const re = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
-    const out: { text: string; match: boolean }[] = [];
-    let last = 0;
-    for (const m of text.matchAll(re)) {
-      const idx = m.index ?? 0;
-      if (idx > last) out.push({ text: text.slice(last, idx), match: false });
-      out.push({ text: m[0], match: true });
-      last = idx + m[0].length;
+    const n = text.length;
+    const isMark = new Uint8Array(n);
+    const isAllergen = new Uint8Array(n);
+
+    if (terms.length > 0) {
+      const re = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
+      for (const m of text.matchAll(re)) {
+        const start = m.index ?? 0;
+        const end = Math.min(n, start + m[0].length);
+        for (let i = start; i < end; i++) isMark[i] = 1;
+      }
     }
-    if (last < text.length) out.push({ text: text.slice(last), match: false });
+
+    for (const m of text.matchAll(ALLERGEN_RE)) {
+      const start = m.index ?? 0;
+      const end = Math.min(n, start + m[0].length);
+      for (let i = start; i < end; i++) isAllergen[i] = 1;
+    }
+
+    const out: Array<{ text: string; mark: boolean; allergen: boolean }> = [];
+    let runStart = 0;
+    for (let i = 1; i <= n; i++) {
+      if (i === n || isMark[i] !== isMark[runStart] || isAllergen[i] !== isAllergen[runStart]) {
+        out.push({
+          text: text.slice(runStart, i),
+          mark: isMark[runStart] === 1,
+          allergen: isAllergen[runStart] === 1,
+        });
+        runStart = i;
+      }
+    }
     return out;
   }, [text, terms]);
 
   return (
-    <div className="aisle-reveal">
-      <OpenUICard variant="sunk" width="full">
-        <div className="aisle-ingredients" data-testid="aisle-ingredients">
-          <div className="aisle-section-kicker">Declared ingredients</div>
-          <p className="aisle-ingredients__body">
-            {parts.length ? (
-              parts.map((part, i) =>
-                part.match ? (
-                  <mark key={i} className="aisle-ingredients__mark">
-                    {part.text}
-                  </mark>
-                ) : (
-                  <React.Fragment key={i}>{part.text}</React.Fragment>
-                ),
-              )
-            ) : (
-              <span className="aisle-muted">No ingredients text listed on Open Food Facts.</span>
-            )}
-          </p>
-        </div>
-      </OpenUICard>
+    <div className="aisle-ingredients aisle-reveal" data-testid="aisle-ingredients">
+      <div className="aisle-section-head">Declared ingredients</div>
+      <p className="aisle-ingredients__body">
+        {parts.length ? (
+          parts.map((part, i) => {
+            if (part.mark) {
+              return (
+                <mark
+                  key={i}
+                  className={
+                    part.allergen
+                      ? "aisle-ingredients__mark aisle-ingredients__allergen"
+                      : "aisle-ingredients__mark"
+                  }
+                >
+                  {part.text}
+                </mark>
+              );
+            }
+            if (part.allergen) {
+              return (
+                <span key={i} className="aisle-ingredients__allergen">
+                  {part.text}
+                </span>
+              );
+            }
+            return <React.Fragment key={i}>{part.text}</React.Fragment>;
+          })
+        ) : (
+          <span className="aisle-muted">No ingredients text listed on Open Food Facts.</span>
+        )}
+      </p>
     </div>
   );
 }
@@ -139,6 +194,9 @@ export interface CompareRowInput {
   winner?: number | null;
 }
 
+const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
+const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+
 export function NutrientCompareView({
   products,
   rows,
@@ -146,54 +204,85 @@ export function NutrientCompareView({
   products: string[];
   rows: Array<{ props?: CompareRowInput } | CompareRowInput>;
 }) {
+  const { products: activeProducts } = useAisleRuntime();
   const cols = products.length ? products : ["Product A", "Product B"];
   const normalizedRows: CompareRowInput[] = rows
     .map((r) => ("props" in r && r.props ? r.props : (r as CompareRowInput)))
     .filter((r) => r && r.nutrient);
 
+  const findProductForCol = (name: string, idx: number) => {
+    if (!activeProducts?.length) return undefined;
+    const lower = name.trim().toLowerCase();
+    return (
+      activeProducts.find((p) => p.name.trim().toLowerCase() === lower) ??
+      activeProducts[idx]
+    );
+  };
+
   return (
-    <div className="aisle-reveal">
-      <OpenUICard variant="card" width="full">
-        <div className="aisle-compare" data-testid="aisle-compare">
-        <div className="aisle-section-kicker">Per 100 g / 100 ml comparison</div>
-        <div className="aisle-compare__scroll">
-          <table className="aisle-compare__table">
-            <thead>
-              <tr>
-                <th>Nutrient</th>
-                {cols.map((name, idx) => (
-                  <th key={idx}>{name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {normalizedRows.map((row, rIdx) => (
+    <div className="aisle-compare aisle-reveal" data-testid="aisle-compare">
+      <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 4 }}>
+        Nutrition Facts comparison (per 100 g / 100 ml)
+      </div>
+      <div className="aisle-compare__bar" aria-hidden />
+      <div className="aisle-compare__scroll">
+        <table className="aisle-compare__table">
+          <thead>
+            <tr>
+              <th>Nutrient</th>
+              {cols.map((name, idx) => {
+                const matched = findProductForCol(name, idx);
+                return (
+                  <th key={idx}>
+                    <div className="aisle-compare__col-head">
+                      {matched && (
+                        <ProductThumb
+                          src={matched.imageUrl}
+                          name={matched.name}
+                          category={matched.primaryCategory}
+                          source={matched.source}
+                          size="xs"
+                        />
+                      )}
+                      <span className="aisle-compare__col-name">{name}</span>
+                    </div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {normalizedRows.map((row, rIdx) => {
+              const isNutriScoreRow = /nutri[-\s]?score/i.test(row.nutrient);
+              return (
                 <tr key={rIdx}>
                   <td className="aisle-compare__label">{row.nutrient}</td>
                   {cols.map((_, cIdx) => {
                     const val = strs(row.values)[cIdx] ?? "—";
                     const isWinner = typeof row.winner === "number" && row.winner === cIdx;
+                    const nsGrade = val.trim().toLowerCase();
+                    const renderNsBadge = isNutriScoreRow && /^[a-e]$/.test(nsGrade);
                     return (
                       <td
                         key={cIdx}
                         className={isWinner ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}
                       >
-                        <span>{val}</span>
-                        {isWinner && (
-                          <span className="aisle-compare__win-badge" aria-label="Better">
-                            ✓
+                        {renderNsBadge ? (
+                          <span className={`aisle-ns aisle-ns--${nsGrade}`}>
+                            {nsGrade.toUpperCase()}
                           </span>
+                        ) : (
+                          <span>{val}</span>
                         )}
                       </td>
                     );
                   })}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-    </OpenUICard>
     </div>
   );
 }
@@ -245,7 +334,12 @@ export function FilterChipsView({
   };
 
   return (
-    <div className="aisle-filter-chips aisle-reveal" data-testid="aisle-filter-chips" role="group" aria-label="Filter alternatives">
+    <div
+      className="aisle-filter-chips aisle-reveal"
+      data-testid="aisle-filter-chips"
+      role="group"
+      aria-label="Filter alternatives"
+    >
       {parsedOptions.map((opt) => {
         const active = activeSet.has(opt.value);
         return (
@@ -292,8 +386,8 @@ export function ProductListView({ query }: { query: unknown }) {
   return (
     <div className="aisle-product-list aisle-reveal" data-testid="aisle-product-list">
       <div className="aisle-product-list__header">
-        <span className="aisle-section-kicker">
-          {category ? `Category: ${category}` : "Similar products"}
+        <span style={{ fontSize: 16, fontWeight: 600 }}>
+          {category ? `${category} (${items.length})` : `Similar products (${items.length})`}
         </span>
         {(filterUsed || filterRefetchCount > 0) && (
           <span
@@ -301,7 +395,7 @@ export function ProductListView({ query }: { query: unknown }) {
             className={filterUsed ? "aisle-zero-calls is-pulsing" : "aisle-zero-calls"}
             data-testid="zero-model-calls"
           >
-            <Sparkles size={13} aria-hidden /> 0 model calls · Open Food Facts
+            0 model calls, from Open Food Facts
           </span>
         )}
       </div>
@@ -320,11 +414,9 @@ export function ProductListView({ query }: { query: unknown }) {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <OpenUICard variant="sunk" width="full">
-          <p className="aisle-muted" style={{ margin: 0 }}>
-            No matching products found for these filters. Try clearing one filter chip above.
-          </p>
-        </OpenUICard>
+        <p className="aisle-muted" style={{ margin: "10px 0 0" }}>
+          No matching products found for these filters. Clear a filter above.
+        </p>
       ) : (
         <div className="aisle-product-list__items" style={{ opacity: isQueryLoading ? 0.65 : 1 }}>
           {items.map((item) => {
@@ -345,8 +437,8 @@ export function ProductListView({ query }: { query: unknown }) {
                   <div className="aisle-product-row__info">
                     <div className="aisle-product-row__name">{item.name}</div>
                     <div className="aisle-product-row__meta">
-                      <span>{item.brand}</span>
-                      {item.quantity && <span> · {item.quantity}</span>}
+                      {item.brand}
+                      {item.quantity ? `, ${item.quantity}` : ""}
                     </div>
                   </div>
                   <div className="aisle-product-row__metrics">
@@ -363,7 +455,7 @@ export function ProductListView({ query }: { query: unknown }) {
                     ) : null}
                     {item.nutriscore && (
                       <span
-                        className={`aisle-ns aisle-ns--badge aisle-ns--${item.nutriscore}`}
+                        className={`aisle-ns aisle-ns--${item.nutriscore}`}
                         title={`Nutri-Score ${item.nutriscore.toUpperCase()}`}
                       >
                         {item.nutriscore.toUpperCase()}
@@ -386,8 +478,8 @@ export function ProductListView({ query }: { query: unknown }) {
                       })
                     }
                   >
-                    {added ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                    <span>{added ? "In list" : "List"}</span>
+                    {added && <Check size={14} aria-hidden />}
+                    <span>{added ? "In list" : "+ List"}</span>
                   </button>
                 )}
               </div>
@@ -413,17 +505,14 @@ export function AdditiveCardView({
   notes: string;
 }) {
   return (
-    <div className="aisle-reveal">
-      <OpenUICard variant="card" width="full">
-        <div className="aisle-additive" data-testid="aisle-additive">
-          <div className="aisle-additive__top">
-            <span className="aisle-additive__code">{code}</span>
-            <OpenUITag text={role} variant="info" size="sm" />
-          </div>
-          <h3 className="aisle-additive__name">{name}</h3>
-          <p className="aisle-additive__notes">{notes}</p>
-        </div>
-      </OpenUICard>
+    <div className="aisle-additive aisle-reveal" data-testid="aisle-additive">
+      <div className="aisle-additive__bar" aria-hidden />
+      <div className="aisle-additive__top">
+        <span className="aisle-additive__code">{code}</span>
+        <span className="aisle-tag">{role}</span>
+      </div>
+      <h3 className="aisle-additive__name">{name}</h3>
+      <p className="aisle-additive__notes">{notes}</p>
     </div>
   );
 }
@@ -466,31 +555,71 @@ export function PricePer100gView({
   const per100B = compareName ? calc(priceB, gramsB) : null;
 
   return (
-    <div className="aisle-reveal">
-      <OpenUICard variant="card" width="full">
-        <div className="aisle-price-calc" data-testid="aisle-price-calc">
-        <div className="aisle-price-calc__head">
-          <div>
-            <div className="aisle-section-kicker">Unit price calculator</div>
-            <h3 style={{ margin: "2px 0 0", fontSize: "1.1rem" }}>{title || "Price per 100 g"}</h3>
+    <div className="aisle-price-calc aisle-reveal" data-testid="aisle-price-calc">
+      <div className="aisle-price-calc__head">
+        <span style={{ fontSize: 16, fontWeight: 600 }}>{title || "Price per 100 g"}</span>
+        <div className="aisle-currency-toggle" role="group" aria-label="Currency">
+          {(["€", "£", "$"] as const).map((sym) => (
+            <button
+              key={sym}
+              type="button"
+              className={currency === sym ? "is-active" : ""}
+              onClick={() => setCurrency(sym)}
+            >
+              {sym}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="aisle-price-calc__grid">
+        <div className="aisle-price-calc__item">
+          <div className="aisle-price-calc__name">{productName || "Product"}</div>
+          <div className="aisle-price-calc__inputs">
+            <label>
+              <span>Pack price ({currency})</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="3.49"
+                className="aisle-price-tag-input"
+                value={priceA}
+                onChange={(e) => setPriceA(e.target.value)}
+              />
+            </label>
+            <label>
+              <span>Size (g / ml)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="1"
+                className="aisle-price-size-input"
+                value={gramsA}
+                onChange={(e) => setGramsA(e.target.value)}
+              />
+            </label>
           </div>
-          <div className="aisle-currency-toggle" role="group" aria-label="Currency">
-            {(["€", "£", "$"] as const).map((sym) => (
-              <button
-                key={sym}
-                type="button"
-                className={currency === sym ? "is-active" : ""}
-                onClick={() => setCurrency(sym)}
-              >
-                {sym}
-              </button>
-            ))}
+          <div className="aisle-price-calc__result">
+            {per100A != null ? (
+              <>
+                <span className="aisle-price-calc__hero">
+                  {currency}
+                  {per100A.toFixed(2)}
+                </span>
+                <span className="aisle-muted">per 100 g / 100 ml</span>
+              </>
+            ) : (
+              <span className="aisle-muted">Type the shelf price above</span>
+            )}
           </div>
         </div>
 
-        <div className="aisle-price-calc__grid">
+        {compareName && (
           <div className="aisle-price-calc__item">
-            <div className="aisle-price-calc__name">{productName || "Product"}</div>
+            <div className="aisle-price-calc__name">{compareName}</div>
             <div className="aisle-price-calc__inputs">
               <label>
                 <span>Pack price ({currency})</span>
@@ -499,9 +628,10 @@ export function PricePer100gView({
                   inputMode="decimal"
                   min="0"
                   step="0.01"
-                  placeholder="e.g. 3.49"
-                  value={priceA}
-                  onChange={(e) => setPriceA(e.target.value)}
+                  placeholder="2.99"
+                  className="aisle-price-tag-input"
+                  value={priceB}
+                  onChange={(e) => setPriceB(e.target.value)}
                 />
               </label>
               <label>
@@ -511,90 +641,46 @@ export function PricePer100gView({
                   inputMode="numeric"
                   min="1"
                   step="1"
-                  value={gramsA}
-                  onChange={(e) => setGramsA(e.target.value)}
+                  className="aisle-price-size-input"
+                  value={gramsB}
+                  onChange={(e) => setGramsB(e.target.value)}
                 />
               </label>
             </div>
             <div className="aisle-price-calc__result">
-              {per100A != null ? (
+              {per100B != null ? (
                 <>
-                  <strong>
+                  <span className="aisle-price-calc__hero">
                     {currency}
-                    {per100A.toFixed(2)}
-                  </strong>{" "}
-                  <span>per 100 g/ml</span>
+                    {per100B.toFixed(2)}
+                  </span>
+                  <span className="aisle-muted">per 100 g / 100 ml</span>
                 </>
               ) : (
-                <span className="aisle-muted">Type the shelf price above</span>
+                <span className="aisle-muted">Type the second price</span>
               )}
             </div>
           </div>
-
-          {compareName && (
-            <div className="aisle-price-calc__item">
-              <div className="aisle-price-calc__name">{compareName}</div>
-              <div className="aisle-price-calc__inputs">
-                <label>
-                  <span>Pack price ({currency})</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    placeholder="e.g. 2.99"
-                    value={priceB}
-                    onChange={(e) => setPriceB(e.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>Size (g / ml)</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min="1"
-                    step="1"
-                    value={gramsB}
-                    onChange={(e) => setGramsB(e.target.value)}
-                  />
-                </label>
-              </div>
-              <div className="aisle-price-calc__result">
-                {per100B != null ? (
-                  <>
-                    <strong>
-                      {currency}
-                      {per100B.toFixed(2)}
-                    </strong>{" "}
-                    <span>per 100 g/ml</span>
-                  </>
-                ) : (
-                  <span className="aisle-muted">Type the second price</span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {per100A != null && per100B != null && (
-          <div className="aisle-price-calc__summary">
-            {Math.abs(per100A - per100B) < 0.005 ? (
-              "Both cost the same per 100 g/ml."
-            ) : per100A < per100B ? (
-              <>
-                <strong>{productName}</strong> is cheaper by {currency}
-                {(per100B - per100A).toFixed(2)} per 100 g/ml.
-              </>
-            ) : (
-              <>
-                <strong>{compareName}</strong> is cheaper by {currency}
-                {(per100A - per100B).toFixed(2)} per 100 g/ml.
-              </>
-            )}
-          </div>
         )}
       </div>
-    </OpenUICard>
+
+      {per100A != null && per100B != null && (
+        <div className="aisle-price-calc__summary">
+          {Math.abs(per100A - per100B) < 0.005 ? (
+            "Both cost the same per 100 g/ml."
+          ) : per100A < per100B ? (
+            <>
+              <strong>{productName}</strong> is cheaper by {currency}
+              {(per100B - per100A).toFixed(2)} per 100 g/ml.
+            </>
+          ) : (
+            <>
+              <strong>{compareName}</strong> is cheaper by {currency}
+              {(per100A - per100B).toFixed(2)} per 100 g/ml.
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -614,5 +700,3 @@ export function AisleTextView({ content, tone }: { content: string; tone?: strin
     </div>
   );
 }
-
-export { OpenUIButton, OpenUICard, OpenUITag };

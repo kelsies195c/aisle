@@ -43,11 +43,11 @@ export function ProfileStrip({
       data-status={match.status}
       role="status"
     >
-      <Icon size={compact ? 16 : 18} className="aisle-profile-strip__icon" aria-hidden />
+      <Icon size={compact ? 14 : 20} className="aisle-profile-strip__icon" aria-hidden />
       <div className="aisle-profile-strip__body">
         <div className="aisle-profile-strip__headline">{match.headline}</div>
         {!compact && matchedDetails.length > 0 && (
-          <div className="aisle-profile-strip__details">{matchedDetails.join(" · ")}</div>
+          <div className="aisle-profile-strip__details">{matchedDetails.join(", ")}</div>
         )}
         <div className="aisle-profile-strip__note">{match.note}</div>
       </div>

@@ -36,7 +36,7 @@ export function OcrFallbackPanel({
     setOcrError(null);
     setOcrConfidence(null);
     setOcrProgress(0.1);
-    setOcrStatus("Loading local OCR engine…");
+    setOcrStatus("Loading local OCR engine...");
     try {
       const result = await recognizeIngredientsLabel(file, (pct, status) => {
         setOcrProgress(pct);
@@ -46,14 +46,14 @@ export function OcrFallbackPanel({
       setOcrConfidence(result.confidence);
       setIngredientsText(result.text);
       if (!result.text) {
-        setOcrError("No readable text was detected in that image. You can type or edit the ingredients below.");
+        setOcrError("No readable text was detected in that image. Type or edit the ingredients below.");
       }
     } catch (err) {
       setHasOcrResult(true);
       setOcrError(
         err instanceof Error
-          ? `OCR could not read that image (${err.message}). Type or paste the ingredients below.`
-          : "OCR failed. Type or paste the ingredients below.",
+          ? `Could not read that image (${err.message}). Type or paste the ingredients below.`
+          : "Could not read that image. Type or paste the ingredients below.",
       );
     } finally {
       setRunningOcr(false);
@@ -85,8 +85,8 @@ export function OcrFallbackPanel({
     >
       <div className="aisle-not-found-card__head">
         <div>
-          <div className="aisle-section-kicker">
-            {mode === "not-found" ? "Not in the database yet" : "Works for any product"}
+          <div className="aisle-section-head" style={{ marginBottom: 8 }}>
+            <span>{mode === "not-found" ? "Not in the database yet" : "Offline label reader"}</span>
           </div>
           <h2 className="aisle-not-found-card__title">
             {mode === "not-found"
@@ -95,8 +95,8 @@ export function OcrFallbackPanel({
                 : `No Open Food Facts match for "${missingQuery}"`
               : "Photograph the ingredients label"}
           </h2>
-          <p className="aisle-muted" style={{ margin: "4px 0 0" }}>
-            Read the ingredients right on your device with offline OCR — the photo never leaves your browser.
+          <p className="aisle-muted" style={{ margin: "6px 0 0" }}>
+            Read the ingredients right on your device with offline OCR. The photo never leaves your browser.
           </p>
         </div>
         <button type="button" className="aisle-btn-ghost" onClick={onCancel}>
@@ -114,7 +114,11 @@ export function OcrFallbackPanel({
           data-testid="ocr-file-input"
           onChange={handleFileChange}
         />
-        <label htmlFor="aisle-ocr-file-input" className="aisle-scan-btn" role="button" tabIndex={0}
+        <label
+          htmlFor="aisle-ocr-file-input"
+          className="aisle-scan-btn"
+          role="button"
+          tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
@@ -123,7 +127,7 @@ export function OcrFallbackPanel({
           }}
         >
           {runningOcr ? <Loader2 size={18} className="aisle-spin" /> : <Camera size={18} />}
-          <span>{runningOcr ? "Reading label…" : "Photograph the ingredients label"}</span>
+          <span>{runningOcr ? "Reading label..." : "Photograph the ingredients label"}</span>
         </label>
 
         {mode === "not-found" && (
@@ -207,7 +211,7 @@ export function OcrFallbackPanel({
           <div className="aisle-ocr-form__foot">
             <button
               type="submit"
-              className="aisle-search-btn"
+              className="aisle-btn-primary"
               disabled={!ingredientsText.trim() || runningOcr}
               data-testid="ocr-use-btn"
             >

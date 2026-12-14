@@ -69,10 +69,10 @@ try {
       body: JSON.stringify({
         live: false,
         model: "recorded",
-        hourLeft: 12,
-        hourCap: 12,
-        dayLeft: 300,
-        dayCap: 300,
+        hourLeft: 30,
+        hourCap: 30,
+        dayLeft: 500,
+        dayCap: 500,
       }),
     });
   });

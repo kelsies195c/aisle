@@ -12,6 +12,8 @@ function readDevEnv(): AisleEnv {
     OPENUI_LLM_API_KEY: process.env.OPENUI_LLM_API_KEY,
     OPENUI_LLM_MODEL: process.env.OPENUI_LLM_MODEL,
     AISLE_LIVE: process.env.AISLE_LIVE,
+    AISLE_PER_IP_HOUR: process.env.AISLE_PER_IP_HOUR,
+    AISLE_PER_DAY: process.env.AISLE_PER_DAY,
   };
   const devVars = resolve(process.cwd(), ".dev.vars");
   if (existsSync(devVars)) {
@@ -24,7 +26,15 @@ function readDevEnv(): AisleEnv {
       if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
         val = val.slice(1, -1);
       }
-      if (!env[key] && (key === "OPENUI_LLM_API_BASE" || key === "OPENUI_LLM_API_KEY" || key === "OPENUI_LLM_MODEL" || key === "AISLE_LIVE")) {
+      if (
+        !env[key] &&
+        (key === "OPENUI_LLM_API_BASE" ||
+          key === "OPENUI_LLM_API_KEY" ||
+          key === "OPENUI_LLM_MODEL" ||
+          key === "AISLE_LIVE" ||
+          key === "AISLE_PER_IP_HOUR" ||
+          key === "AISLE_PER_DAY")
+      ) {
         env[key] = val;
       }
     }

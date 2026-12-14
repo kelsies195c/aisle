@@ -2,15 +2,53 @@ export interface DemoProductEntry {
   barcode: string;
   label: string;
   categoryLabel: string;
+  quantity: string;
+  imageUrl: string;
 }
 
 export const DEMO_PRODUCTS: DemoProductEntry[] = [
-  { barcode: "3017620422003", label: "Nutella", categoryLabel: "Spread" },
-  { barcode: "5449000000996", label: "Coca-Cola", categoryLabel: "Drink" },
-  { barcode: "5010029229110", label: "Weetabix Minis", categoryLabel: "Cereal" },
-  { barcode: "5410126116953", label: "Biscoff Smooth", categoryLabel: "Spread" },
-  { barcode: "5053990156009", label: "Pringles Original", categoryLabel: "Snack" },
-  { barcode: "5411188124689", label: "Alpro Oat Drink", categoryLabel: "Plant milk" },
+  {
+    barcode: "3017620422003",
+    label: "Nutella",
+    categoryLabel: "Spread",
+    quantity: "400 g",
+    imageUrl: "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.879.200.jpg",
+  },
+  {
+    barcode: "5449000000996",
+    label: "Coca-Cola",
+    categoryLabel: "Drink",
+    quantity: "330 ml",
+    imageUrl: "https://images.openfoodfacts.org/images/products/544/900/000/0996/front_en.1129.200.jpg",
+  },
+  {
+    barcode: "5010029229110",
+    label: "Weetabix Minis",
+    categoryLabel: "Cereal",
+    quantity: "500 g",
+    imageUrl: "https://images.openfoodfacts.org/images/products/501/002/922/9110/front_en.3.200.jpg",
+  },
+  {
+    barcode: "5410126116953",
+    label: "Biscoff Smooth",
+    categoryLabel: "Spread",
+    quantity: "400 g",
+    imageUrl: "https://images.openfoodfacts.org/images/products/541/012/611/6953/front_en.237.200.jpg",
+  },
+  {
+    barcode: "5053990156009",
+    label: "Pringles Original",
+    categoryLabel: "Snack",
+    quantity: "175 g",
+    imageUrl: "https://images.openfoodfacts.org/images/products/505/399/015/6009/front_fr.288.200.jpg",
+  },
+  {
+    barcode: "5411188124689",
+    label: "Alpro Oat Drink",
+    categoryLabel: "Plant milk",
+    quantity: "1 l",
+    imageUrl: "https://images.openfoodfacts.org/images/products/541/118/812/4689/front_en.486.200.jpg",
+  },
 ];
 
 export interface NutrientValues {

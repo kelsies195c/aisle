@@ -42,69 +42,73 @@ export function ProductCard({
         />
 
         <div className="aisle-product-card__info">
-          <div className="aisle-product-card__top-row">
-            <div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                {role && <span className="aisle-role-badge">Product {role}</span>}
-                {product.source === "ocr" && (
-                  <span className="aisle-role-badge">Ingredients photo</span>
-                )}
-              </div>
-              <h2 className="aisle-product-card__name">{product.name}</h2>
-              <p className="aisle-product-card__brand">
-                {product.brand}
-                {product.quantity ? ` · ${product.quantity}` : ""}
-              </p>
-            </div>
-            <div className="aisle-product-card__actions">
-              {onAddToList && (
-                <button
-                  type="button"
-                  className={inList ? "aisle-btn-ghost is-added" : "aisle-btn-ghost"}
-                  onClick={onAddToList}
-                  data-testid="card-add-to-list"
-                >
-                  {inList ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                  <span>{inList ? "In list" : "Add to list"}</span>
-                </button>
-              )}
-              {onCompare && !comparingActive && (
-                <button type="button" className="aisle-btn-ghost" onClick={onCompare}>
-                  <ArrowLeftRight size={16} aria-hidden />
-                  <span>Compare</span>
-                </button>
-              )}
-              {onRemove && (
-                <button
-                  type="button"
-                  className="aisle-icon-btn"
-                  onClick={onRemove}
-                  aria-label={`Remove ${product.name}`}
-                >
-                  <X size={18} />
-                </button>
-              )}
-            </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+            {role && <span className="aisle-role-badge">Product {role}</span>}
+            {product.source === "ocr" && <span className="aisle-role-badge">Ingredients photo</span>}
           </div>
+
+          <h2 className="aisle-product-card__name">{product.name}</h2>
+          <p className="aisle-product-card__brand">
+            {product.brand}
+            {product.quantity ? `, ${product.quantity}` : ""}
+          </p>
 
           <div className="aisle-scores">
             <span
-              className={`aisle-score-pill ${product.nutriscore ? `aisle-ns--${product.nutriscore}` : "aisle-score-pill--muted"}`}
+              className="aisle-score-group"
               title="Nutri-Score as published by Open Food Facts"
             >
-              Nutri-Score {product.nutriscore ? product.nutriscore.toUpperCase() : "—"}
+              <span className={product.nutriscore ? `aisle-ns aisle-ns--${product.nutriscore}` : "aisle-ns--muted"}>
+                {product.nutriscore ? product.nutriscore.toUpperCase() : "—"}
+              </span>
+              <span>Nutri</span>
             </span>
             <span
-              className={`aisle-score-pill ${product.nova ? `aisle-nova--${product.nova}` : "aisle-score-pill--muted"}`}
-              title="NOVA food processing group (1–4)"
+              className="aisle-score-group"
+              title="NOVA food processing group (1-4)"
             >
-              NOVA {product.nova ?? "—"}
+              <span className="aisle-nova-badge">{product.nova ?? "—"}</span>
+              <span>NOVA</span>
             </span>
           </div>
         </div>
+
+        {onRemove && (
+          <button
+            type="button"
+            className="aisle-icon-btn"
+            onClick={onRemove}
+            aria-label={`Remove ${product.name}`}
+          >
+            <X size={18} />
+          </button>
+        )}
       </div>
 
-      <ProfileStrip match={profileMatch} onOpenProfile={onOpenProfile} />
+      <div className="aisle-product-card__actions">
+        {onAddToList && (
+          <button
+            type="button"
+            className={inList ? "aisle-btn-ghost is-added" : "aisle-btn-ghost"}
+            onClick={onAddToList}
+            data-testid="card-add-to-list"
+          >
+            {inList ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+            <span>{inList ? "In list" : "Add to list"}</span>
+          </button>
+        )}
+        {onCompare && !comparingActive && (
+          <button type="button" className="aisle-btn-ghost" onClick={onCompare}>
+            <ArrowLeftRight size={16} aria-hidden />
+            <span>Compare</span>
+          </button>
+        )}
+      </div>
+
+      <div className="aisle-household-bar">
+        <div className="aisle-household-bar__head">Household check</div>
+        <ProfileStrip match={profileMatch} onOpenProfile={onOpenProfile} />
+      </div>
 
       <div className="aisle-tag-rows">
         {product.allergens.length > 0 ? (
@@ -119,7 +123,7 @@ export function ProductCard({
         ) : (
           <div className="aisle-tag-row">
             <span className="aisle-tag-row__label">Allergens:</span>
-            <span className="aisle-tag aisle-tag--neutral">
+            <span className="aisle-tag">
               {product.source === "ocr" ? "See label photo text" : "None declared"}
             </span>
           </div>

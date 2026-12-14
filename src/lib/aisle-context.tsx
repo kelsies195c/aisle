@@ -1,7 +1,10 @@
 import React, { createContext, useContext } from "react";
+import type { ProductSummary } from "./off";
 import type { AddToListInput } from "./shopping-list";
 
 export interface AisleRuntimeValue {
+  /** Currently active product(s) in the workspace, for photos/metadata inside OpenUI tables. */
+  products?: ProductSummary[];
   /** Number of times `similar` Query ran after initial load due to filter taps. */
   filterRefetchCount: number;
   /** True once the user has tapped at least one FilterChips option on the current screen. */

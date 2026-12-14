@@ -21,7 +21,7 @@ function classifyCameraError(err: unknown): { kind: CameraErrorKind; message: st
   if (name === "NotAllowedError" || name === "PermissionDeniedError" || /permission|denied/i.test(msg)) {
     return {
       kind: "denied",
-      message: "Camera permission was denied. Allow camera access in your browser settings, or photograph the ingredients label / try a demo product instead.",
+      message: "Camera permission was denied. Allow camera access, or photograph the label or try a demo product.",
     };
   }
   if (
@@ -32,12 +32,12 @@ function classifyCameraError(err: unknown): { kind: CameraErrorKind; message: st
   ) {
     return {
       kind: "no_camera",
-      message: "No camera was found on this device. You can upload a photo of the ingredients label, type a barcode, or try a demo product.",
+      message: "No camera found. Type the barcode or try a demo product.",
     };
   }
   return {
     kind: "generic",
-    message: `Camera unavailable${msg ? ` (${msg})` : ""}. You can upload a photo of the ingredients label, type a barcode, or try a demo product.`,
+    message: `Camera unavailable${msg ? ` (${msg})` : ""}. Type the barcode or try a demo product.`,
   };
 }
 
@@ -84,7 +84,7 @@ export function BarcodeScannerModal({
       if (!navigator.mediaDevices?.getUserMedia) {
         setError({
           kind: "no_camera",
-          message: "No camera API is available in this browser. Upload a photo of the ingredients label, type a barcode, or try a demo product.",
+          message: "No camera found. Type the barcode or try a demo product.",
         });
         return;
       }
@@ -170,13 +170,13 @@ export function BarcodeScannerModal({
         <div className="aisle-modal__head">
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Camera size={20} aria-hidden />
-            <strong>Scan barcode</strong>
+            <h2 className="aisle-modal__title">Scan barcode</h2>
             {engine && !error && (
               <span className="aisle-pill-subtle">{engine === "native" ? "Native" : "ZXing"}</span>
             )}
           </div>
           <button type="button" className="aisle-icon-btn" onClick={onClose} aria-label="Close scanner">
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
@@ -187,7 +187,7 @@ export function BarcodeScannerModal({
               {onPhotoFallback && (
                 <button
                   type="button"
-                  className="aisle-search-btn"
+                  className="aisle-btn-primary"
                   onClick={() => {
                     onClose();
                     onPhotoFallback();
@@ -198,7 +198,7 @@ export function BarcodeScannerModal({
                 </button>
               )}
               <button type="button" className="aisle-btn-ghost" onClick={onClose}>
-                Use demo / recorded answers
+                Use demo products
               </button>
             </div>
           </div>
@@ -209,7 +209,7 @@ export function BarcodeScannerModal({
           </div>
         )}
 
-        <p className="aisle-muted" style={{ margin: "10px 0 0", fontSize: "0.85rem" }}>
+        <p className="aisle-muted" style={{ margin: "10px 0 0" }}>
           Point the camera at an EAN-13, EAN-8, UPC-A, or UPC-E grocery barcode.
         </p>
       </div>

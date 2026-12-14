@@ -14,9 +14,6 @@ import {
   FilterChipsView,
   IngredientTextView,
   NutrientCompareView,
-  OpenUIButton,
-  OpenUICard,
-  OpenUITag,
   PricePer100gView,
   ProductListView,
   VerdictView,
@@ -178,13 +175,16 @@ export const Tag = defineComponent({
     variant: z.enum(["neutral", "info", "success", "warning", "danger"]).optional(),
     size: z.enum(["sm", "md", "lg"]).optional(),
   }),
-  component: ({ props }) => (
-    <OpenUITag
-      text={str(props.text)}
-      variant={props.variant ?? "neutral"}
-      size={props.size ?? "sm"}
-    />
-  ),
+  component: ({ props }) => {
+    const v = props.variant ?? "neutral";
+    const cls =
+      v === "danger"
+        ? "aisle-tag aisle-tag--allergen"
+        : v === "warning"
+          ? "aisle-tag aisle-tag--trace"
+          : "aisle-tag";
+    return <span className={cls}>{str(props.text)}</span>;
+  },
 });
 
 export const Button = defineComponent({
@@ -201,15 +201,16 @@ export const Button = defineComponent({
     const formName = useFormName();
     const isStreaming = useIsStreaming();
     const label = str(props.label);
+    const cls = props.variant === "primary" ? "aisle-btn-primary" : "aisle-btn-secondary";
     return (
-      <OpenUIButton
-        variant={props.variant ?? "secondary"}
-        size="medium"
+      <button
+        type="button"
+        className={cls}
         disabled={isStreaming}
         onClick={() => triggerAction(label, formName, props.action as ActionPlan | undefined)}
       >
         {label}
-      </OpenUIButton>
+      </button>
     );
   },
 });
@@ -246,18 +247,18 @@ export const Card = defineComponent({
     gap: z.enum(["none", "xs", "s", "m", "l", "xl"]).optional(),
   }),
   component: ({ props, renderNode }) => (
-    <OpenUICard
-      variant={props.variant ?? "card"}
-      width="full"
+    <div
+      className="aisle-ruled-group"
       style={{
         display: "flex",
         flexDirection: props.direction ?? "column",
         flexWrap: props.direction === "row" ? "wrap" : "nowrap",
         gap: gapMap[props.gap ?? "m"] ?? gapMap.m,
+        width: "100%",
       }}
     >
       {renderNode(props.children)}
-    </OpenUICard>
+    </div>
   ),
 });
 
@@ -273,6 +274,7 @@ export const Stack = defineComponent({
   }),
   component: ({ props, renderNode }) => (
     <div
+      className="aisle-stack"
       style={{
         display: "flex",
         flexDirection: props.direction ?? "column",

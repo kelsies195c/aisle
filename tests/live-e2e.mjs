@@ -81,8 +81,8 @@ try {
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
 
   const quotaText = await page.getByTestId("quota-status").innerText();
-  if (!/^Live\s·/i.test(quotaText) || /AISLE_LIVE/i.test(quotaText)) {
-    throw new Error(`Expected friendly live mode in quota pill, got: ${quotaText}`);
+  if (!/^Live model,\s*\d+\s+questions left this hour/i.test(quotaText) || /AISLE_LIVE/i.test(quotaText)) {
+    throw new Error(`Expected friendly live mode in quota status, got: ${quotaText}`);
   }
 
   // Click Nutella demo product

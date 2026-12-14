@@ -143,10 +143,10 @@ try {
       body: JSON.stringify({
         live: false,
         model: "recorded",
-        hourLeft: 12,
-        hourCap: 12,
-        dayLeft: 300,
-        dayCap: 300,
+        hourLeft: 30,
+        hourCap: 30,
+        dayLeft: 500,
+        dayCap: 500,
       }),
     });
   });
@@ -191,8 +191,8 @@ try {
   // 1. Load Home (390px light)
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   const statusPillText = await page.getByTestId("quota-status").innerText();
-  if (/AISLE_LIVE/i.test(statusPillText) || !statusPillText.includes("Demo answers (live model resting)")) {
-    throw new Error(`Expected friendly resting status pill, got: ${statusPillText}`);
+  if (/AISLE_LIVE/i.test(statusPillText) || !statusPillText.includes("Demo answers, live model resting")) {
+    throw new Error(`Expected friendly resting status text, got: ${statusPillText}`);
   }
   await page.getByTestId("how-it-works-line").waitFor({ state: "visible" });
   await page.screenshot({ path: resolve(SHOTS_DIR, "01-home-mobile-light.png"), fullPage: true });
@@ -359,10 +359,10 @@ try {
       body: JSON.stringify({
         live: true,
         model: "qwen3-next-80b-instruct",
-        hourLeft: 11,
-        hourCap: 12,
-        dayLeft: 299,
-        dayCap: 300,
+        hourLeft: 29,
+        hourCap: 30,
+        dayLeft: 499,
+        dayCap: 500,
       }),
     });
   });
@@ -401,7 +401,7 @@ try {
       });
       return new Response(stream, {
         status: 200,
-        headers: { "Content-Type": "text/plain; charset=utf-8", "x-aisle-left": "11" },
+        headers: { "Content-Type": "text/plain; charset=utf-8", "x-aisle-left": "29" },
       });
     };
   });

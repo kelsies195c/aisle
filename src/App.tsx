@@ -9,14 +9,12 @@ import {
   Barcode,
   Camera,
   Check,
-  History,
   ListChecks,
   Loader2,
   Moon,
   Plus,
   Search,
   Send,
-  Sparkles,
   Sun,
   UserCheck,
   WifiOff,
@@ -24,7 +22,7 @@ import {
 import type { QuotaSnapshot } from "../functions/lib/quota";
 import { BarcodeScannerModal } from "./components/BarcodeScanner";
 import { OcrFallbackPanel } from "./components/OcrFallbackPanel";
-import { OpenUiSourcePanel } from "./components/openui/OpenUiSourcePanel";
+import { OpenUiCodeBox, OpenUiStatusBar } from "./components/openui/OpenUiSourcePanel";
 import { ProductCard } from "./components/ProductCard";
 import { ProductThumb } from "./components/ProductThumb";
 import { ProfileSheet } from "./components/ProfileSheet";
@@ -70,13 +68,35 @@ function loadInitialTheme(): "light" | "dark" {
   return "light";
 }
 
-function formatModelLabel(model: string): string {
-  return model.trim().replace(/-instruct$/i, "");
-}
-
 interface LookupErrorState {
   kind: "offline" | "off_down" | "generic";
   message: string;
+}
+
+function ShelfThumb({ src, alt }: { src: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <span className="aisle-thumb__initials" aria-hidden>
+        {alt
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0] ?? "")
+          .join("")
+          .toUpperCase()}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="aisle-shelf-item__img"
+      loading="eager"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 export function App() {
@@ -112,12 +132,14 @@ export function App() {
   const [answerSource, setAnswerSource] = useState<"live" | "recorded" | null>(null);
   const [sourceNote, setSourceNote] = useState<string | null>(null);
   const [fallbackKind, setFallbackKind] = useState<AskFallbackKind | null>(null);
+  const [elapsedSec, setElapsedSec] = useState<number | null>(null);
 
   const [quota, setQuota] = useState<QuotaSnapshot | null>(null);
   const [filterRefetchCount, setFilterRefetchCount] = useState(0);
   const [filterUsed, setFilterUsed] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const askStartedRef = useRef<number>(0);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const demoStripRef = useRef<HTMLDivElement | null>(null);
 
@@ -194,6 +216,7 @@ export function App() {
     setAnswerSource(null);
     setSourceNote(null);
     setFallbackKind(null);
+    setElapsedSec(null);
     setFilterRefetchCount(0);
     setFilterUsed(false);
   }, []);
@@ -226,14 +249,14 @@ export function App() {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       return {
         kind: "offline",
-        message: "You are offline. Use recent scans, recorded demo products, or photograph the ingredients label instead.",
+        message: "You are offline. Try a recent scan, a demo shelf product, or photograph the ingredients label.",
       };
     }
     const msg = err instanceof Error ? err.message : "Could not load product from Open Food Facts.";
     if (/5\d\d|returned 5|network|failed to fetch|load failed/i.test(msg)) {
       return {
         kind: "off_down",
-        message: `Open Food Facts is unreachable right now (${msg}). You can photograph the ingredients label or try a recorded demo product.`,
+        message: `Open Food Facts is unreachable right now (${msg}). Photograph the ingredients label or pick a demo product below.`,
       };
     }
     return { kind: "generic", message: msg };
@@ -301,6 +324,7 @@ export function App() {
       const ctrl = new AbortController();
       abortRef.current = ctrl;
 
+      askStartedRef.current = performance.now();
       setActiveQuestion(trimmed);
       setQuestionInput(trimmed);
       setProgram("");
@@ -309,6 +333,7 @@ export function App() {
       setAnswerSource(null);
       setSourceNote(null);
       setFallbackKind(null);
+      setElapsedSec(null);
       setFilterRefetchCount(0);
       setFilterUsed(false);
 
@@ -326,6 +351,7 @@ export function App() {
       });
 
       if (ctrl.signal.aborted) return;
+      setElapsedSec(Math.max(0.1, (performance.now() - askStartedRef.current) / 1000));
       setIsStreaming(false);
       setAnswerSource(res.source);
       setSourceNote(res.reason ?? null);
@@ -355,6 +381,7 @@ export function App() {
 
   const runtimeValue = useMemo(
     () => ({
+      products,
       filterRefetchCount,
       filterUsed,
       markFilterUsed: () => setFilterUsed(true),
@@ -362,7 +389,7 @@ export function App() {
       onAddToList: handleAddToList,
       isInShoppingList,
     }),
-    [filterRefetchCount, filterUsed, handleAddToList, isInShoppingList, loadBarcode],
+    [products, filterRefetchCount, filterUsed, handleAddToList, isInShoppingList, loadBarcode],
   );
 
   const suggestions = useMemo(() => suggestedQuestionsFor(products), [products]);
@@ -371,15 +398,16 @@ export function App() {
     profile.allergies.length + profile.diets.length + profile.avoidWords.length;
 
   const statusLine = !isOnline
-    ? "Offline · demo answers"
+    ? "Offline, demo answers"
     : quota
       ? quota.live
-        ? `Live · ${formatModelLabel(quota.model)} · ${quota.hourLeft} left this hour`
-        : "Demo answers (live model resting)"
-      : "Checking status…";
+        ? `Live model, ${quota.hourLeft} questions left this hour`
+        : "Demo answers, live model resting"
+      : "Checking status...";
 
   const statementCount = parseResult?.meta.statementCount ?? 0;
   const householdConfigured = isProfileConfigured(profile);
+  const showSourceDock = Boolean(products.length > 0 && (activeQuestion || program) && openUiOpen);
 
   const goHome = () => {
     clearAnswer();
@@ -394,7 +422,7 @@ export function App() {
 
   return (
     <ThemeProvider mode={theme}>
-      <div className="aisle-shell">
+      <div className={showSourceDock ? "aisle-shell has-source-dock" : "aisle-shell"}>
         <header className="aisle-header">
           <div className="aisle-header__brand">
             {(products.length > 0 || view === "list") && (
@@ -404,16 +432,10 @@ export function App() {
                 onClick={goHome}
                 aria-label="Back to home"
               >
-                <ArrowLeft size={20} />
+                <ArrowLeft size={18} />
               </button>
             )}
-            <span className="aisle-logo" aria-hidden>
-              🛒
-            </span>
-            <div>
-              <h1 className="aisle-title">Aisle</h1>
-              <p className="aisle-subtitle">Scan a product. Tap a question. Get the right screen.</p>
-            </div>
+            <h1 className="aisle-title">Aisle</h1>
           </div>
 
           <nav className="aisle-header__nav" aria-label="App navigation">
@@ -423,8 +445,8 @@ export function App() {
               onClick={() => setView((v) => (v === "list" ? "scanner" : "list"))}
               data-testid="nav-list-btn"
             >
-              <ListChecks size={16} aria-hidden />
-              <span>List ({shoppingList.length})</span>
+              <ListChecks size={15} aria-hidden />
+              <span>List {shoppingList.length}</span>
             </button>
 
             <button
@@ -433,9 +455,9 @@ export function App() {
               onClick={() => setProfileOpen(true)}
               data-testid="nav-profile-btn"
             >
-              <UserCheck size={16} aria-hidden />
+              <UserCheck size={15} aria-hidden />
               <span>
-                Profile{profileCount > 0 ? ` (${profileCount})` : ""}
+                Household{profileCount > 0 ? ` (${profileCount})` : ""}
               </span>
             </button>
 
@@ -447,15 +469,12 @@ export function App() {
               title={theme === "light" ? "Dark theme" : "Light theme"}
               data-testid="theme-toggle-btn"
             >
-              {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
+              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
             </button>
 
-            <div className="aisle-status-pill" data-testid="quota-status" title="Live OpenUI model quota">
-              <span
-                className={`aisle-dot ${!isOnline || quota?.live === false ? "is-off" : "is-live"}`}
-              />
-              <span>{statusLine}</span>
-            </div>
+            <span className="aisle-header__status" data-testid="quota-status">
+              {statusLine}
+            </span>
           </nav>
         </header>
 
@@ -463,7 +482,7 @@ export function App() {
           <div className="aisle-notice-banner is-warning" role="status" data-testid="offline-banner">
             <WifiOff size={18} aria-hidden />
             <span>
-              You&apos;re offline. Cached scans, recorded answers, and label-photo OCR still work without internet.
+              You are offline. Cached scans, demo answers, and label-photo OCR still work without internet.
             </span>
           </div>
         )}
@@ -505,7 +524,6 @@ export function App() {
             />
           ) : (
             <>
-              {/* Scanner + search bar (shown on Home or while picking a second product to compare) */}
               {(products.length === 0 || comparePickerOpen) && (
                 <section className="aisle-finder" aria-label="Find a product">
                   {comparePickerOpen && products[0] && (
@@ -523,50 +541,58 @@ export function App() {
                     </div>
                   )}
 
-                  <div className="aisle-finder__controls">
-                    <button
-                      type="button"
-                      className="aisle-scan-btn"
-                      onClick={() => setScannerOpen(true)}
-                      data-testid="open-scanner-btn"
-                    >
-                      <Barcode size={22} aria-hidden />
-                      <span>{comparePickerOpen ? "Scan product to compare" : "Scan a barcode"}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="aisle-btn-ghost aisle-photo-btn"
-                      onClick={() => {
-                        setNotFoundQuery(null);
-                        setProductError(null);
-                        setOcrPanelOpen((v) => !v);
-                      }}
-                      data-testid="open-ocr-btn"
-                    >
-                      <Camera size={18} aria-hidden />
-                      <span>Photo label</span>
-                    </button>
-
-                    <form className="aisle-search-form" onSubmit={handleLookupSubmit}>
-                      <input
-                        type="search"
-                        className="aisle-input"
-                        placeholder="Barcode (e.g. 3017620422003) or product name"
-                        value={queryText}
-                        onChange={(e) => setQueryText(e.target.value)}
-                        aria-label="Barcode or product name"
-                      />
+                  <div className="aisle-finder__top">
+                    <div className="aisle-finder__controls">
                       <button
-                        type="submit"
-                        className="aisle-search-btn"
-                        disabled={loadingProduct || !queryText.trim()}
-                        aria-label="Look up product"
+                        type="button"
+                        className="aisle-scan-btn"
+                        onClick={() => setScannerOpen(true)}
+                        data-testid="open-scanner-btn"
                       >
-                        {loadingProduct ? <Loader2 size={18} className="aisle-spin" /> : <Search size={18} />}
-                        <span>Look up</span>
+                        <Barcode size={22} aria-hidden />
+                        <span>{comparePickerOpen ? "Scan product to compare" : "Scan a barcode"}</span>
                       </button>
-                    </form>
+
+                      <form className="aisle-search-form" onSubmit={handleLookupSubmit}>
+                        <input
+                          type="search"
+                          className="aisle-input"
+                          placeholder="Type a barcode or name"
+                          value={queryText}
+                          onChange={(e) => setQueryText(e.target.value)}
+                          aria-label="Barcode or product name"
+                        />
+                        <button
+                          type="submit"
+                          className="aisle-search-btn"
+                          disabled={loadingProduct || !queryText.trim()}
+                          aria-label="Look up product"
+                        >
+                          {loadingProduct ? <Loader2 size={18} className="aisle-spin" /> : <Search size={18} />}
+                          <span>Look up</span>
+                        </button>
+                      </form>
+
+                      <button
+                        type="button"
+                        className="aisle-btn-ghost aisle-photo-btn"
+                        onClick={() => {
+                          setNotFoundQuery(null);
+                          setProductError(null);
+                          setOcrPanelOpen((v) => !v);
+                        }}
+                        data-testid="open-ocr-btn"
+                      >
+                        <Camera size={18} aria-hidden />
+                        <span>Photo label</span>
+                      </button>
+                    </div>
+
+                    {!comparePickerOpen && (
+                      <p className="aisle-how-it-works" data-testid="how-it-works-line">
+                        Scan a product, tap a question, and Aisle builds the screen for that question.
+                      </p>
+                    )}
                   </div>
 
                   {loadingProduct && (
@@ -599,7 +625,7 @@ export function App() {
                             demoStripRef.current?.scrollIntoView({ behavior: "smooth" });
                           }}
                         >
-                          <span>Use recorded demo products below</span>
+                          <span>Use demo shelf below</span>
                         </button>
                       </div>
                     </div>
@@ -625,7 +651,7 @@ export function App() {
 
                   {searchResults.length > 0 && (
                     <div className="aisle-search-results" data-testid="search-results">
-                      <div className="aisle-section-kicker">Pick a product</div>
+                      <div className="aisle-section-head">Pick a product</div>
                       <div className="aisle-search-results__grid">
                         {searchResults.map((hit) => {
                           const match = matchProductAgainstProfile(hit, profile);
@@ -647,11 +673,21 @@ export function App() {
                                 <div className="aisle-product-row__info">
                                   <div className="aisle-product-row__name">{hit.name}</div>
                                   <div className="aisle-product-row__meta">
-                                    {hit.brand} {hit.quantity ? `· ${hit.quantity}` : ""}
+                                    {hit.brand}
+                                    {hit.quantity ? `, ${hit.quantity}` : ""}
                                   </div>
                                 </div>
                                 {match.configured && (
-                                  <span className={`aisle-profile-dot is-${match.status}`} title={match.headline}>
+                                  <span
+                                    className={`aisle-tag ${
+                                      match.status === "red"
+                                        ? "aisle-tag--allergen"
+                                        : match.status === "amber"
+                                          ? "aisle-tag--trace"
+                                          : ""
+                                    }`}
+                                    title={match.headline}
+                                  >
                                     {match.status === "red" ? "Alert" : match.status === "amber" ? "Check" : "Clear"}
                                   </span>
                                 )}
@@ -675,8 +711,8 @@ export function App() {
                                   })
                                 }
                               >
-                                {inList ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                                <span>{inList ? "In list" : "List"}</span>
+                                {inList ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
+                                <span>{inList ? "In list" : "+ List"}</span>
                               </button>
                             </div>
                           );
@@ -685,22 +721,29 @@ export function App() {
                     </div>
                   )}
 
-                  <div className="aisle-demo-strip" ref={demoStripRef}>
-                    <div className="aisle-section-kicker">
-                      {comparePickerOpen ? "Or pick a demo product to compare" : "Try a demo grocery product"}
+                  <div className="aisle-shelf-block" ref={demoStripRef}>
+                    <div className="aisle-section-head">
+                      <span>{comparePickerOpen ? "Pick a shelf product to compare" : "Demo shelf"}</span>
                     </div>
-                    <div className="aisle-demo-strip__grid">
+                    <div className="aisle-shelf-grid">
                       {DEMO_PRODUCTS.map((demo) => (
                         <button
                           key={demo.barcode}
                           type="button"
-                          className="aisle-demo-chip"
+                          className="aisle-shelf-item"
                           data-testid={`demo-${demo.barcode}`}
                           disabled={loadingProduct}
                           onClick={() => void loadBarcode(demo.barcode, comparePickerOpen)}
                         >
-                          <span className="aisle-demo-chip__cat">{demo.categoryLabel}</span>
-                          <span className="aisle-demo-chip__name">{demo.label}</span>
+                          <div className="aisle-shelf-item__stage">
+                            <div className="aisle-shelf-item__photo-box">
+                              <ShelfThumb src={demo.imageUrl} alt={demo.label} />
+                            </div>
+                          </div>
+                          <div className="aisle-shelf-item__tag">
+                            <span className="aisle-shelf-item__name">{demo.label}</span>
+                            <span className="aisle-shelf-item__meta">{demo.quantity}</span>
+                          </div>
                         </button>
                       ))}
                     </div>
@@ -708,14 +751,14 @@ export function App() {
 
                   {householdConfigured && (
                     <div className="aisle-household-row" data-testid="home-household-row">
-                      <div className="aisle-household-row__head">
-                        <span className="aisle-section-kicker">
-                          <UserCheck size={13} aria-hidden style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                          Your household{profile.names.trim() ? ` · ${profile.names.trim()}` : ""}
+                      <div className="aisle-section-head">
+                        <span>
+                          Your household{profile.names.trim() ? `, ${profile.names.trim()}` : ""}
                         </span>
                         <button
                           type="button"
-                          className="aisle-link-btn aisle-household-row__edit"
+                          className="aisle-link-btn"
+                          style={{ fontSize: 13 }}
                           onClick={() => setProfileOpen(true)}
                         >
                           Edit
@@ -748,41 +791,46 @@ export function App() {
                   )}
 
                   {history.length > 0 && (
-                    <div className="aisle-history-strip" data-testid="history-strip">
-                      <div className="aisle-section-kicker">
-                        <History size={13} aria-hidden style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                        Recent scans ({history.length})
-                      </div>
-                      <div className="aisle-history-strip__grid">
+                    <div data-testid="history-strip">
+                      <div className="aisle-section-head">Recent scans ({history.length})</div>
+                      <div className="aisle-history-shelf">
                         {history.map((entry) => {
                           const match = matchProductAgainstProfile(entry.product, profile);
                           return (
                             <button
                               key={entry.code}
                               type="button"
-                              className="aisle-history-chip"
+                              className="aisle-history-item"
                               data-testid={`history-${entry.code}`}
                               onClick={() => attachProduct(entry.product, comparePickerOpen)}
                             >
-                              <ProductThumb
-                                src={entry.imageUrl}
-                                name={entry.name}
-                                category={entry.product.primaryCategory}
-                                source={entry.source}
-                                size="xs"
-                              />
-                              <div className="aisle-history-chip__body">
-                                <span className="aisle-history-chip__name">{entry.name}</span>
-                                <span className="aisle-history-chip__meta">
-                                  {entry.brand}
-                                  {entry.nutriscore ? ` · ${entry.nutriscore.toUpperCase()}` : ""}
-                                  {entry.source === "ocr" ? " · OCR" : ""}
+                              <div className="aisle-history-item__stage">
+                                <div className="aisle-history-item__photo-box">
+                                  <ShelfThumb src={entry.imageUrl} alt={entry.name} />
+                                </div>
+                              </div>
+                              <div className="aisle-history-item__tag">
+                                <span className="aisle-history-item__name">{entry.name}</span>
+                                <span className="aisle-history-item__foot">
+                                  <span>{entry.source === "ocr" ? "OCR" : entry.brand}</span>
+                                  {match.configured ? (
+                                    <span
+                                      style={{
+                                        fontWeight: 800,
+                                        color:
+                                          match.status === "red"
+                                            ? "var(--alert)"
+                                            : match.status === "green"
+                                              ? "var(--clear)"
+                                              : "var(--ink)",
+                                      }}
+                                    >
+                                      {match.status === "red" ? "Alert" : match.status === "amber" ? "Check" : "Clear"}
+                                    </span>
+                                  ) : entry.nutriscore ? (
+                                    <strong>{entry.nutriscore.toUpperCase()}</strong>
+                                  ) : null}
                                 </span>
-                                {match.configured && (
-                                  <span className={`aisle-profile-dot is-${match.status}`}>
-                                    {match.status === "red" ? "Alert" : match.status === "amber" ? "Traces" : "OK"}
-                                  </span>
-                                )}
                               </div>
                             </button>
                           );
@@ -790,20 +838,13 @@ export function App() {
                       </div>
                     </div>
                   )}
-
-                  {history.length === 0 && !comparePickerOpen && (
-                    <p className="aisle-how-it-works" data-testid="how-it-works-line">
-                      How it works: scan → tap a question → the screen is built for that question
-                    </p>
-                  )}
                 </section>
               )}
 
-              {/* Product view + Question chips + Screen Answer (2-column on desktop) */}
               {products.length > 0 && (
-                <div className="aisle-workspace">
+                <div className={showSourceDock ? "aisle-workspace has-openui-dock" : "aisle-workspace"}>
                   <div className="aisle-workspace__left">
-                    <div className={products.length > 1 ? "aisle-cards-pair" : "aisle-cards-single"}>
+                    <div className="aisle-cards-pair">
                       <ProductCard
                         product={products[0]}
                         role={products.length > 1 ? "A" : undefined}
@@ -850,20 +891,17 @@ export function App() {
                     </div>
 
                     {products.length === 1 && !comparePickerOpen && (
-                      <div className="aisle-compare-inline">
-                        <button
-                          type="button"
-                          className="aisle-compare-inline__btn"
-                          onClick={() => setComparePickerOpen(true)}
-                        >
-                          <ArrowLeftRight size={16} aria-hidden />
-                          <span>Add a second product to compare side-by-side</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        className="aisle-compare-inline__btn"
+                        onClick={() => setComparePickerOpen(true)}
+                      >
+                        <ArrowLeftRight size={16} aria-hidden />
+                        <span>Compare with another product</span>
+                      </button>
                     )}
 
                     <section className="aisle-ask-section" aria-label="Ask about this product">
-                      <div className="aisle-section-kicker">Ask about this product</div>
                       <div className="aisle-question-chips" data-testid="question-chips">
                         {suggestions.map((q) => (
                           <button
@@ -882,7 +920,7 @@ export function App() {
                           type="text"
                           maxLength={400}
                           className="aisle-input"
-                          placeholder="Ask anything about ingredients, sugar, additives, price…"
+                          placeholder="Ask anything about it"
                           value={questionInput}
                           onChange={(e) => setQuestionInput(e.target.value)}
                           aria-label="Ask a question about this product"
@@ -892,7 +930,7 @@ export function App() {
                           className="aisle-ask-btn"
                           disabled={!questionInput.trim() || isStreaming}
                         >
-                          {isStreaming ? <Loader2 size={18} className="aisle-spin" /> : <Send size={18} />}
+                          {isStreaming ? <Loader2 size={16} className="aisle-spin" /> : <Send size={16} />}
                           <span>Ask</span>
                         </button>
                       </form>
@@ -902,22 +940,22 @@ export function App() {
                   <div className="aisle-workspace__right">
                     {activeQuestion || program ? (
                       <section className="aisle-answer-screen" aria-live="polite" data-testid="answer-screen">
-                        <div className="aisle-answer-screen__meta">
+                        <div className="aisle-answer-screen__head">
                           <span className="aisle-answer-screen__q">{activeQuestion}</span>
+                          <OpenUiStatusBar
+                            isStreaming={isStreaming}
+                            statementCount={statementCount}
+                            answerSource={answerSource}
+                            sourceNote={sourceNote}
+                            elapsedSec={elapsedSec}
+                            modelName={quota?.model}
+                            open={openUiOpen}
+                            onToggle={() => setOpenUiOpen((v) => !v)}
+                          />
                         </div>
 
-                        <OpenUiSourcePanel
-                          program={program}
-                          isStreaming={isStreaming}
-                          statementCount={statementCount}
-                          answerSource={answerSource}
-                          sourceNote={sourceNote}
-                          open={openUiOpen}
-                          onToggle={() => setOpenUiOpen((v) => !v)}
-                        />
-
                         {answerSource === "recorded" && fallbackKind && fallbackKind !== "live_off" && sourceNote && (
-                          <div className="aisle-notice-banner is-warning" data-testid={`ask-fallback-${fallbackKind}`}>
+                          <div className="aisle-notice-banner is-warning" style={{ margin: "12px 14px 0" }} data-testid={`ask-fallback-${fallbackKind}`}>
                             <AlertTriangle size={16} aria-hidden />
                             <span style={{ flex: 1 }}>{sourceNote}</span>
                             <button
@@ -935,7 +973,7 @@ export function App() {
 
                         <div className="aisle-answer-screen__body">
                           {isStreaming && !program.trim() ? (
-                            <div className="aisle-skeleton" aria-label="Building answer screen">
+                            <div className="aisle-skeleton" aria-label="Printing answer label">
                               <div className="aisle-skeleton__bar is-lg" />
                               <div className="aisle-skeleton__bar is-md" />
                               <div className="aisle-skeleton__bar is-sm" />
@@ -955,14 +993,19 @@ export function App() {
                       </section>
                     ) : (
                       <div className="aisle-answer-placeholder" aria-hidden>
-                        <Sparkles size={22} className="aisle-answer-placeholder__icon" />
-                        <p className="aisle-answer-placeholder__title">Tap a question to build a screen</p>
+                        <p className="aisle-answer-placeholder__title">Tap a question to print a label</p>
                         <p className="aisle-answer-placeholder__sub">
-                          Allergen verdicts, unit-price calculators, additive cards, and zero-call Open Food Facts filters stream straight into OpenUI.
+                          Allergen verdicts, unit-price calculators, additive cards, and Open Food Facts filters stream straight into OpenUI.
                         </p>
                       </div>
                     )}
                   </div>
+
+                  {(activeQuestion || program) && (
+                    <aside className="aisle-workspace__source" aria-label="OpenUI source code">
+                      <OpenUiCodeBox program={program} isStreaming={isStreaming} open={openUiOpen} />
+                    </aside>
+                  )}
                 </div>
               )}
             </>
@@ -970,11 +1013,11 @@ export function App() {
         </main>
 
         <footer className="aisle-footer">
-          Data from{" "}
+          Product data from{" "}
           <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
             Open Food Facts
           </a>{" "}
-          (ODbL) · Label facts only — not medical or dietary advice.
+          (ODbL). Label facts, not medical advice.
         </footer>
       </div>
 

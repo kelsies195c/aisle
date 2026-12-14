@@ -66,8 +66,8 @@ describe("Phase 3 UI components", () => {
       />,
     );
 
-    expect(screen.getByTestId("building-screen-label").textContent).toContain("Building your screen…");
-    expect(screen.getByTestId("openui-component-count").textContent).toContain("2 components");
+    expect(screen.getByTestId("building-screen-label").textContent).toContain("Printing, 2 parts so far");
+    expect(screen.getByTestId("openui-component-count").textContent).toContain("2");
     expect(screen.getByTestId("view-openui-toggle").getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByTestId("openui-source-panel").getAttribute("aria-hidden")).toBe("true");
   });

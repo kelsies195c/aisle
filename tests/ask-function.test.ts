@@ -107,7 +107,7 @@ describe("Pages Function /api/ask & /api/quota", () => {
     expect(resBig.status).toBe(413);
   });
 
-  it("enforces 12/hour per-IP limit and reports remaining via x-aisle-left and /api/quota", async () => {
+  it("enforces default 30/hour per-IP limit and reports remaining via x-aisle-left and /api/quota", async () => {
     const store = new InMemoryQuotaStore(() => 1_700_000_000_000);
     const okUpstream: typeof fetch = async () =>
       new Response('data: {"choices":[{"delta":{"content":"root = Stack([])"}}]}\n\n', { status: 200 });
@@ -122,7 +122,7 @@ describe("Pages Function /api/ask & /api/quota", () => {
       expect(r.headers.get("x-aisle-left")).toBe(String(HOUR_CAP - 1 - i));
     }
 
-    // 13th request from same IP -> 429
+    // 31st request from same IP -> 429
     const blocked = await handleAsk(
       makeAskRequest({ question: "Any nuts?", products: [{ code: "3017620422003" }] }, "198.51.100.7"),
       makeEnv(),
@@ -132,7 +132,7 @@ describe("Pages Function /api/ask & /api/quota", () => {
     expect(blocked.headers.get("x-aisle-left")).toBe("0");
     const errJson = (await blocked.json()) as { error: string; scope: string };
     expect(errJson.scope).toBe("ip");
-    expect(errJson.error).toContain("12");
+    expect(errJson.error).toContain("30");
 
     // GET /api/quota returns matching 0 hourLeft
     const qRes = await handleQuota(
@@ -143,12 +143,68 @@ describe("Pages Function /api/ask & /api/quota", () => {
     expect(qRes.status).toBe(200);
     const qJson = (await qRes.json()) as { hourLeft: number; dayLeft: number; hourCap: number; dayCap: number };
     expect(qJson.hourLeft).toBe(0);
-    expect(qJson.hourCap).toBe(HOUR_CAP);
-    expect(qJson.dayCap).toBe(DAY_CAP);
+    expect(qJson.hourCap).toBe(30);
+    expect(qJson.dayCap).toBe(500);
     expect(qJson.dayLeft).toBe(DAY_CAP - HOUR_CAP);
   });
 
-  it("uses KV binding AISLE_QUOTA when present and enforces global 300/day cap", async () => {
+  it("uses env-configured AISLE_PER_IP_HOUR and AISLE_PER_DAY in /api/quota and limit messages", async () => {
+    const store = new InMemoryQuotaStore(() => 1_700_000_000_000);
+    const customEnv = makeEnv({ AISLE_PER_IP_HOUR: "2", AISLE_PER_DAY: "5" });
+    const okUpstream: typeof fetch = async () =>
+      new Response('data: {"choices":[{"delta":{"content":"root = Stack([])"}}]}\n\n', { status: 200 });
+
+    const initialQuota = await handleQuota(
+      new Request("https://aisle.pages.dev/api/quota", { headers: { "cf-connecting-ip": "198.51.100.9" } }),
+      customEnv,
+      store,
+    );
+    const initialJson = (await initialQuota.json()) as { hourCap: number; dayCap: number; hourLeft: number; dayLeft: number };
+    expect(initialJson.hourCap).toBe(2);
+    expect(initialJson.dayCap).toBe(5);
+    expect(initialJson.hourLeft).toBe(2);
+    expect(initialJson.dayLeft).toBe(5);
+
+    for (let i = 0; i < 2; i++) {
+      const r = await handleAsk(
+        makeAskRequest({ question: "Any nuts?", products: [{ code: "3017620422003" }] }, "198.51.100.9"),
+        customEnv,
+        { fetchImpl: okUpstream, memoryStore: store },
+      );
+      expect(r.status).toBe(200);
+    }
+
+    const ipBlocked = await handleAsk(
+      makeAskRequest({ question: "Any nuts?", products: [{ code: "3017620422003" }] }, "198.51.100.9"),
+      customEnv,
+      { fetchImpl: okUpstream, memoryStore: store },
+    );
+    expect(ipBlocked.status).toBe(429);
+    const ipErr = (await ipBlocked.json()) as { error: string; scope: string };
+    expect(ipErr.scope).toBe("ip");
+    expect(ipErr.error).toContain("all 2 live answers");
+
+    // Exhaust remaining daily cap (5 total) from another IP
+    for (let i = 0; i < 3; i++) {
+      const r = await handleAsk(
+        makeAskRequest({ question: "Any nuts?", products: [{ code: "3017620422003" }] }, `198.51.100.${10 + i}`),
+        customEnv,
+        { fetchImpl: okUpstream, memoryStore: store },
+      );
+      expect(r.status).toBe(200);
+    }
+    const dayBlocked = await handleAsk(
+      makeAskRequest({ question: "Any nuts?", products: [{ code: "3017620422003" }] }, "198.51.100.99"),
+      customEnv,
+      { fetchImpl: okUpstream, memoryStore: store },
+    );
+    expect(dayBlocked.status).toBe(429);
+    const dayErr = (await dayBlocked.json()) as { error: string; scope: string };
+    expect(dayErr.scope).toBe("day");
+    expect(dayErr.error).toContain("5/day");
+  });
+
+  it("uses KV binding AISLE_QUOTA when present and enforces global 500/day cap", async () => {
     const kvData = new Map<string, string>();
     const kv: KVNamespaceLike = {
       get: async (k) => kvData.get(k) ?? null,
