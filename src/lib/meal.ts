@@ -1,3 +1,4 @@
+import { pickSceneForStep, type CookSceneId } from "../components/cook/scenes";
 import type { HistoryEntry } from "./history";
 import type { ProductSummary } from "./off";
 import { matchProductAgainstPerson, normalizeForMatch, type HouseholdProfile } from "./profile";
@@ -23,6 +24,8 @@ export interface CookStepItem {
   instruction: string;
   durationSeconds?: number;
   durationLabel?: string;
+  scene?: CookSceneId;
+  sceneSource?: "model" | "fallback";
 }
 
 export interface MealDish {
@@ -354,6 +357,99 @@ export function splitStepQuantities(text: string): Array<{ text: string; isQty: 
     parts.push({ text: text.slice(last), isQty: false });
   }
   return parts.length ? parts : [{ text, isQty: false }];
+}
+
+function splitPositionalArgs(argStr: string): string[] {
+  const args: string[] = [];
+  let current = "";
+  let inQuote = false;
+  let escape = false;
+  for (let i = 0; i < argStr.length; i += 1) {
+    const ch = argStr[i];
+    if (escape) {
+      current += ch;
+      escape = false;
+      continue;
+    }
+    if (ch === "\\" && inQuote) {
+      current += ch;
+      escape = true;
+      continue;
+    }
+    if (ch === '"') {
+      inQuote = !inQuote;
+      current += ch;
+      continue;
+    }
+    if (ch === "," && !inQuote) {
+      args.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim().length > 0) {
+    args.push(current.trim());
+  }
+  return args;
+}
+
+function unquoteOpenUiString(token: string | undefined): string | undefined {
+  if (!token || token === "null" || token === "undefined") return undefined;
+  const trimmed = token.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
+    return trimmed.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+  }
+  return undefined;
+}
+
+export function normalizeCookStepInput(input: {
+  instruction: string;
+  durationSeconds?: number | null;
+  durationLabel?: string | null;
+  scene?: string | null;
+}): CookStepItem {
+  const instruction = input.instruction.trim();
+  const parsedDur = parseDurationSeconds(instruction);
+  const durationSeconds =
+    typeof input.durationSeconds === "number" && input.durationSeconds > 0
+      ? input.durationSeconds
+      : parsedDur?.seconds;
+  const rawLabel = typeof input.durationLabel === "string" ? input.durationLabel.trim() : "";
+  const durationLabel = rawLabel || parsedDur?.label;
+  const resolved = pickSceneForStep(instruction, input.scene);
+  return {
+    instruction,
+    durationSeconds,
+    durationLabel,
+    scene: resolved.scene,
+    sceneSource: resolved.source,
+  };
+}
+
+/** Parses `CookStep(...)` statements from an OpenUI Lang program string. */
+export function parseCookStepsFromProgram(program: string): CookStepItem[] {
+  const steps: CookStepItem[] = [];
+  for (const line of program.split(/\r?\n/)) {
+    const m = line.match(/CookStep\s*\((.+)\)\s*$/);
+    if (!m) continue;
+    const args = splitPositionalArgs(m[1]);
+    const instruction = unquoteOpenUiString(args[0]);
+    if (!instruction) continue;
+    const numRaw = args[1]?.trim();
+    const durationSeconds = numRaw && /^\d+$/.test(numRaw) ? Number(numRaw) : undefined;
+    const durationLabel = unquoteOpenUiString(args[2]);
+    const sceneArg = unquoteOpenUiString(args[3]);
+    steps.push(
+      normalizeCookStepInput({
+        instruction,
+        durationSeconds,
+        durationLabel,
+        scene: sceneArg,
+      }),
+    );
+  }
+  return steps;
 }
 
 export function loadActiveMeal(): ActiveMealPlan | null {

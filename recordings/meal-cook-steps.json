@@ -7,39 +7,11 @@
   "recordedAt": "2026-12-14",
   "chunks": [
     {
-      "dt": 0,
-      "chunk": "root = Stack(["
+      "dt": 1,
+      "chunk": "root = Stack([cook])\ns1 = CookStep"
     },
     {
-      "dt": 0,
-      "chunk": "cook"
-    },
-    {
-      "dt": 0,
-      "chunk": "])\n"
-    },
-    {
-      "dt": 0,
-      "chunk": "s"
-    },
-    {
-      "dt": 0,
-      "chunk": "1"
-    },
-    {
-      "dt": 7,
-      "chunk": " ="
-    },
-    {
-      "dt": 0,
-      "chunk": " Cook"
-    },
-    {
-      "dt": 0,
-      "chunk": "Step"
-    },
-    {
-      "dt": 0,
+      "dt": 5,
       "chunk": "(\""
     },
     {
@@ -52,66 +24,58 @@
     },
     {
       "dt": 0,
-      "chunk": " "
+      "chunk": " 4"
     },
     {
       "dt": 0,
-      "chunk": "4"
-    },
-    {
-      "dt": 4,
       "chunk": "0"
     },
     {
-      "dt": 5,
-      "chunk": "0"
+      "dt": 0,
+      "chunk": "0 g"
     },
     {
-      "dt": 8,
-      "chunk": " g"
-    },
-    {
-      "dt": 7,
+      "dt": 0,
       "chunk": " pen"
     },
     {
-      "dt": 1,
+      "dt": 0,
       "chunk": "ne"
     },
     {
-      "dt": 4,
+      "dt": 0,
       "chunk": " pasta"
     },
     {
-      "dt": 4,
+      "dt": 0,
       "chunk": " in"
     },
     {
-      "dt": 6,
+      "dt": 0,
       "chunk": " salt"
     },
     {
-      "dt": 5,
+      "dt": 0,
       "chunk": "ed"
     },
     {
-      "dt": 6,
+      "dt": 0,
       "chunk": " water"
     },
     {
-      "dt": 3,
+      "dt": 0,
       "chunk": " for"
     },
     {
-      "dt": 6,
+      "dt": 0,
       "chunk": " "
     },
     {
-      "dt": 6,
+      "dt": 3,
       "chunk": "1"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "0"
     },
     {
@@ -123,99 +87,115 @@
       "chunk": " until"
     },
     {
-      "dt": 7,
+      "dt": 5,
       "chunk": " al"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": " d"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "ente"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": ".\","
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": " "
-    },
-    {
-      "dt": 7,
-      "chunk": "6"
-    },
-    {
-      "dt": 4,
-      "chunk": "0"
-    },
-    {
-      "dt": 6,
-      "chunk": "0"
-    },
-    {
-      "dt": 4,
-      "chunk": ","
-    },
-    {
-      "dt": 7,
-      "chunk": " \""
-    },
-    {
-      "dt": 3,
-      "chunk": "1"
-    },
-    {
-      "dt": 12,
-      "chunk": "0"
-    },
-    {
-      "dt": 1,
-      "chunk": " min"
-    },
-    {
-      "dt": 4,
-      "chunk": "\")\n"
-    },
-    {
-      "dt": 13,
-      "chunk": "s"
-    },
-    {
-      "dt": 1,
-      "chunk": "2"
-    },
-    {
-      "dt": 0,
-      "chunk": " ="
     },
     {
       "dt": 5,
+      "chunk": "6"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 6,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 4,
+      "chunk": " min"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "bo"
+    },
+    {
+      "dt": 5,
+      "chunk": "il"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "s"
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 6,
       "chunk": " Cook"
     },
     {
-      "dt": 4,
+      "dt": 3,
       "chunk": "Step"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": "(\""
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "Sim"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": "mer"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": " "
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "4"
     },
     {
@@ -223,15 +203,15 @@
       "chunk": "0"
     },
     {
-      "dt": 9,
+      "dt": 5,
       "chunk": "0"
     },
     {
-      "dt": 3,
+      "dt": 5,
       "chunk": " g"
     },
     {
-      "dt": 2,
+      "dt": 4,
       "chunk": " chopped"
     },
     {
@@ -239,7 +219,7 @@
       "chunk": " tomatoes"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": " and"
     },
     {
@@ -247,11 +227,11 @@
       "chunk": " "
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "4"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "0"
     },
     {
@@ -263,7 +243,7 @@
       "chunk": " g"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": " chick"
     },
     {
@@ -271,7 +251,7 @@
       "chunk": "pe"
     },
     {
-      "dt": 7,
+      "dt": 5,
       "chunk": "as"
     },
     {
@@ -279,7 +259,7 @@
       "chunk": " with"
     },
     {
-      "dt": 5,
+      "dt": 7,
       "chunk": " "
     },
     {
@@ -291,19 +271,19 @@
       "chunk": "0"
     },
     {
-      "dt": 5,
+      "dt": 6,
       "chunk": "0"
     },
     {
-      "dt": 5,
+      "dt": 4,
       "chunk": " ml"
     },
     {
-      "dt": 5,
+      "dt": 7,
       "chunk": " oat"
     },
     {
-      "dt": 4,
+      "dt": 3,
       "chunk": " drink"
     },
     {
@@ -311,15 +291,15 @@
       "chunk": " for"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": " "
     },
     {
-      "dt": 5,
+      "dt": 4,
       "chunk": "8"
     },
     {
-      "dt": 5,
+      "dt": 6,
       "chunk": " min"
     },
     {
@@ -331,43 +311,59 @@
       "chunk": " "
     },
     {
-      "dt": 11,
+      "dt": 4,
       "chunk": "4"
     },
     {
-      "dt": 1,
+      "dt": 6,
       "chunk": "8"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "0"
     },
     {
-      "dt": 7,
+      "dt": 4,
       "chunk": ","
     },
     {
-      "dt": 3,
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "8"
+    },
+    {
+      "dt": 6,
+      "chunk": " min"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
       "chunk": " \""
     },
     {
       "dt": 5,
-      "chunk": "8"
+      "chunk": "sim"
     },
     {
       "dt": 5,
-      "chunk": " min"
+      "chunk": "mer"
     },
     {
       "dt": 5,
       "chunk": "\")\n"
     },
     {
-      "dt": 8,
+      "dt": 6,
       "chunk": "s"
     },
     {
-      "dt": 1,
+      "dt": 5,
       "chunk": "3"
     },
     {
@@ -383,7 +379,7 @@
       "chunk": "Step"
     },
     {
-      "dt": 5,
+      "dt": 4,
       "chunk": "(\""
     },
     {
@@ -391,23 +387,23 @@
       "chunk": "T"
     },
     {
-      "dt": 8,
+      "dt": 5,
       "chunk": "oss"
     },
     {
-      "dt": 4,
+      "dt": 6,
       "chunk": " drained"
     },
     {
-      "dt": 7,
+      "dt": 5,
       "chunk": " pasta"
     },
     {
-      "dt": 2,
+      "dt": 8,
       "chunk": " into"
     },
     {
-      "dt": 4,
+      "dt": 2,
       "chunk": " the"
     },
     {
@@ -419,7 +415,7 @@
       "chunk": " with"
     },
     {
-      "dt": 5,
+      "dt": 4,
       "chunk": " "
     },
     {
@@ -427,11 +423,11 @@
       "chunk": "2"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": "0"
     },
     {
-      "dt": 3,
+      "dt": 5,
       "chunk": " g"
     },
     {
@@ -439,7 +435,7 @@
       "chunk": " fresh"
     },
     {
-      "dt": 7,
+      "dt": 5,
       "chunk": " basil"
     },
     {
@@ -447,7 +443,7 @@
       "chunk": " and"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": " serve"
     },
     {
@@ -455,11 +451,39 @@
       "chunk": " warm"
     },
     {
-      "dt": 4,
-      "chunk": ".\")\n"
+      "dt": 5,
+      "chunk": ".\","
     },
     {
       "dt": 6,
+      "chunk": " null"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " null"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "serve"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 8,
       "chunk": "cook"
     },
     {
@@ -467,71 +491,71 @@
       "chunk": " ="
     },
     {
-      "dt": 6,
+      "dt": 4,
       "chunk": " Cook"
     },
     {
-      "dt": 14,
+      "dt": 5,
       "chunk": "Steps"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": "(\""
     },
     {
-      "dt": 3,
+      "dt": 5,
       "chunk": "Cream"
     },
     {
-      "dt": 1,
+      "dt": 5,
       "chunk": "y"
     },
     {
-      "dt": 4,
+      "dt": 6,
       "chunk": " Chick"
     },
     {
-      "dt": 2,
+      "dt": 4,
       "chunk": "pe"
     },
     {
-      "dt": 7,
+      "dt": 5,
       "chunk": "a"
     },
     {
-      "dt": 5,
+      "dt": 6,
       "chunk": " &"
     },
     {
-      "dt": 5,
+      "dt": 4,
       "chunk": " Tomato"
     },
     {
-      "dt": 7,
+      "dt": 4,
       "chunk": " Pasta"
     },
     {
-      "dt": 3,
+      "dt": 5,
       "chunk": "\","
     },
     {
-      "dt": 5,
+      "dt": 6,
       "chunk": " "
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": "4"
     },
     {
-      "dt": 6,
+      "dt": 5,
       "chunk": ","
     },
     {
-      "dt": 8,
+      "dt": 5,
       "chunk": " ["
     },
     {
-      "dt": 2,
+      "dt": 5,
       "chunk": "s"
     },
     {
@@ -539,7 +563,7 @@
       "chunk": "1"
     },
     {
-      "dt": 4,
+      "dt": 5,
       "chunk": ","
     },
     {
@@ -547,7 +571,7 @@
       "chunk": " s"
     },
     {
-      "dt": 3,
+      "dt": 4,
       "chunk": "2"
     },
     {
@@ -555,15 +579,15 @@
       "chunk": ","
     },
     {
-      "dt": 5,
+      "dt": 6,
       "chunk": " s"
     },
     {
-      "dt": 14,
+      "dt": 5,
       "chunk": "3"
     },
     {
-      "dt": 0,
+      "dt": 4,
       "chunk": "])"
     }
   ]

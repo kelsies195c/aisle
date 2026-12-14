@@ -1,8 +1,13 @@
 # Aisle Status
 
-Honest inventory of Phase 1 through Phase 10 capabilities.
+Honest inventory of Phase 1 through Phase 11 capabilities.
 
 ## What works
+
+- **Phase 11 (animated cook-mode scenes):** 18-scene inline SVG library (`src/components/cook/scenes/`), OpenUI `CookStep` `scene` selection with keyword fallback, mise en place checklist, ring timer, and confetti finish.
+  - **18 animated scenes:** kept the 6 approved scenes (`boil`, `chop`, `fry`, `stir`, `bake`, `serve`) and added 12 new scenes (`simmer`, `grill`, `whisk`, `knead`, `blend`, `drain`, `season`, `pour`, `peel`, `grate`, `crack-egg`, `rest`) with CSS keyframe animations and `prefers-reduced-motion` static/no-confetti fallback (`docs/design/cook/all-18.png`).
+  - **OpenUI `CookStep` `scene` + keyword fallback:** optional `scene` enum on `CookStep` in `src/lib/library.tsx` and `src/lib/prompt.ts` (`"Scene picked by OpenUI: <scene>"`), falling back via `SCENE_KEYWORDS` / `matchSceneByKeywords` (`"Scene: <scene>"`, default `stir`). Re-recorded `recordings/meal-cook-steps.json` against `qwen3-next-80b-instruct` with `scene` arguments (`model` and `recordedAt` preserved).
+  - **Mise en place & Cook mode layout:** ingredient checklist first screen reusing static scene art icons and `"Start cooking"` button; `220 px` phone / `280 px` desktop scene stage with `200 ms` slide transitions, white quantity pills, circular ring timer around `mm:ss` (ring pulse, scene bounce, and `navigator.vibrate` on timer end), and final-step `serve` confetti burst + `"Enjoy your meal!"` banner (`docs/shots/p11-cook-*.png`).
 
 - **Phase 10 (simpler Aisle):** calmer Design D layout with `17 px` body typography, wider spacing, and every feature preserved behind disclosures, sheets, or modes (`docs/design/CHANGES.md`).
   - **Single household verdict:** shown once as a tappable line under the product name (`"Not for Ada · contains hazelnuts"` or `"OK for everyone"`) that opens the person view; removed the duplicate card box and At a glance household banner.
@@ -38,7 +43,7 @@ Honest inventory of Phase 1 through Phase 10 capabilities.
 - **Voice question:** Mic button next to the ask box (and meal prompt) using Web Speech API `SpeechRecognition` with live transcript and send-on-pause, hidden when unsupported.
 - **Store mode, household people, swaps & label stack:** Continuous scanning with 3 s duplicate suppression, `BasketTable`, multi-person & guest `PeopleMatrix`, 0-model-call `Swap for better`, Nutri-Score/NOVA SVGs, and swipeable label stack (`LabelStack`).
 - **Rate limits & secret safety:** Env-configurable caps via `AISLE_PER_IP_HOUR` (default `30`/hour per IP) and `AISLE_PER_DAY` (default `500`/day global), 400-char prompt limit, 16 KB body limit, API key kept server-side and redacted from streamed errors.
-- **Tests:** 66 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6 E2E (screenshots at `390 px` and `1280 px` light/dark under `docs/shots/`), and Playwright live streaming E2E against `wrangler pages dev`.
+- **Tests:** 86 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6/11 E2E (screenshots at `390 px` and `1280 px` under `docs/shots/`), and Playwright live streaming E2E against `wrangler pages dev`.
 
 ## What is recorded
 

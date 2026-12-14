@@ -274,10 +274,10 @@ function buildMealFallback(question: string, profile?: TrimmedProfile | null, la
       question,
       chunks: chunkLines([
         `root = Stack([cook])`,
-        `s1 = CookStep("Bring a large pot of salted water to a boil and cook 400 g penne pasta for 10 min.", 600, "10 min")`,
-        `s2 = CookStep("Warm 1 tbsp olive oil in a pan and sauté 2 cloves garlic for 2 min.", 120, "2 min")`,
-        `s3 = CookStep("Add 400 g chopped tomatoes, 400 g canned chickpeas, and 200 ml oat drink; simmer for 8 min.", 480, "8 min")`,
-        `s4 = CookStep("Toss the drained pasta into the sauce with 20 g fresh basil and serve.")`,
+        `s1 = CookStep("Bring a large pot of salted water to a boil and cook 400 g penne pasta for 10 min.", 600, "10 min", "boil")`,
+        `s2 = CookStep("Warm 1 tbsp olive oil in a pan and sauté 2 cloves garlic for 2 min.", 120, "2 min", "fry")`,
+        `s3 = CookStep("Add 400 g chopped tomatoes, 400 g canned chickpeas, and 200 ml oat drink; simmer for 8 min.", 480, "8 min", "simmer")`,
+        `s4 = CookStep("Toss the drained pasta into the sauce with 20 g fresh basil and serve.", null, null, "serve")`,
         `cook = CookSteps(${quoteStr(dishName)}, 4, [s1, s2, s3, s4])`,
       ]),
     };

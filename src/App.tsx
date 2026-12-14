@@ -65,10 +65,12 @@ import {
   formatScaledQuantity,
   isIngredientHaveIt,
   loadActiveMeal,
+  parseCookStepsFromProgram,
   saveActiveMeal,
   type ActiveMealPlan,
   type CookStepItem,
   type MealDish,
+  type MealIngredient,
 } from "./lib/meal";
 import {
   cleanQuantity,
@@ -206,6 +208,7 @@ export function App() {
     dishName: string;
     servings: number;
     steps: CookStepItem[];
+    ingredients?: MealIngredient[];
   } | null>(null);
   const [basket, setBasket] = useState<BasketItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -377,15 +380,16 @@ export function App() {
 
   const handleStartCookMode = useCallback(
     async (dishName: string, servings: number, explicitSteps?: CookStepItem[]) => {
-      if (explicitSteps && explicitSteps.length > 0) {
-        setCookModeTarget({ dishName, servings, steps: explicitSteps });
-        return;
-      }
       const savedDish = activeMeal?.dishes.find(
         (d) => d.name.toLowerCase() === dishName.toLowerCase(),
       );
+      const ingredients = savedDish?.ingredients ?? [];
+      if (explicitSteps && explicitSteps.length > 0) {
+        setCookModeTarget({ dishName, servings, steps: explicitSteps, ingredients });
+        return;
+      }
       if (savedDish?.steps && savedDish.steps.length > 0) {
-        setCookModeTarget({ dishName, servings, steps: savedDish.steps });
+        setCookModeTarget({ dishName, servings, steps: savedDish.steps, ingredients });
         return;
       }
 
@@ -405,16 +409,7 @@ export function App() {
         onQuotaLeft: (left) => setQuota((prev) => (prev ? { ...prev, hourLeft: left } : prev)),
       });
 
-      const parsedSteps: CookStepItem[] = [];
-      for (const line of res.program.split(/\r?\n/)) {
-        const m = line.match(/CookStep\(\s*"((?:[^"\\]|\\.)*)"(?:\s*,\s*(\d+))?(?:\s*,\s*"((?:[^"\\]|\\.)*)")?/);
-        if (m) {
-          const instruction = m[1].replace(/\\"/g, '"');
-          const durationSeconds = m[2] ? Number(m[2]) : undefined;
-          const durationLabel = m[3] ? m[3].replace(/\\"/g, '"') : undefined;
-          parsedSteps.push({ instruction, durationSeconds, durationLabel });
-        }
-      }
+      const parsedSteps = parseCookStepsFromProgram(res.program);
 
       if (parsedSteps.length === 0) {
         const fallbackIngs = (savedDish?.ingredients ?? []).slice(0, 4);
@@ -424,19 +419,25 @@ export function App() {
             instruction: `Prep ${listStr || dishName} for ${servings} servings.`,
             durationSeconds: 300,
             durationLabel: "5 min",
+            scene: "chop",
+            sceneSource: "fallback",
           },
           {
             instruction: `Cook ${dishName} gently for 12 min until tender and heated through.`,
             durationSeconds: 720,
             durationLabel: "12 min",
+            scene: "simmer",
+            sceneSource: "fallback",
           },
           {
             instruction: `Plate ${dishName} for ${servings} servings and serve warm.`,
+            scene: "serve",
+            sceneSource: "fallback",
           },
         );
       }
 
-      setCookModeTarget({ dishName, servings, steps: parsedSteps });
+      setCookModeTarget({ dishName, servings, steps: parsedSteps, ingredients });
     },
     [activeMeal, lang, profile, quota],
   );
@@ -1948,6 +1949,7 @@ export function App() {
           dishName={cookModeTarget.dishName}
           servings={cookModeTarget.servings}
           steps={cookModeTarget.steps}
+          ingredients={cookModeTarget.ingredients}
           lang={lang}
           theme={theme}
           onToggleTheme={() => setTheme((cur) => (cur === "light" ? "dark" : "light"))}

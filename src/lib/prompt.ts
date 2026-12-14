@@ -181,9 +181,9 @@ addMutBtn1 = Button("Add missing to list", Action([@Run(addMut)]), "primary")`,
 
   `Example 9 — Cook steps ("Cook steps for Creamy Chickpea & Tomato Pasta for 4"):
 root = Stack([cook])
-s1 = CookStep("Boil 400 g penne pasta in salted water for 10 min until al dente.", 600, "10 min")
-s2 = CookStep("Simmer 400 g chopped tomatoes and 400 g chickpeas with 200 ml oat drink for 8 min.", 480, "8 min")
-s3 = CookStep("Toss drained pasta into the sauce with 20 g fresh basil and serve warm.")
+s1 = CookStep("Boil 400 g penne pasta in salted water for 10 min until al dente.", 600, "10 min", "boil")
+s2 = CookStep("Simmer 400 g chopped tomatoes and 400 g chickpeas with 200 ml oat drink for 8 min.", 480, "8 min", "simmer")
+s3 = CookStep("Toss drained pasta into the sauce with 20 g fresh basil and serve warm.", null, null, "serve")
 cook = CookSteps("Creamy Chickpea & Tomato Pasta", 4, [s1, s2, s3])`,
 
   `Example 10 — Weekly swap ideas ("Suggest 3 factual swaps for this week"):
@@ -201,7 +201,7 @@ const GUIDE = [
   "HOUSEHOLD PEOPLE: If `Household profile JSON` (with `people[]`) is provided, check the product's declared allergens, traces, ingredients, and diet tags against each person's allergies, diets, and avoid-list words. When asked about multiple people, household members, or guests (e.g. \"Is this OK for Saturday's guests?\"), render `PeopleMatrix(people[], products[], cells[])` with cell values \"ok\", \"contains\", or \"may_contain\". A person named \"You\" is the app user: use that name as-is in copy (\"You can't have this\").",
   "BASKET CHECK: When checking multiple basket items at once (e.g. \"Check my basket\"), render `Verdict(...)` followed by `BasketTable(concerns[], rows[])` with one `BasketRow(product, cells[])` per product showing matched concern words.",
   "MEAL MODE: When asked to plan a meal or dinner, output `MealPlan(title, [d1, ...], \"Suggested recipe, check ingredients against your packs\")` with 1–3 `MealDish` cards, plus one `IngredientList(dish, servings, [i1, ...])` per dish (with numeric `quantity`, `unit`, and supermarket `aisle`), and `Mutation(\"addMissingToList\", ...)` if appropriate. Never make health claims.",
-  "COOK STEPS: When asked for cooking steps or instructions for a dish, output `CookSteps(dish, servings, [s1, ...])` where each `CookStep` includes inline ingredient quantities (e.g. `400 g`, `200 ml`) and `durationSeconds` + `durationLabel` whenever a step has a timer duration.",
+  "COOK STEPS: When asked for cooking steps or instructions for a dish, output `CookSteps(dish, servings, [s1, ...])` where each `CookStep(instruction, durationSeconds, durationLabel, scene)` includes inline ingredient quantities (e.g. `400 g`, `200 ml`), `durationSeconds` + `durationLabel` (or `null, null` if untimed), and a `scene` from: boil, chop, fry, stir, bake, serve, simmer, grill, whisk, knead, blend, drain, season, pour, peel, grate, crack-egg, rest.",
   "WEEKLY SWAPS: When asked for weekly basket swap ideas, output `Verdict(\"info\", ...)` and 3 `SwapIdea(...)` statements comparing declared label facts (sugar, Nutri-Score, NOVA) with no health or medical advice.",
   "STREAMING ORDER: Write `root = Stack([...])` as the VERY FIRST line so the shell renders immediately, then `$selected = \"\"` (if using FilterChips), then `Query(...)` / `Mutation(...)` statements, then components top-to-bottom. Every statement sits on its own line (`name = Expression`).",
   "POSITIONS & REFERENCES: Arguments are strictly positional (never `key: value`). Sub-components like `CompareRow` must be assigned to their own statement (`r1 = CompareRow(...)`) and listed in `[r1, r2, ...]`. Every defined name except `root` MUST be referenced from `root` (or via `Button(..., Action([@Run(mutName)]))` for a Mutation).",

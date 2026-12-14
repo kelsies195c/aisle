@@ -212,35 +212,61 @@ try {
   await page.getByTestId("demo-5411188124689").click();
   await page.getByTestId("product-card-A").waitFor({ state: "visible" });
 
-  // 3. Cook mode: open from Meal tab -> Next / Back + running timer
+  // 3. Cook mode: open from Meal tab -> mise en place -> scenes -> Next / Back + running timer -> final confetti
   await page.getByTestId("nav-meal-btn").click();
   await page.getByTestId("active-meal-cook-0").click();
   await page.getByTestId("cook-mode-fullscreen").waitFor({ state: "visible", timeout: 10000 });
+
+  // Mise en place screen shows before Step 1
+  await page.getByTestId("cook-mise-en-place").waitFor({ state: "visible", timeout: 5000 });
+  const miseCount = await page.getByTestId("cook-mise-item").count();
+  if (miseCount < 3) {
+    throw new Error(`Expected ingredient checklist items in mise en place, got: ${miseCount}`);
+  }
+  await page.getByTestId("cook-mise-item").first().click();
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p11-cook-mise-390.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p11-cook-mise-1280.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.getByTestId("cook-mise-start-btn").click();
 
   const step1Counter = await page.getByTestId("cook-step-counter").innerText();
   if (!step1Counter.includes("Step 1 of")) {
     throw new Error(`Expected Step 1 in Cook mode, got: ${step1Counter}`);
   }
+  const step1Caption = await page.getByTestId("cook-scene-caption").innerText();
+  if (!step1Caption.includes("Scene picked by OpenUI: boil")) {
+    throw new Error(`Expected OpenUI-picked boil scene on Step 1, got: ${step1Caption}`);
+  }
 
-  // Start timer on step 1, wait 1.1s so timer counts down
+  // Start timer on step 1, wait 1.1s so ring timer counts down
   await page.getByTestId("cook-start-timer-btn").click();
   await page.getByTestId("cook-timer-tag").first().waitFor({ state: "visible" });
   await page.waitForTimeout(1150);
 
-  // Screenshot: Cook mode with running timer (390 light & 1280 dark)
+  // Screenshot: Cook mode with running timer & animated scene (390 & 1280)
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p11-cook-step-390.png"), fullPage: true });
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-cook-mode-timer-390-light.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 });
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p11-cook-step-1280.png"), fullPage: true });
   await page.getByTestId("cook-theme-toggle-btn").click();
   await page.waitForTimeout(120);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-cook-mode-timer-1280-dark.png"), fullPage: true });
   await page.getByTestId("cook-theme-toggle-btn").click();
   await page.setViewportSize({ width: 390, height: 844 });
 
-  // Next -> start 2nd concurrent timer -> Back
+  // Next -> verify Step 2 scene -> start 2nd concurrent timer -> Back -> Final step confetti
   await page.getByTestId("cook-next-btn").click();
   const step2Counter = await page.getByTestId("cook-step-counter").innerText();
   if (!step2Counter.includes("Step 2 of")) {
     throw new Error(`Expected Step 2 after Next, got: ${step2Counter}`);
+  }
+  const step2Scene = await page.getByTestId("cook-scene-stage").getAttribute("data-scene");
+  if (!step2Scene) {
+    throw new Error("Expected a scene on Step 2");
   }
   await page.getByTestId("cook-start-timer-btn").click();
   const timerCount = await page.getByTestId("cook-timer-tag").count();
@@ -252,6 +278,28 @@ try {
   if (!backCounter.includes("Step 1 of")) {
     throw new Error(`Expected Step 1 after Back, got: ${backCounter}`);
   }
+
+  // Advance to final step -> serve scene + confetti + Enjoy your meal
+  while (await page.getByTestId("cook-next-btn").isVisible()) {
+    await page.getByTestId("cook-next-btn").click();
+    await page.waitForTimeout(240);
+  }
+  await page.getByTestId("cook-enjoy-banner").waitFor({ state: "visible", timeout: 5000 });
+  const finalScene = await page.getByTestId("cook-scene-stage").getAttribute("data-scene");
+  if (finalScene !== "serve") {
+    throw new Error(`Expected serve scene on final step, got: ${finalScene}`);
+  }
+  const confettiCount = await page.locator('[data-testid="cook-confetti"] .confetti-piece').count();
+  if (confettiCount < 6) {
+    throw new Error(`Expected confetti pieces on final step, got: ${confettiCount}`);
+  }
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p11-cook-final-390.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p11-cook-final-1280.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+
   await page.getByTestId("cook-exit-btn").click();
 
   // 4. Weekly report ("This week") + Ideas button (via mobile More sheet at 390px)

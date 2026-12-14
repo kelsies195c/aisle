@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aisle Cook Mode — Animated Step Scenes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #DF761B;
+      --bg-bottom: #C25309;
+      --pill-dark: rgba(102, 37, 0, 0.42);
+      --pill-dark-hover: rgba(102, 37, 0, 0.56);
+      --divider: rgba(255, 255, 255, 0.2);
+      --white: #FFFFFF;
+      --cream-bright: #FFFDF9;
+      --cream-soft: #FFEAD2;
+      --apricot: #FFC994;
+      --ink-on-white: #963B04;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--white);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: #1B120C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: linear-gradient(180deg, var(--bg-top) 0%, #D46512 45%, var(--bg-bottom) 100%);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 38px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      transition: filter 200ms ease;
+    }
+
+    .phone.is-dimmed {
+      filter: brightness(0.76) contrast(1.04);
+    }
+
+    /* Full-bleed at 390x844 phone viewport */
+    @media (max-width: 430px) {
+      body {
+        background: var(--bg-bottom);
+        display: block;
+      }
+      .phone {
+        width: 100vw;
+        height: 100vh;
+        min-height: 844px;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Header matching now-cook-390.png */
+    .header {
+      padding: 18px 20px 14px;
+      flex-shrink: 0;
+    }
+
+    .recipe-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      color: var(--white);
+    }
+
+    .chip-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-row + .chip-row {
+      margin-top: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--pill-dark);
+      color: var(--white);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .chip:hover {
+      background: var(--pill-dark-hover);
+    }
+
+    .chip:active {
+      transform: scale(0.97);
+    }
+
+    .chip.icon-only {
+      width: 30px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .chip svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--divider);
+      margin: 0 20px;
+      flex-shrink: 0;
+    }
+
+    /* Main stage */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 22px 14px;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    /* Animated SVG scene */
+    .scene-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding-top: 2px;
+    }
+
+    .scene-stage {
+      width: 100%;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 28px;
+      background: radial-gradient(circle at 50% 54%, rgba(255, 245, 228, 0.17) 0%, rgba(255, 245, 228, 0.06) 46%, rgba(255, 245, 228, 0) 74%);
+    }
+
+    .scene-svg {
+      width: 268px;
+      height: 216px;
+      overflow: visible;
+      display: block;
+    }
+
+    .scene-stage.enter-next {
+      animation: slide-from-right 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .scene-stage.enter-prev {
+      animation: slide-from-left 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .scene-stage.is-celebrating .scene-svg {
+      animation: celebrate-bounce 760ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes slide-from-right {
+      from {
+        opacity: 0;
+        transform: translateX(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slide-from-left {
+      from {
+        opacity: 0;
+        transform: translateX(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes celebrate-bounce {
+      0% { transform: translateY(0) scale(1); }
+      22% { transform: translateY(-14px) scale(1.06, 0.96); }
+      45% { transform: translateY(2px) scale(0.97, 1.03); }
+      68% { transform: translateY(-6px) scale(1.02, 0.99); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .scene-caption {
+      margin-top: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: rgba(255, 246, 234, 0.8);
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(102, 37, 0, 0.22);
+    }
+
+    .scene-caption-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #FFE082;
+      box-shadow: 0 0 6px rgba(255, 224, 130, 0.8);
+    }
+
+    /* Step text */
+    .step-copy {
+      margin-top: 6px;
+    }
+
+    .step-copy.enter-next {
+      animation: slide-from-right 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .step-copy.enter-prev {
+      animation: slide-from-left 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .step-index {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.72);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 6px;
+    }
+
+    .step-text {
+      font-size: 29px;
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      color: var(--white);
+    }
+
+    .qty {
+      display: inline-block;
+      background: var(--white);
+      color: var(--ink-on-white);
+      padding: 1px 10px 2px;
+      border-radius: 10px;
+      line-height: 1.16;
+      margin: 1px 0;
+      box-shadow: 0 3px 10px rgba(96, 32, 0, 0.18);
+      vertical-align: baseline;
+    }
+
+    /* Timer ring widget */
+    .timer-area {
+      min-height: 108px;
+      display: flex;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .timer-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 14px;
+      border-radius: 24px;
+      background: rgba(96, 33, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 22px rgba(84, 28, 0, 0.14);
+    }
+
+    .timer-ring-box {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-ring-box.is-done {
+      animation: ring-pulse 820ms ease-out infinite;
+    }
+
+    @keyframes ring-pulse {
+      0% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+      }
+      45% {
+        transform: scale(1.07);
+        filter: drop-shadow(0 0 12px rgba(255, 244, 210, 0.65));
+      }
+      100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+      }
+    }
+
+    .timer-ring-svg {
+      width: 84px;
+      height: 84px;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+
+    .timer-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.22);
+      stroke-width: 6.5;
+    }
+
+    .timer-progress {
+      fill: none;
+      stroke: var(--white);
+      stroke-width: 6.5;
+      stroke-linecap: round;
+      transition: stroke 180ms ease;
+    }
+
+    .timer-ring-box.is-done .timer-progress {
+      stroke: #FFE082;
+    }
+
+    .timer-time {
+      position: absolute;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--white);
+    }
+
+    .timer-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .timer-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1.25;
+    }
+
+    .timer-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 244, 230, 0.8);
+      margin-top: 2px;
+    }
+
+    .timer-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .timer-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.18);
+      color: var(--white);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+
+    .timer-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .timer-btn.primary {
+      background: var(--white);
+      color: var(--ink-on-white);
+    }
+
+    .timer-btn.primary:hover {
+      background: var(--cream-soft);
+    }
+
+    /* Untimed step / Final step card */
+    .enjoy-banner {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 22px;
+      background: rgba(255, 253, 249, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .enjoy-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--white);
+    }
+
+    .enjoy-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: rgba(255, 248, 238, 0.85);
+      margin-top: 2px;
+    }
+
+    .prep-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: var(--pill-dark);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--white);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .prep-chip-btn:hover {
+      background: var(--pill-dark-hover);
+    }
+
+    .prep-chip-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Bottom navigation */
+    .footer {
+      padding: 14px 20px 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      height: 54px;
+      border-radius: 999px;
+      border: none;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 120ms ease, opacity 140ms ease, background 140ms ease;
+    }
+
+    .nav-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn.back {
+      background: var(--pill-dark);
+      color: var(--white);
+    }
+
+    .nav-btn.back:hover:not(:disabled) {
+      background: var(--pill-dark-hover);
+    }
+
+    .nav-btn.back:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .nav-btn.next {
+      background: var(--white);
+      color: var(--ink-on-white);
+      box-shadow: 0 8px 20px rgba(96, 32, 0, 0.24);
+    }
+
+    .nav-btn.next:hover {
+      background: var(--cream-soft);
+    }
+
+    /* ======================================================
+       6 SCENE CSS KEYFRAME ANIMATIONS
+       ====================================================== */
+
+    /* 1. BOIL */
+    @keyframes boil-bubble {
+      0% {
+        transform: translateY(10px) scale(0.35);
+        opacity: 0;
+      }
+      18% {
+        opacity: 0.95;
+        transform: translateY(2px) scale(0.95);
+      }
+      75% {
+        opacity: 0.95;
+        transform: translateY(-22px) scale(1.08);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-30px) scale(1.35);
+      }
+    }
+
+    @keyframes boil-pop {
+      0%, 66% {
+        opacity: 0;
+        transform: scale(0.4);
+      }
+      78% {
+        opacity: 0.9;
+        transform: scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.55);
+      }
+    }
+
+    @keyframes steam-rise {
+      0% {
+        transform: translateY(6px) translateX(0px);
+        opacity: 0;
+      }
+      25% {
+        opacity: 0.88;
+      }
+      60% {
+        transform: translateY(-10px) translateX(3px);
+        opacity: 0.72;
+      }
+      100% {
+        transform: translateY(-24px) translateX(-2px);
+        opacity: 0;
+      }
+    }
+
+    @keyframes pot-simmer {
+      0%, 100% { transform: rotate(0deg) translateY(0px); }
+      25% { transform: rotate(-0.6deg) translateY(-0.8px); }
+      75% { transform: rotate(0.6deg) translateY(-0.5px); }
+    }
+
+    .boil-pot-body {
+      transform-origin: 130px 150px;
+      animation: pot-simmer 1.6s ease-in-out infinite;
+    }
+
+    .boil-b1 { transform-origin: 102px 92px; animation: boil-bubble 1.8s ease-out infinite -0.35s; }
+    .boil-b2 { transform-origin: 128px 94px; animation: boil-bubble 1.65s ease-out infinite -0.85s; }
+    .boil-b3 { transform-origin: 152px 90px; animation: boil-bubble 1.9s ease-out infinite -1.25s; }
+    .boil-b4 { transform-origin: 115px 96px; animation: boil-bubble 1.5s ease-out infinite -0.55s; }
+    .boil-b5 { transform-origin: 142px 95px; animation: boil-bubble 1.75s ease-out infinite -1.05s; }
+
+    .boil-pop-1 { transform-origin: 102px 64px; animation: boil-pop 1.8s ease-out infinite -0.35s; }
+    .boil-pop-2 { transform-origin: 152px 62px; animation: boil-pop 1.9s ease-out infinite -1.25s; }
+
+    .boil-s1 { animation: steam-rise 2.4s ease-in-out infinite -0.7s; }
+    .boil-s2 { animation: steam-rise 2.4s ease-in-out infinite -1.4s; }
+    .boil-s3 { animation: steam-rise 2.4s ease-in-out infinite -2.0s; }
+
+    /* 2. CHOP */
+    @keyframes chop-knife {
+      0%, 10% {
+        transform: translate(0px, -22px) rotate(12deg);
+      }
+      38% {
+        transform: translate(-3px, 4px) rotate(-1.5deg);
+      }
+      48% {
+        transform: translate(-3px, 5px) rotate(0deg);
+      }
+      76%, 100% {
+        transform: translate(0px, -22px) rotate(12deg);
+      }
+    }
+
+    @keyframes chop-impact {
+      0%, 34% { opacity: 0; transform: scale(0.7); }
+      42% { opacity: 0.95; transform: scale(1.05); }
+      58%, 100% { opacity: 0; transform: scale(1.25); }
+    }
+
+    @keyframes chop-slice-move {
+      0%, 36% {
+        transform: translateX(0px) rotate(0deg);
+        opacity: 1;
+      }
+      60% {
+        transform: translateX(18px) rotate(5deg);
+        opacity: 1;
+      }
+      85% {
+        transform: translateX(26px) rotate(8deg);
+        opacity: 0.92;
+      }
+      98%, 100% {
+        transform: translateX(30px) rotate(10deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes chop-slice-front {
+      0%, 36% {
+        transform: translateX(0px) translateY(0px);
+        opacity: 0;
+      }
+      46% {
+        transform: translateX(3px) translateY(-1px);
+        opacity: 1;
+      }
+      86%, 100% {
+        transform: translateX(14px) translateY(1px);
+        opacity: 1;
+      }
+    }
+
+    .chop-knife-group {
+      transform-origin: 184px 92px;
+      animation: chop-knife 1.35s cubic-bezier(0.45, 0.05, 0.35, 1) infinite;
+    }
+
+    .chop-impact-marks {
+      transform-origin: 118px 136px;
+      animation: chop-impact 1.35s ease-out infinite;
+    }
+
+    .chop-slice-sliding {
+      transform-origin: 156px 132px;
+      animation: chop-slice-move 1.35s ease-out infinite;
+    }
+
+    .chop-slice-fresh {
+      animation: chop-slice-front 1.35s ease-out infinite;
+    }
+
+    /* 3. FRY */
+    @keyframes pan-shake {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      20% { transform: translate(-2.5px, -1.5px) rotate(-1.4deg); }
+      45% { transform: translate(2.5px, 0.5px) rotate(1.3deg); }
+      70% { transform: translate(-1.5px, -2px) rotate(-0.9deg); }
+      85% { transform: translate(1.5px, 0px) rotate(0.8deg); }
+    }
+
+    @keyframes oil-hop {
+      0% {
+        transform: translateY(8px) scale(0.5);
+        opacity: 0;
+      }
+      22% {
+        opacity: 1;
+        transform: translateY(-16px) scale(1);
+      }
+      50% {
+        opacity: 0.95;
+        transform: translateY(-26px) scale(0.92);
+      }
+      82% {
+        opacity: 0.7;
+        transform: translateY(-6px) scale(0.8);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.4);
+      }
+    }
+
+    @keyframes sizzle-pop {
+      0%, 100% {
+        opacity: 0.25;
+        transform: scale(0.82) translateY(2px);
+      }
+      45% {
+        opacity: 1;
+        transform: scale(1.08) translateY(-3px);
+      }
+    }
+
+    .fry-pan-group {
+      transform-origin: 145px 132px;
+      animation: pan-shake 1.15s ease-in-out infinite;
+    }
+
+    .fry-drop-1 { animation: oil-hop 1.25s ease-in-out infinite -0.3s; }
+    .fry-drop-2 { animation: oil-hop 1.4s ease-in-out infinite -0.7s; }
+    .fry-drop-3 { animation: oil-hop 1.15s ease-in-out infinite -0.5s; }
+    .fry-drop-4 { animation: oil-hop 1.35s ease-in-out infinite -0.95s; }
+
+    .fry-siz-1 { transform-origin: 64px 86px; animation: sizzle-pop 0.95s ease-in-out infinite -0.2s; }
+    .fry-siz-2 { transform-origin: 158px 84px; animation: sizzle-pop 0.95s ease-in-out infinite -0.55s; }
+    .fry-siz-3 { transform-origin: 112px 72px; animation: sizzle-pop 0.95s ease-in-out infinite -0.8s; }
+
+    /* 4. STIR */
+    @keyframes spoon-orbit {
+      0%   { transform: translate(0px, -4px) rotate(-5deg); }
+      25%  { transform: translate(18px, 2px) rotate(6deg); }
+      50%  { transform: translate(0px, 7px) rotate(2deg); }
+      75%  { transform: translate(-18px, 2px) rotate(-8deg); }
+      100% { transform: translate(0px, -4px) rotate(-5deg); }
+    }
+
+    @keyframes batter-swirl {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes batter-ripple {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03, 0.97); }
+    }
+
+    .stir-spoon-group {
+      transform-origin: 130px 104px;
+      animation: spoon-orbit 2.1s linear infinite;
+    }
+
+    .stir-swirl-rot {
+      transform-origin: 130px 107px;
+      animation: batter-swirl 2.6s linear infinite;
+    }
+
+    .stir-batter-surface {
+      transform-origin: 130px 107px;
+      animation: batter-ripple 2.1s ease-in-out infinite;
+    }
+
+    /* 5. BAKE */
+    @keyframes oven-glow-breathe {
+      0%, 100% {
+        opacity: 0.58;
+        transform: scale(0.95);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.06);
+      }
+    }
+
+    @keyframes heat-wave-up {
+      0% {
+        transform: translateY(7px) translateX(0px);
+        opacity: 0;
+      }
+      30% {
+        opacity: 0.9;
+      }
+      65% {
+        transform: translateY(-7px) translateX(2.5px);
+        opacity: 0.75;
+      }
+      100% {
+        transform: translateY(-18px) translateX(-1.5px);
+        opacity: 0;
+      }
+    }
+
+    .bake-window-glow {
+      transform-origin: 130px 134px;
+      animation: oven-glow-breathe 2.4s ease-in-out infinite;
+    }
+
+    .bake-heat-1 { animation: heat-wave-up 2.1s ease-in-out infinite -0.45s; }
+    .bake-heat-2 { animation: heat-wave-up 2.1s ease-in-out infinite -1.05s; }
+    .bake-heat-3 { animation: heat-wave-up 2.1s ease-in-out infinite -1.65s; }
+
+    /* 6. SERVE */
+    @keyframes serve-steam {
+      0% {
+        transform: translateY(6px);
+        opacity: 0;
+      }
+      30% {
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateY(-18px);
+        opacity: 0;
+      }
+    }
+
+    @keyframes confetti-pop {
+      0% {
+        opacity: 0;
+        transform: translate(0, 18px) scale(0.3) rotate(0deg);
+      }
+      22% {
+        opacity: 1;
+        transform: translate(var(--tx), var(--ty)) scale(1.08) rotate(var(--rot));
+      }
+      75% {
+        opacity: 0.95;
+        transform: translate(calc(var(--tx) * 1.12), calc(var(--ty) + 10px)) scale(1) rotate(calc(var(--rot) + 45deg));
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(var(--tx) * 1.16), calc(var(--ty) + 22px)) scale(0.8) rotate(calc(var(--rot) + 75deg));
+      }
+    }
+
+    .serve-steam-1 { animation: serve-steam 2.5s ease-in-out infinite -0.5s; }
+    .serve-steam-2 { animation: serve-steam 2.5s ease-in-out infinite -1.25s; }
+    .serve-steam-3 { animation: serve-steam 2.5s ease-in-out infinite -1.95s; }
+
+    .confetti-piece {
+      opacity: 0;
+      transform-origin: center;
+    }
+
+    .is-final-step .confetti-piece {
+      animation: confetti-pop 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .c1 { --tx: -66px; --ty: -46px; --rot: -35deg; animation-delay: -0.45s !important; }
+    .c2 { --tx: -42px; --ty: -68px; --rot: 25deg; animation-delay: -0.64s !important; }
+    .c3 { --tx: 48px;  --ty: -64px; --rot: -28deg; animation-delay: -0.55s !important; }
+    .c4 { --tx: 70px;  --ty: -40px; --rot: 42deg; animation-delay: -0.75s !important; }
+    .c5 { --tx: -74px; --ty: -12px; --rot: 55deg; animation-delay: -0.82s !important; }
+    .c6 { --tx: 76px;  --ty: -8px;  --rot: -50deg; animation-delay: -0.70s !important; }
+    .c7 { --tx: 0px;   --ty: -76px; --rot: 18deg; animation-delay: -0.50s !important; }
+    .c8 { --tx: -20px; --ty: -56px; --rot: -18deg; animation-delay: -0.90s !important; }
+
+    /* ======================================================
+       PREFERS-REDUCED-MOTION: everything is static
+       ====================================================== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .is-final-step .confetti-piece {
+        opacity: 0.92;
+        transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" id="phone">
+    <header class="header">
+      <h1 class="recipe-title">Creamy Chickpea &amp; Tomato Pasta</h1>
+      <div class="chip-row">
+        <span class="chip" id="step-counter" style="cursor: default;">Step 1 of 6</span>
+        <button class="chip" id="awake-btn" type="button" aria-pressed="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="8" cy="8" r="2.6"/>
+            <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/>
+          </svg>
+          <span>Screen awake</span>
+        </button>
+      </div>
+      <div class="chip-row">
+        <button class="chip" id="voice-btn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2.2" width="4" height="7" rx="2"/>
+            <path d="M3.8 7.5a4.2 4.2 0 0 0 8.4 0M8 11.8v2M5.8 13.8h4.4"/>
+            <path d="M2.5 2.5l11 11"/>
+          </svg>
+          <span id="voice-label">Voice: Off</span>
+        </button>
+        <button class="chip icon-only" id="dim-btn" type="button" aria-label="Toggle night dim">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.8 10.2A5.2 5.2 0 0 1 5.8 3.2a5.4 5.4 0 1 0 7 7z"/>
+          </svg>
+        </button>
+        <button class="chip" id="exit-btn" type="button">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 4l8 8M12 4l-8 8"/>
+          </svg>
+          <span>Exit cook mode</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="divider"></div>
+
+    <section class="main" aria-live="polite">
+      <div class="scene-wrap">
+        <div class="scene-stage" id="scene-stage"></div>
+        <div class="scene-caption">
+          <span class="scene-caption-dot" aria-hidden="true"></span>
+          <span>Scene picked by OpenUI: <strong id="scene-name">boil</strong></span>
+        </div>
+      </div>
+
+      <div class="step-copy" id="step-copy">
+        <div class="step-index" id="step-index">01</div>
+        <p class="step-text" id="step-text"></p>
+      </div>
+
+      <div class="timer-area" id="timer-area"></div>
+    </section>
+
+    <div class="divider"></div>
+
+    <footer class="footer">
+      <button class="nav-btn back" id="back-btn" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15.5 10H4.5M9.5 5l-5 5 5 5"/>
+        </svg>
+        <span>Back</span>
+      </button>
+      <button class="nav-btn next" id="next-btn" type="button">
+        <span id="next-label">Next</span>
+        <svg id="next-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 10h11M10.5 5l5 5-5 5"/>
+        </svg>
+      </button>
+    </footer>
+  </main>
+
+  <!-- Inline SVG scene templates -->
+  <template id="tpl-boil">
+    <svg class="scene-svg" viewBox="0 0 260 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pot boiling with rising bubbles and steam">
+      <ellipse cx="130" cy="182" rx="68" ry="11" fill="#9A3B04" opacity="0.34"/>
+      <g class="boil-s1">
+        <path d="M98 62 C92 50, 105 40, 97 27 C93 20, 98 14, 101 11" stroke="#FFFDF9" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
+      </g>
+      <g class="boil-s2">
+        <path d="M130 56 C137 44, 123 32, 131 20 C135 14, 131 9, 128 7" stroke="#FFFDF9" stroke-width="5" stroke-linecap="round" opacity="0.94"/>
+      </g>
+      <g class="boil-s3">
+        <path d="M161 63 C156 51, 168 41, 160 28 C157 22, 162 16, 164 14" stroke="#FFFDF9" stroke-width="4.2" stroke-linecap="round" opacity="0.84"/>
+      </g>
+
+      <g class="boil-pot-body">
+        <path d="M68 106 C50 106, 48 126, 68 128" stroke="#FFFDF9" stroke-width="8" stroke-linecap="round"/>
+        <path d="M192 106 C210 106, 212 126, 192 128" stroke="#FFFDF9" stroke-width="8" stroke-linecap="round"/>
+        <path d="M68 106 C53 106, 51 124, 68 126" stroke="#FFEAD2" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M192 106 C207 106, 209 124, 192 126" stroke="#FFEAD2" stroke-width="3.5" stroke-linecap="round"/>
+
+        <path d="M68 92 H192 V152 C192 169, 178 179, 159 179 H101 C82 179, 68 169, 68 152 Z" fill="#FFFDF9"/>
+        <path d="M162 94 H192 V152 C192 169, 178 179, 159 179 H142 C158 176, 165 166, 165 150 V94 Z" fill="#FFEAD2"/>
+        <ellipse cx="130" cy="92" rx="64" ry="16" fill="#FFFDF9"/>
+        <ellipse cx="130" cy="92" rx="56" ry="11.5" fill="#B54907"/>
+        <ellipse cx="130" cy="95" rx="52" ry="9" fill="#FFC994"/>
+        <path d="M90 95 Q110 90 130 95 T170 95" stroke="#FFEAD2" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+        <path d="M81 112 V152 C81 159, 84 164, 89 167" stroke="#FFEAD2" stroke-width="4.5" stroke-linecap="round"/>
+      </g>
+
+      <g class="boil-b1"><circle cx="102" cy="86" r="7.5" fill="#FFFDF9"/><circle cx="99.5" cy="83.5" r="2.2" fill="#FFC994"/></g>
+      <g class="boil-b2"><circle cx="128" cy="88" r="9.5" fill="#FFFDF9"/><circle cx="125" cy="85" r="2.6" fill="#FFC994"/></g>
+      <g class="boil-b3"><circle cx="152" cy="85" r="7" fill="#FFEAD2"/><circle cx="150" cy="83" r="1.8" fill="#FFFDF9"/></g>
+      <g class="boil-b4"><circle cx="115" cy="90" r="5.5" fill="#FFEAD2"/></g>
+      <g class="boil-b5"><circle cx="142" cy="89" r="6" fill="#FFFDF9"/></g>
+
+      <g class="boil-pop-1" stroke="#FFFDF9" stroke-width="2.4" stroke-linecap="round">
+        <line x1="102" y1="54" x2="102" y2="49"/>
+        <line x1="93" y1="58" x2="89" y2="54"/>
+        <line x1="111" y1="58" x2="115" y2="54"/>
+      </g>
+      <g class="boil-pop-2" stroke="#FFFDF9" stroke-width="2.4" stroke-linecap="round">
+        <line x1="152" y1="52" x2="152" y2="47"/>
+        <line x1="143" y1="56" x2="139" y2="52"/>
+        <line x1="161" y1="56" x2="165" y2="52"/>
+      </g>
+    </svg>
+  </template>
+
+  <template id="tpl-chop">
+    <svg class="scene-svg" viewBox="0 0 260 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Knife chopping an onion on a cutting board with slices sliding aside">
+      <ellipse cx="130" cy="176" rx="92" ry="12" fill="#9A3B04" opacity="0.34"/>
+
+      <!-- Cutting board -->
+      <rect x="34" y="136" width="192" height="32" rx="13" fill="#FFC994"/>
+      <rect x="34" y="128" width="192" height="28" rx="12" fill="#FFEAD2"/>
+      <rect x="44" y="132" width="144" height="19" rx="8" fill="#FFFDF9" opacity="0.62"/>
+      <rect x="44" y="138" width="14" height="7" rx="3.5" fill="#C9590D"/>
+
+      <!-- Plump onion half with root tuft & concentric rings -->
+      <g>
+        <!-- Root tuft -->
+        <path d="M68 134 C64 134, 62 132, 60 130 M68 137 C63 138, 60 139, 58 138" stroke="#FFEAD2" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Onion dome -->
+        <path d="M68 140 C68 113, 86 98, 108 100 C118 101, 123 108, 123 121 V140 Z" fill="#FFFDF9"/>
+        <!-- Cute onion sprout tip -->
+        <path d="M98 101 C102 97, 105 94, 107 90" stroke="#FFEAD2" stroke-width="3" stroke-linecap="round"/>
+        <!-- Cut concentric rings -->
+        <path d="M123 106 C112 106, 105 116, 105 129 V140 H123 Z" fill="#FFEAD2"/>
+        <path d="M123 114 C116 114, 112 121, 112 130 V140 H123 Z" fill="#FFC994"/>
+        <path d="M123 122 C119 122, 117 126, 117 132 V140 H123 Z" fill="#FFFDF9"/>
+      </g>
+
+      <!-- Freshly cut half-ring onion slice nudging aside -->
+      <g class="chop-slice-fresh">
+        <path d="M127 111 C134 112, 140 121, 140 133 V140 H126 V113 C126 112, 126.5 111, 127 111 Z" fill="#FFFDF9"/>
+        <path d="M128 118 C132 119, 135 125, 135 133 V140 H128 Z" fill="#FFC994"/>
+      </g>
+
+      <!-- Sliding half-moon onion slice with rings -->
+      <g class="chop-slice-sliding">
+        <path d="M148 140 C148 126, 155 118, 163 118 C170 118, 175 126, 175 140 Z" fill="#FFFDF9"/>
+        <path d="M153 140 C153 130, 157 124, 162 124 C167 124, 170 130, 170 140 Z" fill="#FFC994"/>
+        <path d="M158 140 C158 134, 160 130, 162 130 C164 130, 166 134, 166 140 Z" fill="#FFEAD2"/>
+      </g>
+
+      <!-- Resting cut slice on the right -->
+      <g opacity="0.94">
+        <path d="M180 140 C180 128, 186 121, 194 121 C201 121, 206 128, 206 140 Z" fill="#FFEAD2"/>
+        <path d="M185 140 C185 132, 189 127, 193 127 C198 127, 201 132, 201 140 Z" fill="#FFC994"/>
+      </g>
+
+      <!-- Impact tap lines -->
+      <g class="chop-impact-marks" stroke="#FFFDF9" stroke-width="2.6" stroke-linecap="round">
+        <line x1="108" y1="133" x2="100" y2="127"/>
+        <line x1="138" y1="131" x2="146" y2="125"/>
+      </g>
+
+      <!-- Chef's knife -->
+      <g class="chop-knife-group">
+        <path d="M84 96 C84 114, 98 128, 120 128 H162 C166 128, 168 125, 168 121 V93 C168 90, 165 88, 161 88 H94 C88 88, 84 91, 84 96 Z" fill="#FFFDF9"/>
+        <path d="M90 112 C96 121, 107 126, 122 126 H165 V120 H118 C104 120, 95 117, 90 112 Z" fill="#FFEAD2"/>
+        <path d="M100 96 H148" stroke="#FFEAD2" stroke-width="3" stroke-linecap="round"/>
+        <rect x="166" y="88" width="8" height="18" rx="3" fill="#FFC994"/>
+        <path d="M173 88 H215 C221 88, 225 92, 225 97 C225 102, 221 106, 215 106 H173 Z" fill="#9E3E05"/>
+        <circle cx="186" cy="97" r="2.2" fill="#FFEAD2"/>
+        <circle cx="204" cy="97" r="2.2" fill="#FFEAD2"/>
+      </g>
+    </svg>
+  </template>
+
+  <template id="tpl-fry">
+    <svg class="scene-svg" viewBox="0 0 260 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Frying pan gently shaking with sizzle lines and hopping oil droplets">
+      <ellipse cx="115" cy="176" rx="76" ry="11" fill="#9A3B04" opacity="0.34"/>
+
+      <!-- Soft rounded sizzle curls -->
+      <g class="fry-siz-1" stroke="#FFFDF9" stroke-width="3.2" stroke-linecap="round">
+        <path d="M58 92 Q52 84 56 77"/>
+        <path d="M70 88 Q68 79 72 73"/>
+      </g>
+      <g class="fry-siz-2" stroke="#FFFDF9" stroke-width="3.2" stroke-linecap="round">
+        <path d="M152 88 Q154 79 150 73"/>
+        <path d="M164 93 Q170 86 167 79"/>
+      </g>
+      <g class="fry-siz-3" stroke="#FFEAD2" stroke-width="3" stroke-linecap="round">
+        <path d="M106 76 Q103 67 107 61"/>
+        <path d="M119 75 Q122 66 118 60"/>
+      </g>
+
+      <!-- Hopping oil droplets -->
+      <g class="fry-drop-1">
+        <path d="M82 92 C82 92, 88 101, 88 105 C88 108.5, 85.3 111, 82 111 C78.7 111, 76 108.5, 76 105 C76 101, 82 92, 82 92 Z" fill="#FFE082"/>
+      </g>
+      <g class="fry-drop-2">
+        <circle cx="114" cy="96" r="4.8" fill="#FFFDF9"/>
+      </g>
+      <g class="fry-drop-3">
+        <path d="M142 90 C142 90, 147.5 98, 147.5 101.5 C147.5 104.5, 145 107, 142 107 C139 107, 136.5 104.5, 136.5 101.5 C136.5 98, 142 90, 142 90 Z" fill="#FFEAD2"/>
+      </g>
+      <g class="fry-drop-4">
+        <circle cx="97" cy="101" r="3.8" fill="#FFE082"/>
+      </g>
+
+      <!-- Gently shaking pan -->
+      <g class="fry-pan-group">
+        <!-- Pan handle -->
+        <path d="M174 127 L226 113 C232 111, 237 115, 238 120 C239 125, 235 130, 229 132 L176 143 Z" fill="#9E3E05"/>
+        <path d="M190 129 L222 120" stroke="#FFC994" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+        <circle cx="229" cy="122" r="3.2" fill="#D56613"/>
+
+        <!-- Pan outer wall -->
+        <path d="M40 124 C40 153, 64 168, 112 168 C160 168, 184 153, 184 124 Z" fill="#FFFDF9"/>
+        <path d="M144 128 H184 C184 153, 160 168, 112 168 H106 C134 164, 148 150, 148 128 Z" fill="#FFEAD2"/>
+
+        <!-- Pan rim & sizzling interior -->
+        <ellipse cx="112" cy="124" rx="72" ry="18" fill="#FFFDF9"/>
+        <ellipse cx="112" cy="124" rx="64" ry="13.5" fill="#B54907"/>
+        <ellipse cx="112" cy="126" rx="57" ry="10.5" fill="#FFC994"/>
+
+        <!-- Sizzling onion rings & garlic inside -->
+        <ellipse cx="92" cy="125" rx="12" ry="5" stroke="#FFFDF9" stroke-width="3.4"/>
+        <ellipse cx="121" cy="127" rx="11" ry="4.5" stroke="#FFEAD2" stroke-width="3.2"/>
+        <circle cx="143" cy="124" r="4.2" fill="#FFFDF9"/>
+        <circle cx="74" cy="127" r="3.4" fill="#FFE082"/>
+      </g>
+    </svg>
+  </template>
+
+  <template id="tpl-stir">
+    <svg class="scene-svg" viewBox="0 0 260 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mixing bowl with a circling spoon and swirling batter">
+      <ellipse cx="130" cy="180" rx="68" ry="11" fill="#9A3B04" opacity="0.34"/>
+
+      <!-- Bowl back rim & interior well -->
+      <ellipse cx="130" cy="105" rx="70" ry="20" fill="#FFFDF9"/>
+      <ellipse cx="130" cy="106" rx="62" ry="15" fill="#B54907"/>
+
+      <defs>
+        <clipPath id="bowl-batter-clip">
+          <ellipse cx="130" cy="107" rx="60" ry="14"/>
+        </clipPath>
+      </defs>
+      <g clip-path="url(#bowl-batter-clip)">
+        <g class="stir-batter-surface">
+          <ellipse cx="130" cy="108" rx="60" ry="14" fill="#FFC994"/>
+          <g class="stir-swirl-rot">
+            <path d="M130 107 C142 99, 160 102, 162 109 C164 116, 146 121, 128 119 C110 117, 100 110, 105 103 C109 98, 122 97, 130 102" stroke="#FFFDF9" stroke-width="3.6" stroke-linecap="round"/>
+            <path d="M130 107 C122 112, 114 110, 115 105" stroke="#FFEAD2" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="149" cy="109" r="3.6" fill="#FFE082"/>
+            <circle cx="110" cy="108" r="3.2" fill="#FFFDF9"/>
+            <circle cx="133" cy="101" r="2.8" fill="#FFE082"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Circling wooden spoon -->
+      <g class="stir-spoon-group">
+        <path d="M130 104 L154 30 C156 24, 162 22, 167 24 C172 26, 174 31, 172 37 L142 108 Z" fill="#FFFDF9"/>
+        <path d="M158 34 L138 96" stroke="#FFC994" stroke-width="3.2" stroke-linecap="round" opacity="0.78"/>
+        <ellipse cx="134" cy="108" rx="13" ry="8" transform="rotate(-14 134 108)" fill="#FFEAD2"/>
+      </g>
+
+      <!-- Bowl front body layered over lower spoon bowl -->
+      <path d="M60 105 C60 156, 86 177, 130 177 C174 177, 200 156, 200 105 C182 117, 158 122, 130 122 C102 122, 78 117, 60 105 Z" fill="#FFFDF9"/>
+      <path d="M164 118 C179 115, 191 111, 200 105 C200 156, 174 177, 130 177 C154 173, 166 154, 166 122 Z" fill="#FFEAD2"/>
+      <path d="M68 126 C88 136, 108 140, 130 140 C152 140, 172 136, 192 126" stroke="#FFC994" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M74 113 C92 119, 110 122, 130 122 C150 122, 168 119, 186 113" stroke="#FFEAD2" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </template>
+
+  <template id="tpl-bake">
+    <svg class="scene-svg" viewBox="0 0 260 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Oven with breathing window glow and rising heat waves">
+      <ellipse cx="130" cy="184" rx="74" ry="10" fill="#9A3B04" opacity="0.34"/>
+
+      <!-- Heat waves above oven -->
+      <g class="bake-heat-1">
+        <path d="M90 54 C84 44, 96 36, 89 24 C86 19, 90 14, 93 11" stroke="#FFFDF9" stroke-width="4" stroke-linecap="round" opacity="0.88"/>
+      </g>
+      <g class="bake-heat-2">
+        <path d="M130 51 C136 41, 124 33, 131 21 C134 16, 130 11, 127 8" stroke="#FFFDF9" stroke-width="4.5" stroke-linecap="round" opacity="0.94"/>
+      </g>
+      <g class="bake-heat-3">
+        <path d="M170 54 C164 44, 176 36, 169 24 C166 19, 170 14, 173 11" stroke="#FFFDF9" stroke-width="4" stroke-linecap="round" opacity="0.88"/>
+      </g>
+
+      <!-- Oven feet -->
+      <rect x="74" y="172" width="16" height="10" rx="5" fill="#FFEAD2"/>
+      <rect x="170" y="172" width="16" height="10" rx="5" fill="#FFEAD2"/>
+
+      <!-- Oven body -->
+      <rect x="58" y="62" width="144" height="114" rx="20" fill="#FFFDF9"/>
+      <path d="M180 62 H182 C193 62, 202 71, 202 82 V156 C202 167, 193 176, 182 176 H174 C183 173, 187 166, 187 156 V82 C187 72, 183 65, 180 62 Z" fill="#FFEAD2"/>
+
+      <!-- Control panel strip -->
+      <rect x="68" y="72" width="124" height="22" rx="10" fill="#FFEAD2"/>
+      <rect x="76" y="77" width="38" height="12" rx="6" fill="#B54907"/>
+      <circle cx="85" cy="83" r="2.2" fill="#FFE082"/>
+      <rect x="91" y="81.2" width="16" height="3.6" rx="1.8" fill="#FFFDF9" opacity="0.9"/>
+
+      <circle cx="144" cy="83" r="6" fill="#FFFDF9"/>
+      <line x1="144" y1="83" x2="147" y2="79" stroke="#B54907" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="162" cy="83" r="6" fill="#FFFDF9"/>
+      <line x1="162" y1="83" x2="162" y2="78" stroke="#B54907" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="180" cy="83" r="6" fill="#FFFDF9"/>
+      <line x1="180" y1="83" x2="177" y2="80" stroke="#B54907" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Oven handle -->
+      <rect x="86" y="100" width="88" height="7" rx="3.5" fill="#FFC994"/>
+
+      <!-- Oven window -->
+      <rect x="74" y="112" width="112" height="52" rx="13" fill="#9E3E05"/>
+
+      <!-- Breathing warm glow inside oven -->
+      <g class="bake-window-glow">
+        <ellipse cx="130" cy="138" rx="48" ry="22" fill="#FFC994" opacity="0.48"/>
+        <ellipse cx="130" cy="139" rx="36" ry="16" fill="#FFE082" opacity="0.76"/>
+      </g>
+
+      <!-- Baking dish & rack -->
+      <line x1="82" y1="150" x2="178" y2="150" stroke="#FFEAD2" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+      <path d="M100 138 H160 L156 149 H104 Z" fill="#FFFDF9"/>
+      <path d="M103 138 C108 130, 122 129, 130 132 C138 129, 152 130, 157 138 Z" fill="#FFE082"/>
+      <path d="M84 121 L95 117 M84 130 L105 119" stroke="#FFFDF9" stroke-width="2.5" stroke-linecap="round" opacity="0.32"/>
+    </svg>
+  </template>
+
+  <template id="tpl-serve">
+    <svg class="scene-svg" viewBox="0 0 260 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plated pasta with fresh basil, rising steam curls, and confetti">
+      <ellipse cx="130" cy="176" rx="82" ry="12" fill="#9A3B04" opacity="0.34"/>
+
+      <!-- Steam curls -->
+      <g class="serve-steam-1">
+        <path d="M104 86 C98 74, 111 64, 103 53 C99 47, 104 42, 107 39" stroke="#FFFDF9" stroke-width="3.8" stroke-linecap="round" opacity="0.88"/>
+      </g>
+      <g class="serve-steam-2">
+        <path d="M131 80 C137 68, 124 58, 132 46 C135 41, 131 36, 128 33" stroke="#FFFDF9" stroke-width="4.2" stroke-linecap="round" opacity="0.94"/>
+      </g>
+      <g class="serve-steam-3">
+        <path d="M157 87 C152 76, 163 67, 156 56 C153 51, 157 46, 159 44" stroke="#FFFDF9" stroke-width="3.6" stroke-linecap="round" opacity="0.84"/>
+      </g>
+
+      <!-- Confetti burst -->
+      <g transform="translate(130, 105)">
+        <rect class="confetti-piece c1" x="-5" y="-2.5" width="10" height="5" rx="2.5" fill="#FFFDF9"/>
+        <circle class="confetti-piece c2" cx="0" cy="0" r="4" fill="#FFE082"/>
+        <rect class="confetti-piece c3" x="-5" y="-2.5" width="10" height="5" rx="2.5" fill="#FFEAD2"/>
+        <path class="confetti-piece c4" d="M0 -6 L2 -2 L6 0 L2 2 L0 6 L-2 2 L-6 0 L-2 -2 Z" fill="#FFFDF9"/>
+        <circle class="confetti-piece c5" cx="0" cy="0" r="3.5" fill="#FFC994"/>
+        <rect class="confetti-piece c6" x="-4.5" y="-2" width="9" height="4" rx="2" fill="#FFE082"/>
+        <path class="confetti-piece c7" d="M0 -5.5 L1.8 -1.8 L5.5 0 L1.8 1.8 L0 5.5 L-1.8 1.8 L-5.5 0 L-1.8 -1.8 Z" fill="#FFE082"/>
+        <circle class="confetti-piece c8" cx="0" cy="0" r="3.2" fill="#FFFDF9"/>
+      </g>
+
+      <!-- Ceramic dinner plate -->
+      <ellipse cx="130" cy="153" rx="84" ry="26" fill="#FFEAD2"/>
+      <ellipse cx="130" cy="148" rx="84" ry="25" fill="#FFFDF9"/>
+      <ellipse cx="130" cy="148" rx="62" ry="17" fill="#FFEAD2"/>
+      <path d="M72 152 C88 162, 110 166, 130 166 C152 166, 174 162, 188 152" stroke="#FFC994" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+
+      <!-- Cozy creamy sauce pool -->
+      <ellipse cx="130" cy="146" rx="46" ry="12" fill="#FFC994"/>
+
+      <!-- Plump layered penne pasta & swirls -->
+      <g stroke-linecap="round">
+        <!-- Back penne tubes -->
+        <rect x="94" y="122" width="24" height="10" rx="5" transform="rotate(-18 106 127)" fill="#FFEAD2"/>
+        <rect x="140" y="121" width="24" height="10" rx="5" transform="rotate(20 152 126)" fill="#FFEAD2"/>
+        <rect x="116" y="114" width="26" height="11" rx="5.5" transform="rotate(-4 129 119)" fill="#FFFDF9"/>
+        <!-- Mid penne tubes -->
+        <rect x="85" y="135" width="25" height="10.5" rx="5.2" transform="rotate(11 97 140)" fill="#FFFDF9"/>
+        <rect x="115" y="131" width="26" height="11" rx="5.5" transform="rotate(-12 128 136)" fill="#FFEAD2"/>
+        <rect x="144" y="134" width="25" height="10.5" rx="5.2" transform="rotate(-14 156 139)" fill="#FFFDF9"/>
+        <!-- Front penne tubes -->
+        <rect x="103" y="143" width="26" height="10.5" rx="5.2" transform="rotate(5 116 148)" fill="#FFEAD2"/>
+        <rect x="131" y="142" width="26" height="10.5" rx="5.2" transform="rotate(-6 144 147)" fill="#FFFDF9"/>
+      </g>
+
+      <!-- Plump chickpeas nestled in sauce -->
+      <circle cx="107" cy="133" r="5" fill="#FFE082"/>
+      <circle cx="149" cy="133" r="4.8" fill="#FFE082"/>
+      <circle cx="129" cy="144" r="4.8" fill="#FFE082"/>
+      <circle cx="94" cy="147" r="4" fill="#FFE082"/>
+
+      <!-- Fresh basil leaves garnish on top -->
+      <g>
+        <path d="M130 116 C115 111, 110 96, 121 90 C129 86, 134 100, 130 116 Z" fill="#FFFDF9"/>
+        <path d="M130 116 C145 111, 152 97, 141 91 C133 87, 127 101, 130 116 Z" fill="#FFEAD2"/>
+        <path d="M128 112 L122 98" stroke="#FFC994" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M132 112 L139 99" stroke="#FFC994" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </template>
+
+  <script>
+    const STEPS = [
+      {
+        scene: 'boil',
+        stepHtml: 'Boil <span class="qty">400 g</span> penne in salted water for <span class="qty">10 min</span>.',
+        timerMinutes: 10,
+        timerLabel: '10 min timer'
+      },
+      {
+        scene: 'chop',
+        stepHtml: 'Chop <span class="qty">1</span> onion and <span class="qty">2</span> garlic cloves.',
+        timerMinutes: null
+      },
+      {
+        scene: 'fry',
+        stepHtml: 'Fry the onion in <span class="qty">2 tbsp</span> olive oil for <span class="qty">5 min</span>.',
+        timerMinutes: 5,
+        timerLabel: '5 min timer'
+      },
+      {
+        scene: 'stir',
+        stepHtml: 'Stir in <span class="qty">400 g</span> chickpeas and <span class="qty">400 g</span> tomatoes.',
+        timerMinutes: null
+      },
+      {
+        scene: 'bake',
+        stepHtml: 'Bake at <span class="qty">200 °C</span> for <span class="qty">15 min</span>.',
+        timerMinutes: 15,
+        timerLabel: '15 min timer'
+      },
+      {
+        scene: 'serve',
+        stepHtml: 'Serve with fresh basil.',
+        timerMinutes: null,
+        isFinal: true
+      }
+    ];
+
+    const DEMO_DURATION_MS = 10000;
+    const RING_RADIUS = 35;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+    let currentIndex = 0;
+    let timerState = {
+      active: false,
+      paused: false,
+      done: false,
+      totalDisplaySeconds: 600,
+      startTime: 0,
+      elapsedBeforePause: 0,
+      rafId: null
+    };
+
+    const phoneEl = document.getElementById('phone');
+    const stepCounterEl = document.getElementById('step-counter');
+    const sceneStageEl = document.getElementById('scene-stage');
+    const sceneNameEl = document.getElementById('scene-name');
+    const stepCopyEl = document.getElementById('step-copy');
+    const stepIndexEl = document.getElementById('step-index');
+    const stepTextEl = document.getElementById('step-text');
+    const timerAreaEl = document.getElementById('timer-area');
+    const backBtn = document.getElementById('back-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const nextLabelEl = document.getElementById('next-label');
+    const nextArrowEl = document.getElementById('next-arrow');
+
+    const voiceBtn = document.getElementById('voice-btn');
+    const voiceLabel = document.getElementById('voice-label');
+    voiceBtn.addEventListener('click', () => {
+      const pressed = voiceBtn.getAttribute('aria-pressed') === 'true';
+      voiceBtn.setAttribute('aria-pressed', String(!pressed));
+      voiceLabel.textContent = pressed ? 'Voice: Off' : 'Voice: On';
+    });
+
+    const awakeBtn = document.getElementById('awake-btn');
+    awakeBtn.addEventListener('click', () => {
+      const pressed = awakeBtn.getAttribute('aria-pressed') === 'true';
+      awakeBtn.setAttribute('aria-pressed', String(!pressed));
+      awakeBtn.querySelector('span').textContent = pressed ? 'Screen normal' : 'Screen awake';
+    });
+
+    const dimBtn = document.getElementById('dim-btn');
+    dimBtn.addEventListener('click', () => {
+      phoneEl.classList.toggle('is-dimmed');
+    });
+
+    function formatMMSS(totalSeconds) {
+      const clamped = Math.max(0, Math.ceil(totalSeconds));
+      const m = Math.floor(clamped / 60);
+      const s = clamped % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function stopTimerLoop() {
+      if (timerState.rafId !== null) {
+        cancelAnimationFrame(timerState.rafId);
+        timerState.rafId = null;
+      }
+    }
+
+    function renderTimerWidget(step) {
+      stopTimerLoop();
+
+      if (step.isFinal) {
+        timerAreaEl.innerHTML = `
+          <div class="enjoy-banner">
+            <div>
+              <div class="enjoy-title">Enjoy your meal!</div>
+              <div class="enjoy-sub">Creamy Chickpea &amp; Tomato Pasta is ready to serve.</div>
+            </div>
+            <button class="timer-btn primary" id="replay-confetti-btn" type="button">Celebrate</button>
+          </div>
+        `;
+        document.getElementById('replay-confetti-btn').addEventListener('click', () => {
+          triggerCelebrationBounce();
+        });
+        return;
+      }
+
+      if (!step.timerMinutes) {
+        timerAreaEl.innerHTML = `
+          <button class="prep-chip-btn" id="quick-timer-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="8" cy="9" r="5.2"/>
+              <path d="M8 6.2V9l1.8 1.2M6.2 2h3.6"/>
+            </svg>
+            <span>Start 1 min prep timer</span>
+          </button>
+        `;
+        document.getElementById('quick-timer-btn').addEventListener('click', () => {
+          startCountdown(1, '1 min prep timer');
+        });
+        return;
+      }
+
+      startCountdown(step.timerMinutes, step.timerLabel);
+    }
+
+    function startCountdown(minutes, label) {
+      stopTimerLoop();
+      const totalDisplaySeconds = minutes * 60;
+
+      timerState = {
+        active: true,
+        paused: false,
+        done: false,
+        totalDisplaySeconds,
+        startTime: performance.now(),
+        elapsedBeforePause: 0,
+        rafId: null
+      };
+
+      timerAreaEl.innerHTML = `
+        <div class="timer-card">
+          <div class="timer-ring-box" id="timer-ring-box">
+            <svg class="timer-ring-svg" viewBox="0 0 84 84" aria-hidden="true">
+              <circle class="timer-track" cx="42" cy="42" r="${RING_RADIUS}"></circle>
+              <circle class="timer-progress" id="timer-progress" cx="42" cy="42" r="${RING_RADIUS}"
+                stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}"
+                stroke-dashoffset="0"></circle>
+            </svg>
+            <span class="timer-time" id="timer-time">${formatMMSS(totalDisplaySeconds)}</span>
+          </div>
+          <div class="timer-meta">
+            <div class="timer-label" id="timer-label">${label}</div>
+            <div class="timer-sub" id="timer-sub">Running fast (10 s preview)</div>
+            <div class="timer-actions">
+              <button class="timer-btn" id="timer-toggle-btn" type="button">Pause</button>
+              <button class="timer-btn" id="timer-reset-btn" type="button">Restart</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const ringBox = document.getElementById('timer-ring-box');
+      const progressCircle = document.getElementById('timer-progress');
+      const timeText = document.getElementById('timer-time');
+      const subText = document.getElementById('timer-sub');
+      const toggleBtn = document.getElementById('timer-toggle-btn');
+      const resetBtn = document.getElementById('timer-reset-btn');
+
+      toggleBtn.addEventListener('click', () => {
+        if (timerState.done) {
+          startCountdown(minutes, label);
+          return;
+        }
+        if (timerState.paused) {
+          timerState.paused = false;
+          timerState.startTime = performance.now();
+          toggleBtn.textContent = 'Pause';
+          subText.textContent = 'Running fast (10 s preview)';
+          tick();
+        } else {
+          timerState.paused = true;
+          timerState.elapsedBeforePause += performance.now() - timerState.startTime;
+          stopTimerLoop();
+          toggleBtn.textContent = 'Resume';
+          subText.textContent = 'Paused';
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        sceneStageEl.classList.remove('is-celebrating');
+        startCountdown(minutes, label);
+      });
+
+      function tick() {
+        if (timerState.paused || timerState.done) return;
+        const elapsed = timerState.elapsedBeforePause + (performance.now() - timerState.startTime);
+        const fractionRemaining = Math.max(0, 1 - elapsed / DEMO_DURATION_MS);
+        const offset = RING_CIRCUMFERENCE * (1 - fractionRemaining);
+
+        progressCircle.style.strokeDashoffset = offset.toFixed(2);
+        timeText.textContent = formatMMSS(fractionRemaining * timerState.totalDisplaySeconds);
+
+        if (fractionRemaining <= 0) {
+          timerState.done = true;
+          timeText.textContent = '00:00';
+          progressCircle.style.strokeDashoffset = RING_CIRCUMFERENCE.toFixed(2);
+          ringBox.classList.add('is-done');
+          subText.textContent = "Time's up!";
+          toggleBtn.textContent = 'Again';
+          triggerCelebrationBounce();
+          return;
+        }
+
+        timerState.rafId = requestAnimationFrame(tick);
+      }
+
+      timerState.rafId = requestAnimationFrame(tick);
+    }
+
+    function triggerCelebrationBounce() {
+      sceneStageEl.classList.remove('is-celebrating');
+      void sceneStageEl.offsetWidth;
+      sceneStageEl.classList.add('is-celebrating');
+    }
+
+    function renderStep(index, direction) {
+      const step = STEPS[index];
+      const tpl = document.getElementById('tpl-' + step.scene);
+
+      stepCounterEl.textContent = `Step ${index + 1} of ${STEPS.length}`;
+      sceneNameEl.textContent = step.scene;
+      stepIndexEl.textContent = String(index + 1).padStart(2, '0');
+      stepTextEl.innerHTML = step.stepHtml;
+
+      sceneStageEl.classList.remove('enter-next', 'enter-prev', 'is-celebrating', 'is-final-step');
+      stepCopyEl.classList.remove('enter-next', 'enter-prev');
+      sceneStageEl.innerHTML = '';
+      sceneStageEl.appendChild(tpl.content.cloneNode(true));
+
+      if (step.isFinal) {
+        sceneStageEl.classList.add('is-final-step');
+      }
+
+      if (direction === 'next' || direction === 'prev') {
+        void sceneStageEl.offsetWidth;
+        sceneStageEl.classList.add('enter-' + direction);
+        stepCopyEl.classList.add('enter-' + direction);
+      }
+
+      backBtn.disabled = index === 0;
+      if (index === STEPS.length - 1) {
+        nextLabelEl.textContent = 'Start over';
+        nextArrowEl.innerHTML = '<path d="M4.5 10a5.5 5.5 0 1 1 1.6 3.9M4.5 6.2V10h3.8"/>';
+      } else {
+        nextLabelEl.textContent = 'Next';
+        nextArrowEl.innerHTML = '<path d="M4.5 10h11M10.5 5l5 5-5 5"/>';
+      }
+
+      renderTimerWidget(step);
+    }
+
+    backBtn.addEventListener('click', () => {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        renderStep(currentIndex, 'prev');
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (currentIndex < STEPS.length - 1) {
+        currentIndex += 1;
+        renderStep(currentIndex, 'next');
+      } else {
+        currentIndex = 0;
+        renderStep(currentIndex, 'next');
+      }
+    });
+
+    document.getElementById('exit-btn').addEventListener('click', () => {
+      currentIndex = 0;
+      renderStep(0, 'prev');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') nextBtn.click();
+      if (e.key === 'ArrowLeft' && !backBtn.disabled) backBtn.click();
+    });
+
+    renderStep(0, null);
+  </script>
+</body>
+</html>

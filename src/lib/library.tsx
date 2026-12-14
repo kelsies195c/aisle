@@ -8,6 +8,7 @@ import {
   type ActionPlan,
 } from "@openuidev/react-lang";
 import { z } from "zod/v4";
+import { COOK_SCENE_IDS } from "../components/cook/scenes/types";
 import {
   AdditiveCardView,
   AisleTextView,
@@ -280,11 +281,12 @@ export const IngredientList = defineComponent({
 export const CookStep = defineComponent({
   name: "CookStep",
   description:
-    'One cooking step inside CookSteps: instruction (with inline ingredient quantities like "400 g pasta"), optional durationSeconds (e.g. 600), and optional durationLabel (e.g. "10 min").',
+    'One cooking step inside CookSteps: instruction (with inline ingredient quantities like "400 g pasta"), optional durationSeconds (e.g. 600, or null if untimed), optional durationLabel (e.g. "10 min", or null if untimed), and optional scene enum ("boil" | "chop" | "fry" | "stir" | "bake" | "serve" | "simmer" | "grill" | "whisk" | "knead" | "blend" | "drain" | "season" | "pour" | "peel" | "grate" | "crack-egg" | "rest").',
   props: z.object({
     instruction: z.string(),
     durationSeconds: z.number().optional(),
     durationLabel: z.string().optional(),
+    scene: z.enum(COOK_SCENE_IDS).optional(),
   }),
   component: () => null,
 });

@@ -74,8 +74,8 @@
       "description": "Step-by-step cooking screen with inline ingredient quantities, step timers, and full-screen cook mode launcher."
     },
     "CookStep": {
-      "signature": "CookStep(instruction: string, durationSeconds?: number, durationLabel?: string)",
-      "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600), and optional durationLabel (e.g. \"10 min\")."
+      "signature": "CookStep(instruction: string, durationSeconds?: number, durationLabel?: string, scene?: \"boil\" | \"chop\" | \"fry\" | \"stir\" | \"bake\" | \"serve\" | \"simmer\" | \"grill\" | \"whisk\" | \"knead\" | \"blend\" | \"drain\" | \"season\" | \"pour\" | \"peel\" | \"grate\" | \"crack-egg\" | \"rest\")",
+      "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600, or null if untimed), optional durationLabel (e.g. \"10 min\", or null if untimed), and optional scene enum (\"boil\" | \"chop\" | \"fry\" | \"stir\" | \"bake\" | \"serve\" | \"simmer\" | \"grill\" | \"whisk\" | \"knead\" | \"blend\" | \"drain\" | \"season\" | \"pour\" | \"peel\" | \"grate\" | \"crack-egg\" | \"rest\")."
     },
     "SwapIdea": {
       "signature": "SwapIdea(currentName: string, currentBrand?: string, currentSugar?: string, currentNova?: number, currentNutriscore?: string, swapName: string, swapBrand?: string, swapSugar?: string, swapNova?: number, swapNutriscore?: string, reason: string)",
@@ -780,13 +780,36 @@
           },
           "durationLabel": {
             "type": "string"
+          },
+          "scene": {
+            "type": "string",
+            "enum": [
+              "boil",
+              "chop",
+              "fry",
+              "stir",
+              "bake",
+              "serve",
+              "simmer",
+              "grill",
+              "whisk",
+              "knead",
+              "blend",
+              "drain",
+              "season",
+              "pour",
+              "peel",
+              "grate",
+              "crack-egg",
+              "rest"
+            ]
           }
         },
         "required": [
           "instruction"
         ],
         "additionalProperties": false,
-        "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600), and optional durationLabel (e.g. \"10 min\")."
+        "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600, or null if untimed), optional durationLabel (e.g. \"10 min\", or null if untimed), and optional scene enum (\"boil\" | \"chop\" | \"fry\" | \"stir\" | \"bake\" | \"serve\" | \"simmer\" | \"grill\" | \"whisk\" | \"knead\" | \"blend\" | \"drain\" | \"season\" | \"pour\" | \"peel\" | \"grate\" | \"crack-egg\" | \"rest\")."
       },
       "SwapIdea": {
         "type": "object",

@@ -28,7 +28,7 @@ import {
 import {
   formatScaledQuantity,
   isIngredientHaveIt,
-  parseDurationSeconds,
+  normalizeCookStepInput,
   parseEaterToken,
   scaleIngredientQuantity,
   splitStepQuantities,
@@ -1341,8 +1341,9 @@ export interface IngredientItemInput {
 
 export interface CookStepInput {
   instruction: string;
-  durationSeconds?: number;
-  durationLabel?: string;
+  durationSeconds?: number | null;
+  durationLabel?: string | null;
+  scene?: string | null;
 }
 
 export function MealPlanView({
@@ -1667,16 +1668,14 @@ export function CookStepsView({
       steps
         .map((s) => ("props" in s && s.props ? s.props : (s as CookStepInput)))
         .filter((s) => s && s.instruction)
-        .map((s) => {
-          const instruction = str(s.instruction);
-          const parsedDur = parseDurationSeconds(instruction);
-          const durationSeconds =
-            typeof s.durationSeconds === "number" && s.durationSeconds > 0
-              ? s.durationSeconds
-              : parsedDur?.seconds;
-          const durationLabel = s.durationLabel ? str(s.durationLabel) : parsedDur?.label;
-          return { instruction, durationSeconds, durationLabel };
-        }),
+        .map((s) =>
+          normalizeCookStepInput({
+            instruction: str(s.instruction),
+            durationSeconds: typeof s.durationSeconds === "number" ? s.durationSeconds : undefined,
+            durationLabel: s.durationLabel == null ? undefined : str(s.durationLabel),
+            scene: s.scene == null ? undefined : str(s.scene),
+          }),
+        ),
     [steps],
   );
 
