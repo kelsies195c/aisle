@@ -77,11 +77,10 @@ export function OpenUiStatusBar({
           <span
             className="aisle-source-badge is-live"
             data-testid="live-badge"
-            title={`Built in ${secStr} s by ${formatModelShort(modelName)}`}
+            title={`Built live by OpenUI in ${secStr} s (${formatModelShort(modelName)})`}
           >
             <span>
-              Built live by OpenUI, <span data-testid="openui-component-count">{statementCount}</span>{" "}
-              {compWord}
+              <span data-testid="openui-component-count">{statementCount}</span> {compWord}
             </span>
           </span>
         ) : answerSource === "recorded" ? (
@@ -91,15 +90,13 @@ export function OpenUiStatusBar({
             title={sourceNote ?? `Demo answer in ${secStr} s`}
           >
             <span>
-              Built live by OpenUI, <span data-testid="openui-component-count">{statementCount}</span>{" "}
-              {compWord}
+              <span data-testid="openui-component-count">{statementCount}</span> {compWord}
             </span>
           </span>
         ) : (
           <span className="aisle-openui-building">
             <span>
-              Built live by OpenUI, <span data-testid="openui-component-count">{statementCount}</span>{" "}
-              {compWord}
+              <span data-testid="openui-component-count">{statementCount}</span> {compWord}
             </span>
           </span>
         )}

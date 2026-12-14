@@ -118,7 +118,10 @@ try {
   assert(sugarVals.length > 1 && sugarVals.every((v, i) => i === 0 || v >= sugarVals[i - 1]), `sugar list ascending: ${sugarVals}`);
   await shot(page, "1-touch-label-sugar-pill");
 
-  // 1b. Tap the Nutri-Score letter -> A/B list
+  // 1b. Open "Ingredients and details" disclosure (closed by default) and tap Nutri-Score, ingredient, additive, allergen
+  const disclosureOpen = await page.getByTestId("details-disclosure").evaluate((el) => el.hasAttribute("open"));
+  assert(!disclosureOpen, "Ingredients and details disclosure is closed by default");
+  await page.getByTestId("details-disclosure").locator("summary").click();
   await page.getByTestId("glance-nutriscore").click();
   await page.waitForFunction(() => document.querySelector('[data-testid="answer-screen"] .aisle-answer-screen__q')?.textContent?.includes("Nutri-Score A or B"));
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="aisle-product-list"] .aisle-product-row').length > 0);
@@ -138,8 +141,8 @@ try {
   assert(/can.t have|avoids/.test(allergenTxt), `allergen verdict mentions the person: ${allergenTxt.slice(0, 120)}`);
   await shot(page, "1b-touch-label-allergen");
 
-  // 2. Touch a person
-  await page.getByTestId("person-chip-me").first().click();
+  // 2. Tap the single household verdict line -> opens person view
+  await page.getByTestId("verdict-line").click();
   await page.waitForFunction(() => document.querySelector('[data-testid="answer-screen"] .aisle-answer-screen__q')?.textContent?.includes("view"));
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="aisle-product-list"] .aisle-product-row').length > 0, null, { timeout: 10000 });
   const personTxt = (await page.getByTestId("answer-screen").first().innerText()).toLowerCase();
@@ -150,37 +153,48 @@ try {
   await page.getByTestId("person-chip-everyone").click();
   await page.waitForFunction(() => document.querySelector('[data-testid="answer-screen"] .aisle-answer-screen__q')?.textContent?.includes("Everyone"));
 
-  // 3a. "Less sugar" goal re-sorts the list, no model call (start from the salt-sorted list)
+  // 3a. "Less sugar" goal in Household sheet re-sorts the list, no model call (start from the salt-sorted list)
   await page.getByTestId("traffic-pill-salt").click();
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="aisle-product-list"] .aisle-product-row').length > 1);
   const before = await sugarsInList(page);
+  await page.getByTestId("nav-profile-btn").click();
+  await page.getByTestId("profile-sheet").waitFor({ state: "visible" });
   await page.getByTestId("goal-less_sugar").click();
+  await page.getByTestId("goal-zero-calls").waitFor({ state: "visible" });
+  await page.getByTestId("profile-done-btn").click();
+  await page.getByTestId("active-goal-tag").waitFor({ state: "visible" });
   await page.getByTestId("goals-tag").first().waitFor({ state: "visible" });
   const after = await sugarsInList(page);
   assert(after.every((v, i) => i === 0 || v >= after[i - 1]), `list sorted by less sugar: ${after}`);
   console.log("goal re-sort", before.join(","), "->", after.join(","));
-  assert(await page.getByTestId("goal-zero-calls").isVisible(), "goal flash tag");
   await shot(page, "3a-goals-less-sugar");
+  await page.getByTestId("nav-profile-btn").click();
   await page.getByTestId("goal-less_sugar").click();
+  await page.getByTestId("profile-done-btn").click();
 
-  // 3b. Portion slider rescales values
+  // 3b. Portion slider rescales values and teaspoons appear only when slider is moved
+  assert((await page.getByTestId("teaspoons").count()) === 0, "teaspoons hidden before sliding");
   const sugarFull = await page.getByTestId("traffic-val-sugars").innerText();
-  const tspFull = await page.getByTestId("teaspoons-text").innerText();
-  await page.getByTestId("portion-typical").click();
-  const sugarPortion = await page.getByTestId("traffic-val-sugars").innerText();
-  const tspPortion = await page.getByTestId("teaspoons-text").innerText();
-  assert(sugarFull !== sugarPortion, `slider changes sugar ${sugarFull} -> ${sugarPortion}`);
-  assert(tspFull !== tspPortion, `slider changes teaspoons ${tspFull} -> ${tspPortion}`);
+  await page.getByTestId("portion-slider").fill("15");
+  await page.getByTestId("teaspoons-text").waitFor({ state: "visible" });
+  const tsp15 = await page.getByTestId("teaspoons-text").innerText();
+  const sugar15 = await page.getByTestId("traffic-val-sugars").innerText();
+  assert(sugarFull !== sugar15, `slider changes sugar ${sugarFull} -> ${sugar15}`);
+  await page.getByTestId("portion-slider").fill("30");
+  const tsp30 = await page.getByTestId("teaspoons-text").innerText();
+  assert(tsp15 !== tsp30, `slider changes teaspoons ${tsp15} -> ${tsp30}`);
   const portionLabel = await page.getByTestId("glance-portion-label").innerText();
-  assert(/^per \d+ g$/i.test(portionLabel) && !/100/.test(portionLabel), `portion label ${portionLabel}`);
+  assert(/^per 30 g$/i.test(portionLabel), `portion label ${portionLabel}`);
   await page.getByTestId("glance-zero-calls").waitFor({ state: "visible" });
   await page.getByTestId("at-a-glance").scrollIntoViewIfNeeded();
   await shot(page, "3b-portion-slider");
   await page.getByTestId("portion-slider").fill("100");
 
-  // 5a. Compare two list items locally
+  // 5a. Compare two list items locally via Select toggle
   await page.getByTestId("traffic-pill-sugars").click();
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="aisle-product-list"] .aisle-product-row').length > 1);
+  assert((await page.getByTestId("row-compare").count()) === 0, "compare checkboxes hidden before Select");
+  await page.getByTestId("select-compare-toggle").click();
   const boxes = page.getByTestId("row-compare");
   await boxes.nth(0).check();
   await boxes.nth(1).check();

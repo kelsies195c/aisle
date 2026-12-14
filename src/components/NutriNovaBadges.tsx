@@ -20,10 +20,12 @@ const NOVA_LABELS: Record<1 | 2 | 3 | 4, string> = {
 export function NutriScoreSvg({
   grade,
   size = "md",
+  variant = "letter",
   testId = "nutriscore-svg",
 }: {
   grade: ProductSummary["nutriscore"] | string | null | undefined;
   size?: "sm" | "md";
+  variant?: "letter" | "band";
   testId?: string;
 }) {
   const norm = typeof grade === "string" ? grade.trim().toLowerCase() : "";
@@ -32,6 +34,18 @@ export function NutriScoreSvg({
     : null) as "a" | "b" | "c" | "d" | "e" | null;
 
   if (!active) {
+    if (variant === "letter") {
+      return (
+        <span
+          role="img"
+          aria-label="Nutri-Score unknown"
+          className={`aisle-nutri-letter is-unknown${size === "sm" ? " is-sm" : ""}`}
+          data-testid={testId}
+        >
+          —
+        </span>
+      );
+    }
     const w = size === "sm" ? 56 : 70;
     const h = size === "sm" ? 22 : 26;
     return (
@@ -66,6 +80,22 @@ export function NutriScoreSvg({
           Nutri —
         </text>
       </svg>
+    );
+  }
+
+  if (variant === "letter") {
+    const { bg, fg } = NS_COLORS[active];
+    return (
+      <span
+        role="img"
+        aria-label={`Nutri-Score ${active.toUpperCase()}`}
+        className={`aisle-nutri-letter${size === "sm" ? " is-sm" : ""}`}
+        style={{ background: bg, color: fg }}
+        data-testid={testId}
+        data-grade={active}
+      >
+        {active.toUpperCase()}
+      </span>
     );
   }
 

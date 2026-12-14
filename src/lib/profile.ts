@@ -1058,6 +1058,56 @@ export function matchProductAgainstPeople(
   };
 }
 
+export function formatSingleVerdictLine(match: HouseholdMatchResult): {
+  text: string;
+  targetPersonId: string | null;
+} {
+  if (!match.configured) {
+    return { text: "Set household to check allergies", targetPersonId: null };
+  }
+
+  const cleanWord = (w: string) =>
+    w
+      .replace(/\s*\(OFF analysis\)/gi, "")
+      .replace(/^may\s+contain\s+/i, "")
+      .trim()
+      .toLowerCase();
+
+  if (match.status === "red") {
+    const redPeople = match.personResults.filter((r) => r.match.status === "red");
+    const who = redPeople.map((r) => personMidName(r.person)).join(", ");
+    const specific = dedupe([
+      ...redPeople.flatMap((r) => r.match.ingredientMatches),
+      ...redPeople.flatMap((r) => r.match.allergenMatches),
+    ])
+      .map(cleanWord)
+      .filter(Boolean);
+    const reason = specific.length > 0 ? ` · contains ${specific[0]}` : "";
+    return {
+      text: `Not for ${who}${reason}`,
+      targetPersonId: redPeople[0]?.person.id ?? null,
+    };
+  }
+
+  if (match.status === "amber") {
+    const amberPeople = match.personResults.filter((r) => r.match.status === "amber");
+    const who = amberPeople.map((r) => personMidName(r.person)).join(", ");
+    const specific = dedupe(amberPeople.flatMap((r) => r.match.traceMatches))
+      .map(cleanWord)
+      .filter(Boolean);
+    const reason = specific.length > 0 ? ` · may contain ${specific[0]}` : " · check label";
+    return {
+      text: `Check for ${who}${reason}`,
+      targetPersonId: amberPeople[0]?.person.id ?? null,
+    };
+  }
+
+  return {
+    text: "OK for everyone",
+    targetPersonId: match.personResults[0]?.person.id ?? null,
+  };
+}
+
 /** Deterministic household profile check against a scanned or OCR product (0 model calls). */
 export function matchProductAgainstProfile(
   product: MatchableProduct,

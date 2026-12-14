@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Loader2, RefreshCw, X } from "lucide-react";
 import { fetchCategoryProducts, type ProductSummary } from "../lib/off";
-import type { HouseholdProfile } from "../lib/profile";
-import type { GoalId } from "../lib/touch";
+import { formatSingleVerdictLine, matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
+import { GOALS, type GoalId } from "../lib/touch";
 import { novaRank, nutriscoreRank, rankSwapCandidates } from "../lib/swap";
 import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
-import { PersonCheckChips } from "./PersonCheckChips";
 import { ProductThumb } from "./ProductThumb";
 
 function fmtVal(n: number | null, unit: string): string {
@@ -36,6 +35,11 @@ export function SwapComparisonCard({
   const saltWinner = lowerBetter(current.nutriments.salt, candidate.nutriments.salt);
   const novaWinner = lowerBetter(novaRank(current.nova), novaRank(candidate.nova));
 
+  const curMatch = matchProductAgainstProfile(current, profile);
+  const candMatch = matchProductAgainstProfile(candidate, profile);
+  const curVerdict = formatSingleVerdictLine(curMatch);
+  const candVerdict = formatSingleVerdictLine(candMatch);
+
   return (
     <div className="aisle-swap-body" data-testid="swap-comparison-card">
       <div className="aisle-swap-pair">
@@ -51,16 +55,20 @@ export function SwapComparisonCard({
             <div style={{ minWidth: 0 }}>
               <div className="aisle-swap-card__name">{current.name}</div>
               <div className="aisle-muted">
-                {current.brand}
-                {current.quantity ? `, ${current.quantity}` : ""}
+                {[current.brand, current.quantity].filter(Boolean).join(", ")}
               </div>
             </div>
           </div>
           <div className="aisle-scores">
-            <NutriScoreSvg grade={current.nutriscore} size="sm" />
+            <NutriScoreSvg grade={current.nutriscore} size="sm" variant="letter" />
             <NovaBadgeSvg group={current.nova} size="sm" />
           </div>
-          <PersonCheckChips people={profile.people} product={current} compact />
+          {curMatch.configured && (
+            <div className="aisle-verdict-line is-compact">
+              <span className={`aisle-verdict-dot is-${curMatch.status}`} aria-hidden />
+              <span>{curVerdict.text}</span>
+            </div>
+          )}
         </div>
 
         <div className="aisle-swap-arrow" aria-hidden>
@@ -79,16 +87,20 @@ export function SwapComparisonCard({
             <div style={{ minWidth: 0 }}>
               <div className="aisle-swap-card__name">{candidate.name}</div>
               <div className="aisle-muted">
-                {candidate.brand}
-                {candidate.quantity ? `, ${candidate.quantity}` : ""}
+                {[candidate.brand, candidate.quantity].filter(Boolean).join(", ")}
               </div>
             </div>
           </div>
           <div className="aisle-scores">
-            <NutriScoreSvg grade={candidate.nutriscore} size="sm" />
+            <NutriScoreSvg grade={candidate.nutriscore} size="sm" variant="letter" />
             <NovaBadgeSvg group={candidate.nova} size="sm" />
           </div>
-          <PersonCheckChips people={profile.people} product={candidate} compact />
+          {candMatch.configured && (
+            <div className="aisle-verdict-line is-compact">
+              <span className={`aisle-verdict-dot is-${candMatch.status}`} aria-hidden />
+              <span>{candVerdict.text}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -237,12 +249,12 @@ export function SwapModal({
             <h2 id="swap-modal-title" className="aisle-modal__title">
               Swap for better
             </h2>
-            <span className="aisle-zero-calls" data-testid="swap-zero-calls">
-              0 model calls, from Open Food Facts
+            <span className="aisle-zero-calls is-quiet" data-testid="swap-zero-calls">
+              0 model calls
             </span>
             {goals.length > 0 && (
               <span className="aisle-goals-tag" data-testid="swap-goals-tag">
-                sorted by your goals
+                Sorted for: {GOALS.find((g) => g.id === goals[0])?.label.toLowerCase() ?? goals[0]}
               </span>
             )}
           </div>

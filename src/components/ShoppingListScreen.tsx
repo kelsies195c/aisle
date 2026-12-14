@@ -1,15 +1,13 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, RefreshCw, Share2, ShoppingBag, Trash2 } from "lucide-react";
-import { matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
+import { ArrowLeft, ArrowLeftRight, Check, Copy, Share2, ShoppingBag, Trash2 } from "lucide-react";
+import { formatSingleVerdictLine, matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
 import {
   exportShoppingListText,
   groupShoppingListByAisle,
   type ShoppingListItem,
 } from "../lib/shopping-list";
-import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
-import { PersonCheckChips } from "./PersonCheckChips";
+import { NutriScoreSvg } from "./NutriNovaBadges";
 import { ProductThumb } from "./ProductThumb";
-import { ProfileStrip } from "./ProfileStrip";
 
 export function ShoppingListScreen({
   items,
@@ -91,7 +89,6 @@ export function ShoppingListScreen({
         <div className="aisle-receipt">
           <div className="aisle-list-screen__title-row">
             <h2 className="aisle-list-screen__title">Shopping list</h2>
-            <span className="aisle-muted">Grouped by aisle, saved locally</span>
           </div>
 
           {showPlainText && items.length > 0 && (
@@ -111,9 +108,6 @@ export function ShoppingListScreen({
             <div className="aisle-empty-state">
               <ShoppingBag size={32} aria-hidden />
               <h3 style={{ margin: 0 }}>Your shopping list is empty</h3>
-              <p className="aisle-muted" style={{ margin: 0 }}>
-                Scan a product or browse alternatives and tap &ldquo;Add to list&rdquo; to build your aisle-grouped list.
-              </p>
               <button type="button" className="aisle-btn-primary" onClick={onBack}>
                 Find a product
               </button>
@@ -135,6 +129,7 @@ export function ShoppingListScreen({
                           vegan: "unknown" as const,
                         };
                         const match = matchProductAgainstProfile(matchable, profile);
+                        const verdict = formatSingleVerdictLine(match);
                         return (
                           <div
                             key={item.id}
@@ -173,35 +168,40 @@ export function ShoppingListScreen({
                                 ) : (
                                   <span className="aisle-list-item__name">{item.name}</span>
                                 )}
-                                <span className="aisle-muted">
-                                  {[item.brand, item.quantity].filter(Boolean).join(", ")}
-                                </span>
                                 {item.dishName && (
                                   <span className="aisle-tag" data-testid="list-dish-tag">
                                     {item.dishName}
                                   </span>
                                 )}
                               </div>
-                              {item.product && (item.product.nutriscore || item.product.nova) && (
-                                <div className="aisle-scores" style={{ marginTop: 4 }}>
-                                  <NutriScoreSvg grade={item.product.nutriscore} size="sm" />
-                                  {item.product.nova && <NovaBadgeSvg group={item.product.nova} size="sm" />}
+                              {match.configured && (
+                                <div
+                                  className={`aisle-verdict-line is-compact is-${match.status}`}
+                                  data-testid="profile-strip-compact"
+                                  data-status={match.status}
+                                >
+                                  <span className={`aisle-verdict-dot is-${match.status}`} aria-hidden />
+                                  <span>{verdict.text}</span>
                                 </div>
                               )}
-                              <ProfileStrip match={match} compact />
-                              <PersonCheckChips people={profile.people} product={matchable} compact />
-                              {onSwapItem && (item.product || /^\d{6,14}$/.test(item.code)) && (
-                                <button
-                                  type="button"
-                                  className="aisle-list-swap-btn"
-                                  onClick={() => onSwapItem(item)}
-                                  data-testid={`list-swap-${item.id}`}
-                                >
-                                  <RefreshCw size={12} aria-hidden />
-                                  <span>Swap for better</span>
-                                </button>
-                              )}
                             </div>
+
+                            {item.product?.nutriscore && (
+                              <NutriScoreSvg grade={item.product.nutriscore} size="sm" variant="letter" />
+                            )}
+
+                            {onSwapItem && (item.product || /^\d{6,14}$/.test(item.code)) && (
+                              <button
+                                type="button"
+                                className="aisle-icon-btn"
+                                aria-label={`Swap ${item.name}`}
+                                title="Swap"
+                                onClick={() => onSwapItem(item)}
+                                data-testid={`list-swap-${item.id}`}
+                              >
+                                <ArrowLeftRight size={15} aria-hidden />
+                              </button>
+                            )}
 
                             <button
                               type="button"

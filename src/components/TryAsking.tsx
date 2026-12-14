@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { TRY_ASKING_CARDS, type TryAskingCard } from "../lib/try-asking";
 
 export function TryAsking({
@@ -25,7 +26,7 @@ export function TryAsking({
             onClick={() => onPick(card)}
           >
             <span className="aisle-try-card__q">{card.question}</span>
-            <span className="aisle-try-card__preview">{card.preview}</span>
+            <ArrowRight size={20} className="aisle-try-card__arrow" aria-hidden />
           </button>
         ))}
       </div>

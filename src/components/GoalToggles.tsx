@@ -6,10 +6,12 @@ export function GoalToggles({
   goals,
   onToggle,
   compact = false,
+  hideTitle = false,
 }: {
   goals: GoalId[];
   onToggle: (id: GoalId) => void;
   compact?: boolean;
+  hideTitle?: boolean;
 }) {
   return (
     <div
@@ -18,9 +20,11 @@ export function GoalToggles({
       aria-label="My goals"
       data-testid="goal-toggles"
     >
-      <span className="aisle-goals__title">
-        <Target size={14} aria-hidden /> My goals
-      </span>
+      {!hideTitle && (
+        <span className="aisle-goals__title">
+          <Target size={14} aria-hidden /> My goals
+        </span>
+      )}
       {GOALS.map((g) => {
         const on = goals.includes(g.id);
         return (

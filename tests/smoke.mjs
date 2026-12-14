@@ -118,8 +118,9 @@ try {
   await page.getByTestId("aisle-filter-chips").locator("button").first().click();
   await page.getByTestId("zero-model-calls").waitFor({ state: "visible", timeout: 5000 });
 
-  // Test Price per 100 g chip
-  await page.getByTestId("question-chips").getByText(/price per 100 g/i).click();
+  // Test Price per 100 g via Ask anything bar
+  await page.getByLabel("Ask a question about this product").fill("What is the price per 100 g?");
+  await page.getByRole("button", { name: "Ask" }).click();
   await page.getByTestId("aisle-price-calc").waitFor({ state: "visible", timeout: 5000 });
 
   if (errors.length > 0) {

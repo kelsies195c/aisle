@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { ArrowLeftRight, Camera, Check, ChevronRight, Plus, RefreshCw, X } from "lucide-react";
+import { ArrowLeftRight, Camera, Check, ChevronRight, Columns2, Plus, X } from "lucide-react";
 import type { ProductSummary } from "../lib/off";
-import { matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
+import { formatSingleVerdictLine, matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
 import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
-import { PersonCheckChips } from "./PersonCheckChips";
-import { ProfileStrip } from "./ProfileStrip";
 
 function HeroProductPhoto({
   src,
@@ -66,7 +64,6 @@ export function ProductCard({
   onCompare,
   onSwap,
   onNutriScore,
-  viewPersonId,
   onViewPerson,
   highlight,
   onRemove,
@@ -93,6 +90,16 @@ export function ProductCard({
   comparingActive?: boolean;
 }) {
   const profileMatch = matchProductAgainstProfile(product, profile);
+  const verdict = formatSingleVerdictLine(profileMatch);
+  const showCompareBtn = Boolean(onCompare && !comparingActive);
+
+  const handleVerdictClick = () => {
+    if (profileMatch.configured && onViewPerson) {
+      onViewPerson(verdict.targetPersonId);
+      return;
+    }
+    onOpenProfile?.();
+  };
 
   return (
     <section
@@ -132,18 +139,33 @@ export function ProductCard({
       </div>
 
       <div className="aisle-product-card__body">
-        <div className="aisle-product-card__title-row">
-          <h2 className="aisle-product-card__name">{product.name}</h2>
-          {(product.brand || product.quantity) && (
-            <span className="aisle-product-card__brand">
-              {[product.brand, product.quantity].filter(Boolean).join(", ")}
+        <div>
+          <div className="aisle-product-card__title-row">
+            <h2 className="aisle-product-card__name">{product.name}</h2>
+            {(product.brand || product.quantity) && (
+              <span className="aisle-product-card__brand">
+                {[product.brand, product.quantity].filter(Boolean).join(", ")}
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={`aisle-verdict-line is-${profileMatch.status}`}
+            onClick={handleVerdictClick}
+            data-testid="verdict-line"
+            data-status={profileMatch.status}
+          >
+            <span className="aisle-verdict-line__left">
+              <span className={`aisle-verdict-dot is-${profileMatch.status}`} aria-hidden />
+              <span>{verdict.text}</span>
             </span>
-          )}
+            <ChevronRight size={18} className="aisle-verdict-line__chev" aria-hidden />
+          </button>
         </div>
 
         <div className="aisle-scores-row">
           <div className="aisle-nutri-group">
-            <span className="aisle-nutri-label">Nutri-Score</span>
             {onNutriScore && product.nutriscore ? (
               <button
                 type="button"
@@ -152,82 +174,50 @@ export function ProductCard({
                 data-testid="card-nutriscore"
                 aria-label={`Nutri-Score ${product.nutriscore.toUpperCase()}: show A or B alternatives`}
               >
-                <NutriScoreSvg grade={product.nutriscore} size="md" />
-                <ChevronRight size={14} aria-hidden />
+                <NutriScoreSvg grade={product.nutriscore} size="md" variant="letter" />
+                <span className="aisle-nutri-label">Nutri-Score</span>
               </button>
             ) : (
-              <NutriScoreSvg grade={product.nutriscore} size="md" />
+              <>
+                <NutriScoreSvg grade={product.nutriscore} size="md" variant="letter" />
+                <span className="aisle-nutri-label">Nutri-Score</span>
+              </>
             )}
           </div>
           <NovaBadgeSvg group={product.nova} size="md" />
         </div>
 
-        <div className="aisle-tag-rows">
-          {product.allergens.length > 0 ? (
-            <div className="aisle-tag-row">
-              <span className="aisle-tag-row__label">Allergens:</span>
-              {product.allergens.map((a) => (
-                <span key={a} className="aisle-tag aisle-tag--allergen">
-                  {a}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <div className="aisle-tag-row">
-              <span className="aisle-tag-row__label">Allergens:</span>
-              <span className="aisle-tag">
-                {product.source === "ocr" ? "See label photo text" : "None declared"}
-              </span>
-            </div>
-          )}
-
-          {product.traces.length > 0 && (
-            <div className="aisle-tag-row">
-              <span className="aisle-tag-row__label">May contain:</span>
-              {product.traces.map((t) => (
-                <span key={t} className="aisle-tag aisle-tag--trace">
-                  {t}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <PersonCheckChips
-          people={profile.people}
-          product={product}
-          viewPersonId={viewPersonId}
-          onViewPerson={onViewPerson}
-        />
-
-        <ProfileStrip match={profileMatch} onOpenProfile={onOpenProfile} />
-
-        <div className="aisle-product-card__actions">
+        <div className="aisle-card-actions" data-cols={showCompareBtn ? 3 : 2}>
           {onAddToList && (
             <button
               type="button"
-              className={inList ? "aisle-btn-ghost is-added" : "aisle-btn-ghost"}
+              className={inList ? "aisle-action-tile is-added" : "aisle-action-tile"}
               onClick={onAddToList}
               data-testid="card-add-to-list"
             >
-              {inList ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
-              <span>{inList ? "In list" : "Add to list"}</span>
+              {inList ? <Check size={19} aria-hidden /> : <Plus size={19} aria-hidden />}
+              <span>{inList ? "In list" : "List"}</span>
             </button>
           )}
           {onSwap && product.source !== "ocr" && (
             <button
               type="button"
-              className="aisle-btn-ghost"
+              className="aisle-action-tile"
               onClick={onSwap}
               data-testid="card-swap-btn"
             >
-              <RefreshCw size={14} aria-hidden />
-              <span>Swap for better</span>
+              <ArrowLeftRight size={19} aria-hidden />
+              <span>Swap</span>
             </button>
           )}
-          {onCompare && !comparingActive && (
-            <button type="button" className="aisle-btn-ghost" onClick={onCompare}>
-              <ArrowLeftRight size={15} aria-hidden />
+          {showCompareBtn && (
+            <button
+              type="button"
+              className="aisle-action-tile"
+              onClick={onCompare}
+              data-testid="card-compare-btn"
+            >
+              <Columns2 size={19} aria-hidden />
               <span>Compare</span>
             </button>
           )}

@@ -3,7 +3,7 @@ import type { ParseResult } from "@openuidev/lang-core";
 import { ThemeProvider } from "@openuidev/react-ui";
 import {
   ArrowLeft,
-  ArrowLeftRight,
+  ArrowRight,
   BarChart3,
   Barcode,
   Camera,
@@ -16,12 +16,9 @@ import {
   MoreHorizontal,
   Plus,
   Search,
-  Send,
   ShoppingBasket,
-  Sparkles,
   Sun,
   UserCheck,
-  UserPlus,
   UtensilsCrossed,
   WifiOff,
   X,
@@ -46,7 +43,6 @@ import { SwapModal } from "./components/SwapModal";
 import { VoiceQuestionButton } from "./components/VoiceQuestionButton";
 import { WeeklyReportScreen } from "./components/WeeklyReportScreen";
 import { type TryAskingCard } from "./lib/try-asking";
-import { computeWeeklyStats } from "./lib/weekly-report";
 import { askAisle, fetchQuota } from "./lib/ask-client";
 import { recomputeBasketStatuses, type BasketItem } from "./lib/basket";
 import { loadHistory, recordScanHistory, saveHistory, type HistoryEntry } from "./lib/history";
@@ -83,24 +79,19 @@ import {
   type ProductSummary,
 } from "./lib/off";
 import {
-  clearGuests,
-  createGuestPerson,
-  DIET_OPTIONS,
-  EU_ALLERGENS,
   isPersonConfigured,
   isProfileConfigured,
   loadProfile,
   matchProductAgainstProfile,
+  personMidName,
   profileRuleCount,
   saveProfile,
   trimProfileForModel,
-  type EuAllergenId,
   type HouseholdProfile,
 } from "./lib/profile";
 import { householdRecordingQuestion, suggestedQuestionsFor } from "./lib/recordings";
 import { instantAnswerFor, type InstantAnswer, type TouchEvent as AisleTouchEvent } from "./lib/instant";
-import { loadGoals, saveGoals, toggleGoal, type GoalId, type IngredientToken } from "./lib/touch";
-import { GoalToggles } from "./components/GoalToggles";
+import { GOALS, loadGoals, saveGoals, toggleGoal, type GoalId, type IngredientToken } from "./lib/touch";
 import {
   addToShoppingList,
   clearCheckedItems,
@@ -127,16 +118,6 @@ function loadInitialTheme(): "light" | "dark" {
     // Ignore storage errors
   }
   return "light";
-}
-
-function loadSetupPending(profile: HouseholdProfile): boolean {
-  if (isProfileConfigured(profile)) return false;
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(SETUP_DONE_KEY) !== "1";
-  } catch {
-    return false;
-  }
 }
 
 function markSetupDone() {
@@ -215,10 +196,7 @@ export function App() {
 
   const [profile, setProfile] = useState<HouseholdProfile>(loadProfile);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [setupInlineOpen, setSetupInlineOpen] = useState<boolean>(() => loadSetupPending(loadProfile()));
   const [setupModalOpen, setSetupModalOpen] = useState(false);
-  const [quickGuestOpen, setQuickGuestOpen] = useState(false);
-  const [quickGuestAllergen, setQuickGuestAllergen] = useState<EuAllergenId>("peanuts");
 
   const [shoppingList, setShoppingList] = useState<ShoppingListItem[]>(loadShoppingList);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
@@ -593,7 +571,7 @@ export function App() {
   );
 
   const askQuestion = useCallback(
-    async (question: string, opts?: { recordedOnly?: boolean }) => {
+    async (question: string, opts?: { recordedOnly?: boolean; fromSuggestion?: boolean }) => {
       const trimmed = question.trim();
       if (!trimmed || products.length === 0) return;
 
@@ -606,7 +584,11 @@ export function App() {
 
       askStartedRef.current = performance.now();
       setViewPersonId(null);
-      setQuestionInput(trimmed);
+      if (!opts?.fromSuggestion && !opts?.recordedOnly) {
+        setQuestionInput(trimmed);
+      } else {
+        setQuestionInput("");
+      }
       setParseResult(null);
       setFilterRefetchCount(0);
       setFilterUsed(false);
@@ -840,8 +822,8 @@ export function App() {
     [profile.people],
   );
   const suggestions = useMemo(
-    () => suggestedQuestionsFor(products, hasPeopleOrGuests),
-    [products, hasPeopleOrGuests],
+    () => suggestedQuestionsFor(products, hasPeopleOrGuests, profile),
+    [products, hasPeopleOrGuests, profile],
   );
 
   // Play a queued recorded answer once its product has finished opening.
@@ -906,9 +888,11 @@ export function App() {
     [attachProduct, classifyLookupError, clearAnswer],
   );
 
-  const weeklyStats = useMemo(() => computeWeeklyStats(history, []), [history]);
-
   const profileCount = profileRuleCount(profile);
+  const configuredPeople = profile.people.filter(isPersonConfigured);
+  const primaryPersonName = configuredPeople[0] ? personMidName(configuredPeople[0]) : null;
+  const firstGoalLabel =
+    goals.length > 0 ? (GOALS.find((g) => g.id === goals[0])?.label.toLowerCase() ?? goals[0]) : "";
 
   const statusLine = !isOnline
     ? t(lang, "statusOffline")
@@ -933,7 +917,6 @@ export function App() {
 
   const statementCount = parseResult?.meta.statementCount ?? 0;
   const householdConfigured = isProfileConfigured(profile);
-  const hasGuests = profile.people.some((p) => p.isGuest);
 
   const displayedLabelProgram = useMemo(() => {
     if (selectedLabelId && activeStream && selectedLabelId === activeStream.id) {
@@ -1029,14 +1012,33 @@ export function App() {
                 <ArrowLeft size={18} />
               </button>
             )}
-            <span className="aisle-brand-mark" aria-hidden>
-              <Leaf size={15} strokeWidth={2.2} />
-            </span>
-            <h1 className="aisle-title">Aisle</h1>
+            <button
+              type="button"
+              className="aisle-brand-link"
+              onClick={goHome}
+              aria-label="Aisle home"
+            >
+              <span className="aisle-brand-mark" aria-hidden>
+                <Leaf size={16} strokeWidth={2.2} />
+              </span>
+              <span className="aisle-title">Aisle</span>
+            </button>
           </div>
 
           {isMobile ? (
             <div className="aisle-header__mobile-right">
+              {goals.length > 0 && (
+                <button
+                  type="button"
+                  className="aisle-goal-tag"
+                  onClick={() => setProfileOpen(true)}
+                  data-testid="active-goal-tag"
+                >
+                  <span>
+                    Sorted for: <strong>{firstGoalLabel}{goals.length > 1 ? ` +${goals.length - 1}` : ""}</strong>
+                  </span>
+                </button>
+              )}
               {statusDot}
               <button
                 type="button"
@@ -1050,6 +1052,19 @@ export function App() {
             </div>
           ) : (
             <nav className="aisle-header__nav" aria-label="App navigation">
+              {goals.length > 0 && (
+                <button
+                  type="button"
+                  className="aisle-goal-tag"
+                  onClick={() => setProfileOpen(true)}
+                  data-testid="active-goal-tag"
+                >
+                  <span>
+                    Sorted for: <strong>{firstGoalLabel}{goals.length > 1 ? ` +${goals.length - 1}` : ""}</strong>
+                  </span>
+                </button>
+              )}
+
               <div className="aisle-segmented" role="group" aria-label="Sections">
                 <button
                   type="button"
@@ -1102,8 +1117,7 @@ export function App() {
               >
                 <UserCheck size={15} aria-hidden />
                 <span>
-                  {t(lang, "navHousehold")}
-                  {profileCount > 0 ? ` (${profileCount})` : ""}
+                  {primaryPersonName ? `${t(lang, "navHousehold")} · ${primaryPersonName}` : t(lang, "navHousehold")}
                 </span>
               </button>
 
@@ -1151,7 +1165,7 @@ export function App() {
                         <span>{theme === "light" ? "Dark theme" : "Light theme"}</span>
                         {theme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />}
                       </button>
-<div className="aisle-more-status" data-testid="session-counter">
+                      <div className="aisle-more-status" data-testid="session-counter">
                         Model calls {counts.model} · Instant answers {counts.instant}
                       </div>
                       <div className="aisle-more-status">{statusLine}</div>
@@ -1162,17 +1176,6 @@ export function App() {
             </nav>
           )}
         </header>
-
-        {view !== "week" && (
-          <div className="aisle-goals-strip" data-testid="goals-strip">
-            <GoalToggles goals={goals} onToggle={handleGoalToggle} compact />
-            {goalFlash > 0 && (
-              <span key={goalFlash} className="aisle-zero-calls is-pulsing" data-testid="goal-zero-calls">
-                0 model calls, re-sorted instantly
-              </span>
-            )}
-          </div>
-        )}
 
         {!isOnline && (
           <div className="aisle-notice-banner is-warning" role="status" data-testid="offline-banner">
@@ -1291,7 +1294,7 @@ export function App() {
                   )}
 
                   <div className="aisle-finder__top">
-                    <div className="aisle-finder__controls">
+                    <div className="aisle-action-row">
                       <button
                         type="button"
                         className="aisle-scan-btn"
@@ -1303,9 +1306,12 @@ export function App() {
                       </button>
 
                       <form className="aisle-search-form" onSubmit={handleLookupSubmit}>
+                        <span className="aisle-search-form__icon" aria-hidden>
+                          <Search size={20} />
+                        </span>
                         <input
                           type="search"
-                          className="aisle-input"
+                          className="aisle-input aisle-search-form__input"
                           placeholder={t(lang, "lookupPlaceholder")}
                           value={queryText}
                           onChange={(e) => setQueryText(e.target.value)}
@@ -1313,49 +1319,43 @@ export function App() {
                         />
                         <button
                           type="submit"
-                          className="aisle-search-btn"
+                          className="aisle-search-submit"
                           disabled={loadingProduct || !queryText.trim()}
                           aria-label="Look up product"
                         >
-                          {loadingProduct ? <Loader2 size={18} className="aisle-spin" /> : <Search size={18} />}
-                          <span>{t(lang, "lookUp")}</span>
+                          {loadingProduct ? <Loader2 size={18} className="aisle-spin" /> : <ArrowRight size={18} />}
                         </button>
                       </form>
-
-                      <div className="aisle-finder__secondary">
-                        {!comparePickerOpen && (
-                          <button
-                            type="button"
-                            className="aisle-btn-secondary aisle-store-btn"
-                            onClick={() => setView("store")}
-                            data-testid="store-mode-btn"
-                          >
-                            <ShoppingBasket size={17} aria-hidden />
-                            <span>{t(lang, "storeMode")}</span>
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          className="aisle-btn-ghost aisle-photo-btn"
-                          onClick={() => {
-                            setNotFoundQuery(null);
-                            setProductError(null);
-                            setOcrPanelOpen((v) => !v);
-                          }}
-                          data-testid="open-ocr-btn"
-                        >
-                          <Camera size={17} aria-hidden />
-                          <span>{t(lang, "photoLabel")}</span>
-                        </button>
-                      </div>
                     </div>
 
-                    {!comparePickerOpen && (
-                      <p className="aisle-how-it-works" data-testid="how-it-works-line">
-                        {t(lang, "howItWorks")}
-                      </p>
-                    )}
+                    <div className="aisle-secondary-row">
+                      {!comparePickerOpen && (
+                        <button
+                          type="button"
+                          className="aisle-subtle-btn"
+                          onClick={() => setView("store")}
+                          data-testid="store-mode-btn"
+                        >
+                          <ShoppingBasket size={16} aria-hidden />
+                          <span>{t(lang, "storeMode")}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        className="aisle-subtle-btn"
+                        aria-pressed={ocrPanelOpen}
+                        onClick={() => {
+                          setNotFoundQuery(null);
+                          setProductError(null);
+                          setOcrPanelOpen((v) => !v);
+                        }}
+                        data-testid="open-ocr-btn"
+                      >
+                        <Camera size={16} aria-hidden />
+                        <span>{t(lang, "photoLabel")}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {loadingProduct && (
@@ -1483,6 +1483,34 @@ export function App() {
 
                   {!comparePickerOpen && <TryAsking disabled={loadingProduct} onPick={(c) => void handleTryAsking(c)} />}
 
+                  <div className="aisle-shelf-block" ref={demoStripRef}>
+                    <div className="aisle-section-head">
+                      <span>{comparePickerOpen ? "Pick a product to compare" : "Demo products"}</span>
+                    </div>
+                    <div className="aisle-shelf-grid">
+                      {DEMO_PRODUCTS.map((demo) => (
+                        <button
+                          key={demo.barcode}
+                          type="button"
+                          className="aisle-shelf-item"
+                          data-testid={`demo-${demo.barcode}`}
+                          disabled={loadingProduct}
+                          onClick={() => void loadBarcode(demo.barcode, comparePickerOpen)}
+                        >
+                          <div className="aisle-shelf-item__stage">
+                            <div className="aisle-shelf-item__photo-box">
+                              <ShelfThumb src={demo.imageUrl} localSrc={localDemoImage(demo.barcode)} alt={demo.label} />
+                            </div>
+                          </div>
+                          <div className="aisle-shelf-item__tag">
+                            <span className="aisle-shelf-item__name">{demo.label}</span>
+                            <span className="aisle-shelf-item__meta">{cleanQuantity(demo.quantity)}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   {!comparePickerOpen && history.length > 0 && (
                     <div data-testid="history-strip">
                       <div className="aisle-section-head">Recent scans ({history.length})</div>
@@ -1509,16 +1537,16 @@ export function App() {
                                   {match.configured ? (
                                     <span
                                       style={{
-                                        fontWeight: 800,
+                                        fontWeight: 700,
                                         color:
                                           match.status === "red"
-                                            ? "var(--alert)"
+                                            ? "var(--verdict-red)"
                                             : match.status === "green"
-                                              ? "var(--clear)"
-                                              : "var(--ink)",
+                                              ? "var(--swap-green)"
+                                              : "var(--text)",
                                       }}
                                     >
-                                      {match.status === "red" ? "Alert" : match.status === "amber" ? "Check" : "Clear"}
+                                      {match.status === "red" ? "Alert" : match.status === "amber" ? "Check" : "OK"}
                                     </span>
                                   ) : entry.nutriscore ? (
                                     <strong>{entry.nutriscore.toUpperCase()}</strong>
@@ -1530,183 +1558,6 @@ export function App() {
                         })}
                       </div>
                     </div>
-                  )}
-
-                  <div className="aisle-shelf-block" ref={demoStripRef}>
-                    <div className="aisle-section-head">
-                      <span>{comparePickerOpen ? "Pick a shelf product to compare" : "Demo shelf"}</span>
-                    </div>
-                    <div className="aisle-shelf-grid">
-                      {DEMO_PRODUCTS.map((demo) => (
-                        <button
-                          key={demo.barcode}
-                          type="button"
-                          className="aisle-shelf-item"
-                          data-testid={`demo-${demo.barcode}`}
-                          disabled={loadingProduct}
-                          onClick={() => void loadBarcode(demo.barcode, comparePickerOpen)}
-                        >
-                          <div className="aisle-shelf-item__stage">
-                            <div className="aisle-shelf-item__photo-box">
-                              <ShelfThumb src={demo.imageUrl} localSrc={localDemoImage(demo.barcode)} alt={demo.label} />
-                            </div>
-                          </div>
-                          <div className="aisle-shelf-item__tag">
-                            <span className="aisle-shelf-item__name">{demo.label}</span>
-                            <span className="aisle-shelf-item__meta">{cleanQuantity(demo.quantity)}</span>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {!comparePickerOpen && setupInlineOpen && !householdConfigured && (
-                    <HouseholdSetupSheet
-                      profile={profile}
-                      inline
-                      onChange={updateProfile}
-                      onDone={() => {
-                        markSetupDone();
-                        setSetupInlineOpen(false);
-                      }}
-                      onSkip={() => {
-                        markSetupDone();
-                        setSetupInlineOpen(false);
-                      }}
-                    />
-                  )}
-
-                  {householdConfigured ? (
-                    <div className="aisle-household-row" data-testid="home-household-row">
-                      <div className="aisle-section-head">
-                        <span>
-                          Your household ({profile.people.filter(isPersonConfigured).length}{" "}
-                          {profile.people.filter(isPersonConfigured).length === 1 ? "person" : "people"})
-                        </span>
-                        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                          <button
-                            type="button"
-                            className="aisle-link-btn"
-                            style={{ fontSize: 13 }}
-                            onClick={() => setQuickGuestOpen((v) => !v)}
-                            data-testid="home-quick-guest-btn"
-                          >
-                            + Guest
-                          </button>
-                          {hasGuests && (
-                            <button
-                              type="button"
-                              className="aisle-link-btn"
-                              style={{ fontSize: 13 }}
-                              onClick={() => updateProfile(clearGuests(profile))}
-                              data-testid="home-clear-guests-btn"
-                            >
-                              Clear guests
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="aisle-link-btn"
-                            style={{ fontSize: 13 }}
-                            onClick={() => setProfileOpen(true)}
-                          >
-                            Edit
-                          </button>
-                        </div>
-                      </div>
-
-                      {quickGuestOpen && (
-                        <form
-                          className="aisle-guest-form"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            const guest = createGuestPerson(quickGuestAllergen);
-                            updateProfile({ people: [...profile.people, guest] });
-                            setQuickGuestOpen(false);
-                          }}
-                        >
-                          <select
-                            className="aisle-input"
-                            value={quickGuestAllergen}
-                            onChange={(e) => setQuickGuestAllergen(e.target.value as EuAllergenId)}
-                            aria-label="Quick guest allergen"
-                          >
-                            {EU_ALLERGENS.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.label}
-                              </option>
-                            ))}
-                          </select>
-                          <button type="submit" className="aisle-btn-primary">
-                            <UserPlus size={15} aria-hidden />
-                            <span>Add guest</span>
-                          </button>
-                        </form>
-                      )}
-
-                      <div className="aisle-household-row__chips">
-                        {profile.people.filter(isPersonConfigured).map((person) => {
-                          const rules = [
-                            ...person.allergies.map(
-                              (id) => `No ${(EU_ALLERGENS.find((a) => a.id === id)?.label ?? id).toLowerCase()}`,
-                            ),
-                            ...person.diets.map(
-                              (id) => DIET_OPTIONS.find((d) => d.id === id)?.label ?? id,
-                            ),
-                            ...person.avoidWords.map((w) => `Avoid: ${w}`),
-                          ];
-                          return (
-                            <span
-                              key={person.id}
-                              className={person.isGuest ? "aisle-tag aisle-tag--trace" : "aisle-tag"}
-                            >
-                              <strong>{person.name}:</strong>&nbsp;{rules.join(", ")}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : !setupInlineOpen ? (
-                    <div className="aisle-household-row">
-                      <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 0 }}>
-                        <span className="aisle-muted">No household profile set yet.</span>
-                        <button
-                          type="button"
-                          className="aisle-link-btn"
-                          style={{ fontSize: 13 }}
-                          onClick={() => setSetupModalOpen(true)}
-                          data-testid="reopen-setup-btn"
-                        >
-                          <Sparkles size={13} aria-hidden style={{ verticalAlign: "middle", marginRight: 4 }} />
-                          3-step household setup
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {!comparePickerOpen && history.length > 0 && (
-                    <button
-                      type="button"
-                      className="aisle-week-card"
-                      onClick={() => setView("week")}
-                      data-testid="home-week-card"
-                    >
-                      <span className="aisle-week-card__title">
-                        <BarChart3 size={16} aria-hidden /> This week
-                      </span>
-                      <span className="aisle-week-card__stats">
-                        <span>
-                          <strong>{weeklyStats.itemsScanned}</strong> {weeklyStats.itemsScanned === 1 ? "item" : "items"} scanned
-                        </span>
-                        <span>
-                          <strong>{weeklyStats.avgSugarPer100g != null ? `${weeklyStats.avgSugarPer100g} g` : "n/a"}</strong> average sugar
-                        </span>
-                        <span>
-                          <strong>{weeklyStats.nova4SharePct != null ? `${weeklyStats.nova4SharePct}%` : "n/a"}</strong> NOVA 4
-                        </span>
-                      </span>
-                      <span className="aisle-week-card__go">See the weekly screen</span>
-                    </button>
                   )}
                 </section>
               )}
@@ -1772,36 +1623,26 @@ export function App() {
                       )}
                     </div>
 
-                    {products.length === 1 && !comparePickerOpen && (
-                      <button
-                        type="button"
-                        className="aisle-compare-inline__btn"
-                        onClick={() => setComparePickerOpen(true)}
-                      >
-                        <ArrowLeftRight size={16} aria-hidden />
-                        <span>Compare with another product</span>
-                      </button>
-                    )}
-
                     <section className="aisle-ask-section" aria-label="Ask about this product">
-                      <div className="aisle-question-chips" data-testid="question-chips">
+                      <div className="aisle-question-rows" data-testid="question-chips">
                         {suggestions.map((q) => (
                           <button
                             key={q}
                             type="button"
-                            className={activeStream?.question === q ? "aisle-q-chip is-selected" : "aisle-q-chip"}
-                            onClick={() => void askQuestion(q)}
+                            className={activeStream?.question === q ? "aisle-q-row is-selected" : "aisle-q-row"}
+                            aria-pressed={activeStream?.question === q}
+                            onClick={() => void askQuestion(q, { fromSuggestion: true })}
                           >
                             {q}
                           </button>
                         ))}
                       </div>
 
-                      <form className="aisle-ask-form" onSubmit={handleQuestionSubmit}>
+                      <form className="aisle-ask-bar" onSubmit={handleQuestionSubmit}>
                         <input
                           type="text"
                           maxLength={400}
-                          className="aisle-input"
+                          className="aisle-ask-bar__input"
                           placeholder={t(lang, "askPlaceholder")}
                           value={questionInput}
                           onChange={(e) => setQuestionInput(e.target.value)}
@@ -1818,15 +1659,15 @@ export function App() {
                         />
                         <button
                           type="submit"
-                          className="aisle-ask-btn"
+                          className="aisle-send-btn"
                           disabled={!questionInput.trim() || Boolean(activeStream?.isStreaming)}
+                          aria-label="Ask"
                         >
                           {activeStream?.isStreaming ? (
-                            <Loader2 size={16} className="aisle-spin" />
+                            <Loader2 size={18} className="aisle-spin" />
                           ) : (
-                            <Send size={16} />
+                            <ArrowRight size={18} />
                           )}
-                          <span>{t(lang, "askBtn")}</span>
                         </button>
                       </form>
                     </section>
@@ -1847,6 +1688,9 @@ export function App() {
                         runtimeValue={runtimeValue}
                         toolProvider={toolProvider}
                         onParseResult={setParseResult}
+                        profile={profile}
+                        viewPersonId={viewPersonId}
+                        onViewPerson={(id) => products[0] && handleTouch({ kind: "person", personId: id, product: products[0] })}
                         onPhotoFallback={() => {
                           goHome();
                           setOcrPanelOpen(true);
@@ -2059,6 +1903,7 @@ export function App() {
         onOpenSetup={() => setSetupModalOpen(true)}
         onClose={() => setProfileOpen(false)}
         goals={goals}
+        goalFlash={goalFlash}
         onToggleGoal={handleGoalToggle}
       />
 
@@ -2068,12 +1913,10 @@ export function App() {
           onChange={updateProfile}
           onDone={() => {
             markSetupDone();
-            setSetupInlineOpen(false);
             setSetupModalOpen(false);
           }}
           onSkip={() => {
             markSetupDone();
-            setSetupInlineOpen(false);
             setSetupModalOpen(false);
           }}
         />

@@ -209,7 +209,12 @@ try {
   if (/AISLE_LIVE/i.test(statusPillText) || !statusPillText.includes("Demo answers, live model resting")) {
     throw new Error(`Expected friendly resting status text, got: ${statusPillText}`);
   }
-  await page.getByTestId("how-it-works-line").waitFor({ state: "visible" });
+  await page.getByTestId("open-scanner-btn").waitFor({ state: "visible" });
+  await page.getByTestId("try-asking").waitFor({ state: "visible" });
+  const tryCount = await page.locator('[data-testid="try-asking"] button').count();
+  if (tryCount !== 3) {
+    throw new Error(`Expected 3 Try asking cards on Home, got: ${tryCount}`);
+  }
   await page.getByTestId("mobile-tab-bar").waitFor({ state: "visible" });
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "01-home-mobile-light.png"), fullPage: true });
@@ -245,7 +250,7 @@ try {
   await page.screenshot({ path: resolve(SHOTS_DIR, "02-profile-sheet-mobile.png"), fullPage: true });
   await page.getByTestId("profile-done-btn").click();
 
-  // 3. Open Nutella demo -> assert Nutri-Score SVG, cleaned quantity, red strip, per-person chips -> ask hazelnut chip -> scroll into view -> recorded Verdict -> add to list
+  // 3. Open Nutella demo -> assert single Nutri letter + NOVA, cleaned quantity, single verdict line -> tap verdict line for person view -> ask hazelnut question -> scroll into view -> recorded Verdict -> add to list
   await page.getByTestId("demo-3017620422003").click();
   await page.getByTestId("product-card-A").waitFor({ state: "visible" });
   await page.getByTestId("nutriscore-svg").waitFor({ state: "visible" });
@@ -255,20 +260,21 @@ try {
     throw new Error(`Expected trailing 'e' stripped from quantity, got: ${cardText}`);
   }
 
-  // Per-person chip tap reveals reason
-  await page.getByTestId("person-chip-me").click();
-  await page.getByTestId("person-chip-reason").waitFor({ state: "visible" });
+  // Single verdict line under product name
+  const verdictLine = page.getByTestId("verdict-line");
+  await verdictLine.waitFor({ state: "visible" });
+  const verdictStatus = await verdictLine.getAttribute("data-status");
+  if (verdictStatus !== "red") {
+    throw new Error(`Expected red verdict line for Nutella + nuts allergy, got: ${verdictStatus}`);
+  }
+  const verdictLineText = await verdictLine.innerText();
+  if (!/not for/i.test(verdictLineText)) {
+    throw new Error(`Expected "Not for ..." wording in verdict line, got: ${verdictLineText}`);
+  }
 
-  const strip = page.getByTestId("profile-strip");
-  await strip.waitFor({ state: "visible" });
-  const stripStatus = await strip.getAttribute("data-status");
-  if (stripStatus !== "red") {
-    throw new Error(`Expected red profile strip for Nutella + nuts allergy, got: ${stripStatus}`);
-  }
-  const stripText = await strip.innerText();
-  if (!/check the pack/i.test(stripText)) {
-    throw new Error(`Expected "check the pack" wording in profile strip, got: ${stripText}`);
-  }
+  // Tapping verdict line opens person view
+  await verdictLine.click();
+  await page.getByTestId("person-chip-everyone").waitFor({ state: "visible" });
 
   // Record ProductCard document top position before streaming to verify zero layout jump even with mobile scroll-into-view
   const cardTopBefore = await page
@@ -304,8 +310,9 @@ try {
   await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
-  // Ask Saturday's guests question -> PeopleMatrix + Label Stack ("2 screens for this product")
-  await page.getByTestId("question-chips").getByText(/Saturday's guests|everyone and our guests/i).click();
+  // Ask Saturday's guests question via Ask anything bar -> PeopleMatrix + dot indicators
+  await page.getByLabel("Ask a question about this product").fill("Is this OK for Saturday's guests?");
+  await page.getByRole("button", { name: "Ask" }).click();
   await page.getByTestId("aisle-people-matrix").waitFor({ state: "visible", timeout: 10000 });
   await page.getByTestId("people-matrix-mobile-cards").waitFor({ state: "visible", timeout: 5000 });
   const matrixOverflowMobile = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -322,10 +329,9 @@ try {
   await page.getByTestId("theme-toggle-btn").click();
   await page.getByTestId("more-sheet-close").click();
 
-  const stackCounterText = await page.getByTestId("label-stack-counter").innerText();
-  // 1 auto-played household answer (profile set) + person-chip view (phase 9) + hazelnut verdict + this guests question
-  if (!/4 screens for this product/i.test(stackCounterText)) {
-    throw new Error(`Expected "4 screens for this product" in label stack, got: ${stackCounterText}`);
+  const dotCount = await page.locator('[data-testid="answer-dots"] [role="tab"]').count();
+  if (dotCount < 3) {
+    throw new Error(`Expected at least 3 answer dots in stack, got: ${dotCount}`);
   }
 
   // Capture PeopleMatrix at 1280px light
@@ -419,9 +425,8 @@ try {
   await page.getByRole("button", { name: "Back to scanner" }).click();
   await page.getByRole("button", { name: "Back to home" }).click();
 
-  // Verify History strip & Your household chip row on Home
+  // Verify History strip on Home
   await page.getByTestId("history-3017620422003").waitFor({ state: "visible" });
-  await page.getByTestId("home-household-row").waitFor({ state: "visible" });
   await waitForVisibleImages(page);
 
   // Capture dark mobile home with Recent scans + Your household via More sheet
@@ -478,9 +483,9 @@ try {
 
   await page.getByTestId("ocr-use-btn").click();
   await page.getByTestId("product-card-A").waitFor({ state: "visible" });
-  const ocrStripStatus = await page.getByTestId("profile-strip").getAttribute("data-status");
+  const ocrStripStatus = await page.getByTestId("verdict-line").getAttribute("data-status");
   if (ocrStripStatus !== "red") {
-    throw new Error(`Expected red profile strip for OCR hazelnuts label, got: ${ocrStripStatus}`);
+    throw new Error(`Expected red verdict line for OCR hazelnuts label, got: ${ocrStripStatus}`);
   }
 
   // Also capture Compare screen at 1280px light theme

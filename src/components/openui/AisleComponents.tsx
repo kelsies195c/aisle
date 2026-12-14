@@ -37,18 +37,11 @@ import {
 } from "../../lib/meal";
 import type { ProductSummary, SimilarProductItem } from "../../lib/off";
 import { EMPTY_PROFILE, EU_ALLERGENS } from "../../lib/profile";
-import { NovaBadgeSvg, NutriScoreSvg } from "../NutriNovaBadges";
+import { NutriScoreSvg } from "../NutriNovaBadges";
 import { ProductThumb } from "../ProductThumb";
 import { SwapComparisonCard } from "../SwapModal";
 import { fetchProductByBarcode } from "../../lib/off";
-import {
-  applyGoals,
-  buildCompareRows,
-  fromSimilarItem,
-  ingredientTokens,
-  type ComparableProduct,
-  type IngredientToken,
-} from "../../lib/touch";
+import { GOALS, applyGoals, buildCompareRows, fromSimilarItem, ingredientTokens, type ComparableProduct, type IngredientToken } from "../../lib/touch";
 
 // ─── Verdict ─────────────────────────────────────────────────────────────────
 
@@ -321,11 +314,8 @@ export function IngredientTextView({ text, highlight }: { text: string; highligh
 
   return (
     <div className="aisle-ingredients aisle-reveal" data-testid="aisle-ingredients">
-      <div className="aisle-ingredients__head">
-        <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 0 }}>
-          {t(lang, "declaredIngredients")}
-        </div>
-        {isForeign && (
+      {isForeign && (
+        <div className="aisle-ingredients__head">
           <button
             type="button"
             className={showTranslated ? "aisle-chip is-active" : "aisle-chip"}
@@ -336,8 +326,8 @@ export function IngredientTextView({ text, highlight }: { text: string; highligh
             {translating ? <Loader2 size={13} className="aisle-spin" /> : <Languages size={13} aria-hidden />}
             <span>{showTranslated ? t(lang, "showOriginalBtn") : t(lang, "translateBtn")}</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {showTranslated && (
         <div className="aisle-ingredients__translated-box" data-testid="ingredients-translated">
@@ -627,6 +617,8 @@ export function ProductListView({ query, pickedProp }: { query: unknown; pickedP
   const isQueryLoading = useIsQueryLoading();
   const { filterUsed, filterRefetchCount, onOpenBarcode, onAddToList, isInShoppingList, goals = [] } =
     useAisleRuntime();
+  const [selectMode, setSelectMode] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const pickedField = useStateField<string>("picked", pickedProp as string);
   const pickedCodes = useMemo(
     () => (typeof pickedField.value === "string" ? pickedField.value.split(",").filter(Boolean) : []),
@@ -641,6 +633,7 @@ export function ProductListView({ query, pickedProp }: { query: unknown; pickedP
     return [];
   }, [query]);
   const items = useMemo(() => applyGoals(rawItems, goals), [rawItems, goals]);
+  const visibleItems = showAll || selectMode ? items : items.slice(0, 3);
   const goalsEmptied = goals.length > 0 && rawItems.length > 0 && items.length === 0;
 
   const togglePick = (code: string) => {
@@ -665,31 +658,56 @@ export function ProductListView({ query, pickedProp }: { query: unknown; pickedP
       ? (query as { category: string }).category
       : "foods";
 
+  const firstGoalLabel = goals.length > 0 ? GOALS.find((g) => g.id === goals[0])?.label.toLowerCase() ?? goals[0] : "";
+
   return (
-    <div className="aisle-product-list aisle-reveal" data-testid="aisle-product-list">
+    <div
+      className={selectMode ? "aisle-product-list is-select-mode aisle-reveal" : "aisle-product-list aisle-reveal"}
+      data-testid="aisle-product-list"
+    >
       <div className="aisle-product-list__header">
-        <span style={{ fontSize: 16, fontWeight: 600 }}>
-          {category ? `${category} (${items.length})` : `Similar products (${items.length})`}
-        </span>
-        {goals.length > 0 && (
-          <span className="aisle-goals-tag" data-testid="goals-tag">
-            sorted by your goals
+        <div className="aisle-product-list__title-group">
+          <span className="aisle-product-list__title">
+            {category ? `${category} (${items.length})` : `Pick instead (${items.length})`}
           </span>
-        )}
-        {(filterUsed || filterRefetchCount > 0) && (
-          <span
-            key={filterUsed ? `pulse-${filterRefetchCount}` : "init"}
-            className={filterUsed ? "aisle-zero-calls is-pulsing" : "aisle-zero-calls"}
-            data-testid="zero-model-calls"
+          {goals.length > 0 && (
+            <span className="aisle-goals-tag" data-testid="goals-tag">
+              Sorted for: {firstGoalLabel}{goals.length > 1 ? ` +${goals.length - 1}` : ""}
+            </span>
+          )}
+          {(filterUsed || filterRefetchCount > 0) && (
+            <span
+              key={filterUsed ? `pulse-${filterRefetchCount}` : "init"}
+              className={filterUsed ? "aisle-zero-calls is-pulsing" : "aisle-zero-calls"}
+              data-testid="zero-model-calls"
+            >
+              0 model calls
+            </span>
+          )}
+        </div>
+
+        {items.length >= 2 && (
+          <button
+            type="button"
+            className={selectMode ? "aisle-select-toggle is-active" : "aisle-select-toggle"}
+            aria-pressed={selectMode}
+            onClick={() => {
+              const next = !selectMode;
+              setSelectMode(next);
+              if (!next && pickedCodes.length > 0) {
+                pickedField.setValue("");
+              }
+            }}
+            data-testid="select-compare-toggle"
           >
-            0 model calls, from Open Food Facts
-          </span>
+            {selectMode ? "Done" : "Select"}
+          </button>
         )}
       </div>
 
       {isQueryLoading && items.length === 0 ? (
         <div className="aisle-skeleton-list" aria-label="Loading products from Open Food Facts">
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1, 2].map((i) => (
             <div key={i} className="aisle-skeleton-row">
               <div className="aisle-skeleton-row__thumb" />
               <div className="aisle-skeleton-row__lines">
@@ -703,19 +721,20 @@ export function ProductListView({ query, pickedProp }: { query: unknown; pickedP
       ) : items.length === 0 ? (
         <p className="aisle-muted" style={{ margin: "10px 0 0" }}>
           {goalsEmptied
-            ? "None of these match all your goals. Turn a goal off to see them."
-            : "No matching products found for these filters. Clear a filter above."}
+            ? "None of these match all your goals."
+            : "No matching products found. Clear a filter above."}
         </p>
       ) : (
         <div className="aisle-product-list__items" style={{ opacity: isQueryLoading ? 0.65 : 1 }}>
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const added = isInShoppingList?.(item.code) ?? false;
+            const picked = pickedCodes.includes(item.code);
             return (
-              <div key={item.code} className="aisle-product-row-wrap">
+              <div key={item.code} className={picked ? "aisle-product-row-wrap is-picked" : "aisle-product-row-wrap"}>
                 <button
                   type="button"
                   className="aisle-product-row"
-                  onClick={() => onOpenBarcode?.(item.code)}
+                  onClick={() => (selectMode ? togglePick(item.code) : onOpenBarcode?.(item.code))}
                 >
                   <ProductThumb
                     src={item.imageUrl}
@@ -725,10 +744,6 @@ export function ProductListView({ query, pickedProp }: { query: unknown; pickedP
                   />
                   <div className="aisle-product-row__info">
                     <div className="aisle-product-row__name">{item.name}</div>
-                    <div className="aisle-product-row__meta">
-                      {item.brand}
-                      {item.quantity ? `, ${item.quantity}` : ""}
-                    </div>
                   </div>
                   <div className="aisle-product-row__metrics">
                     {item.sugars != null ? (
@@ -743,41 +758,39 @@ export function ProductListView({ query, pickedProp }: { query: unknown; pickedP
                       </div>
                     ) : null}
                     {item.nutriscore && (
-                      <NutriScoreSvg grade={item.nutriscore} size="sm" />
-                    )}
-                    {item.nova && (
-                      <NovaBadgeSvg group={item.nova} size="sm" />
+                      <NutriScoreSvg grade={item.nutriscore} size="sm" variant="letter" />
                     )}
                   </div>
                 </button>
-                <label className={pickedCodes.includes(item.code) ? "aisle-row-compare is-on" : "aisle-row-compare"}>
-                  <input
-                    type="checkbox"
-                    checked={pickedCodes.includes(item.code)}
-                    onChange={() => togglePick(item.code)}
-                    data-testid="row-compare"
-                    aria-label={`Compare ${item.name}`}
-                  />
-                  <span>Compare</span>
-                </label>
-                {onAddToList && (
-                  <button
-                    type="button"
-                    className={added ? "aisle-row-add-btn is-added" : "aisle-row-add-btn"}
-                    aria-label={added ? `${item.name} in shopping list` : `Add ${item.name} to shopping list`}
-                    onClick={() =>
-                      onAddToList({
-                        code: item.code,
-                        name: item.name,
-                        brand: item.brand,
-                        quantity: item.quantity,
-                        category: rawCategory,
-                      })
-                    }
-                  >
-                    {added && <Check size={14} aria-hidden />}
-                    <span>{added ? "In list" : "+ List"}</span>
-                  </button>
+                {selectMode ? (
+                  <label className={picked ? "aisle-row-compare is-on" : "aisle-row-compare"}>
+                    <input
+                      type="checkbox"
+                      checked={picked}
+                      onChange={() => togglePick(item.code)}
+                      data-testid="row-compare"
+                      aria-label={`Compare ${item.name}`}
+                    />
+                  </label>
+                ) : (
+                  onAddToList && (
+                    <button
+                      type="button"
+                      className={added ? "aisle-row-add-btn is-added" : "aisle-row-add-btn"}
+                      aria-label={added ? `${item.name} in shopping list` : `Add ${item.name} to shopping list`}
+                      onClick={() =>
+                        onAddToList({
+                          code: item.code,
+                          name: item.name,
+                          brand: item.brand,
+                          quantity: item.quantity,
+                          category: rawCategory,
+                        })
+                      }
+                    >
+                      {added ? <Check size={16} aria-hidden /> : <Plus size={18} aria-hidden />}
+                    </button>
+                  )
                 )}
               </div>
             );
@@ -785,9 +798,20 @@ export function ProductListView({ query, pickedProp }: { query: unknown; pickedP
         </div>
       )}
 
+      {!showAll && !selectMode && items.length > 3 && (
+        <button
+          type="button"
+          className="aisle-show-all-btn"
+          onClick={() => setShowAll(true)}
+          data-testid="list-show-all"
+        >
+          Show all {items.length}
+        </button>
+      )}
+
       {pickedItems.length === 2 && <InlineCompare a={pickedItems[0]} b={pickedItems[1]} />}
-      {pickedItems.length === 1 && (
-        <p className="aisle-muted aisle-inline-compare__hint">Pick one more product to compare side by side.</p>
+      {selectMode && pickedItems.length === 1 && (
+        <p className="aisle-inline-compare__hint">Pick one more to compare.</p>
       )}
     </div>
   );

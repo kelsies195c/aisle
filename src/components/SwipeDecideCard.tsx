@@ -97,7 +97,6 @@ export function SwipeDecideCard({
           <RefreshCw size={18} aria-hidden />
           <span>Swap</span>
         </button>
-        <span className="aisle-swipe__tip">Swipe, or use ← →</span>
         <button
           type="button"
           className="aisle-swipe__btn is-got"

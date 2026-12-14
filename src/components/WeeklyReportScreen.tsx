@@ -102,8 +102,8 @@ export function WeeklyReportScreen({
           <span>{t(lang, "backHome")}</span>
         </button>
 
-        <span className="aisle-zero-calls" data-testid="weekly-zero-calls">
-          0 model calls for stats
+        <span className="aisle-zero-calls is-quiet" data-testid="weekly-zero-calls">
+          0 model calls
         </span>
       </div>
 
@@ -113,9 +113,6 @@ export function WeeklyReportScreen({
             <BarChart3 size={22} aria-hidden />
             <h2 className="aisle-weekly-card__title">{t(lang, "weekTitle")}</h2>
           </div>
-          <p className="aisle-muted" style={{ margin: "4px 0 0" }}>
-            {t(lang, "weekSubtitle")}
-          </p>
         </div>
 
         <div className="aisle-weekly-metrics">
@@ -192,12 +189,7 @@ export function WeeklyReportScreen({
         </div>
 
         <div className="aisle-weekly-ideas-bar">
-          <div>
-            <strong>3 factual swaps</strong>
-            <p className="aisle-muted" style={{ margin: "2px 0 0" }}>
-              {t(lang, "weekIdeasHint")}
-            </p>
-          </div>
+          <strong>3 factual swaps</strong>
           <button
             type="button"
             className="aisle-btn-primary"

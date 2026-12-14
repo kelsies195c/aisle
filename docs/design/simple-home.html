@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aisle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-subtle: #f7f8f7;
+      --border: #ececec;
+      --border-strong: #d7dcd8;
+      --text: #161817;
+      --text-secondary: #59605b;
+      --text-muted: #6c746e;
+      --verdict-red: #d1383d;
+      --swap-green: #288050;
+      --compare-blue: #2a64d8;
+      --radius-card: 22px;
+      --radius-block: 24px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 17px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 28px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 8px 15px;
+      font-size: 15px;
+      font-weight: 600;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-subtle);
+    }
+
+    .goal-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 6px 13px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .goal-tag strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Primary action area */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .scan-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      background: var(--text);
+      color: #ffffff;
+      border: none;
+      border-radius: 18px;
+      padding: 16px 28px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .scan-btn:hover {
+      background: #272a28;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 18px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: inline-flex;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 100%;
+      min-height: 58px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 20px 14px 48px;
+      font-family: inherit;
+      font-size: 17px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      background: var(--surface);
+      border-color: var(--text);
+    }
+
+    .secondary-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .subtle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 7px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .subtle-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-subtle);
+    }
+
+    .subtle-btn[aria-pressed="true"] {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    /* Sections */
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    /* Try asking — 3 cards */
+    .ask-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .ask-card {
+      border-radius: var(--radius-block);
+      padding: 24px 22px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 98px;
+      transition: transform 0.15s ease;
+    }
+
+    .ask-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .ask-card.red { background: var(--verdict-red); }
+    .ask-card.blue { background: var(--compare-blue); }
+    .ask-card.green { background: var(--swap-green); }
+
+    .ask-card-text {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ask-arrow {
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    /* Demo products */
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+    }
+
+    .shelf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 18px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .shelf-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .shelf-img-wrap {
+      width: 100%;
+      height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shelf-img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    .shelf-name {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .shelf-size {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .footer {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Household & Goals Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 24, 23, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      background: var(--surface);
+      border-radius: 26px;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sheet-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .person-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .person-tag {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--verdict-red);
+    }
+
+    .goals-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .goal-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 8px 15px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .goal-chip[aria-pressed="true"] {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    @media (max-width: 960px) {
+      .shelf-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .ask-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page {
+        padding: 14px 16px 32px;
+        gap: 24px;
+      }
+
+      .goal-tag,
+      .household-prefix {
+        display: none;
+      }
+
+      .action-row {
+        grid-template-columns: 1fr;
+      }
+
+      .scan-btn {
+        width: 100%;
+      }
+
+      .shelf-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .ask-card {
+        min-height: 78px;
+        padding: 20px;
+      }
+
+      .ask-card-text {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <a class="brand" href="simple-home.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </span>
+        <span>Aisle</span>
+      </a>
+
+      <div class="header-actions">
+        <button class="goal-tag" id="activeGoalTag" type="button" aria-label="Open goals in household sheet">
+          <span>Sorted for: <strong id="activeGoalName">less sugar</strong></span>
+        </button>
+        <button class="pill-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" />
+            <path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" />
+          </svg>
+          <span>List 0</span>
+        </button>
+        <button class="pill-btn" id="openHousehold" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span><span class="household-prefix">Household · </span>Ada</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="Find a product">
+      <div class="action-row">
+        <a class="scan-btn" href="simple-product.html">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+            <path d="M7 8v8" /><path d="M11 8v8" /><path d="M15 8v8" /><path d="M18 8v8" />
+          </svg>
+          <span>Scan a product</span>
+        </a>
+
+        <form class="search-wrap" action="simple-product.html" method="get">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </span>
+          <input class="search-input" type="search" placeholder="Search product or barcode" aria-label="Search product or barcode" />
+        </form>
+      </div>
+
+      <div class="secondary-row">
+        <button class="subtle-btn" type="button" aria-pressed="false" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+          <span>Store mode</span>
+        </button>
+
+        <button class="subtle-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
+          <span>Photo label</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="try-asking-heading">
+      <h2 class="section-title" id="try-asking-heading">Try asking</h2>
+      <div class="ask-grid">
+        <a class="ask-card red" href="simple-product.html">
+          <span class="ask-card-text">Is Nutella safe for Ada?</span>
+          <svg class="ask-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+
+        <a class="ask-card blue" href="simple-product.html">
+          <span class="ask-card-text">Nutella or Biscoff?</span>
+          <svg class="ask-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+
+        <a class="ask-card green" href="simple-product.html">
+          <span class="ask-card-text">Spreads with less sugar</span>
+          <svg class="ask-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="demo-products-heading">
+      <h2 class="section-title" id="demo-products-heading">Demo products</h2>
+      <div class="shelf-grid">
+        <a class="shelf-card" href="simple-product.html">
+          <div class="shelf-img-wrap">
+            <img class="shelf-img" src="https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.879.200.jpg" alt="Nutella 400 g" />
+          </div>
+          <div>
+            <div class="shelf-name">Nutella</div>
+            <div class="shelf-size">400 g</div>
+          </div>
+        </a>
+
+        <a class="shelf-card" href="simple-product.html">
+          <div class="shelf-img-wrap">
+            <img class="shelf-img" src="https://images.openfoodfacts.org/images/products/544/900/000/0996/front_en.1129.200.jpg" alt="Coca-Cola 330 ml" />
+          </div>
+          <div>
+            <div class="shelf-name">Coca-Cola</div>
+            <div class="shelf-size">330 ml</div>
+          </div>
+        </a>
+
+        <a class="shelf-card" href="simple-product.html">
+          <div class="shelf-img-wrap">
+            <img class="shelf-img" src="https://images.openfoodfacts.org/images/products/501/002/922/9110/front_en.3.200.jpg" alt="Weetabix Minis 500 g" />
+          </div>
+          <div>
+            <div class="shelf-name">Weetabix Minis</div>
+            <div class="shelf-size">500 g</div>
+          </div>
+        </a>
+
+        <a class="shelf-card" href="simple-product.html">
+          <div class="shelf-img-wrap">
+            <img class="shelf-img" src="https://images.openfoodfacts.org/images/products/541/012/611/6953/front_en.237.200.jpg" alt="Biscoff Smooth 400 g" />
+          </div>
+          <div>
+            <div class="shelf-name">Biscoff Smooth</div>
+            <div class="shelf-size">400 g</div>
+          </div>
+        </a>
+
+        <a class="shelf-card" href="simple-product.html">
+          <div class="shelf-img-wrap">
+            <img class="shelf-img" src="https://images.openfoodfacts.org/images/products/505/399/015/6009/front_fr.288.200.jpg" alt="Pringles Original 175 g" />
+          </div>
+          <div>
+            <div class="shelf-name">Pringles Original</div>
+            <div class="shelf-size">175 g</div>
+          </div>
+        </a>
+
+        <a class="shelf-card" href="simple-product.html">
+          <div class="shelf-img-wrap">
+            <img class="shelf-img" src="https://images.openfoodfacts.org/images/products/541/118/811/5366/front_en.270.200.jpg" alt="Alpro Oat Drink 1 l" />
+          </div>
+          <div>
+            <div class="shelf-name">Alpro Oat Drink</div>
+            <div class="shelf-size">1 l</div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Data from Open Food Facts (ODbL) · Label facts, not medical advice.
+    </footer>
+  </main>
+
+  <div class="sheet-backdrop" id="householdSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="sheetTitle">Household</h2>
+        <button class="close-btn" id="closeSheet" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-label">People</div>
+        <div class="person-row">
+          <span>Ada</span>
+          <span class="person-tag">Nut allergy</span>
+        </div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-label">My goals</div>
+        <div class="goals-grid" id="goalsGrid">
+          <button class="goal-chip" type="button" aria-pressed="true" data-goal="less sugar">Less sugar</button>
+          <button class="goal-chip" type="button" aria-pressed="false" data-goal="more protein">More protein</button>
+          <button class="goal-chip" type="button" aria-pressed="false" data-goal="no palm oil">No palm oil</button>
+          <button class="goal-chip" type="button" aria-pressed="false" data-goal="vegan">Vegan</button>
+          <button class="goal-chip" type="button" aria-pressed="false" data-goal="high fibre">High fibre</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var sheet = document.getElementById('householdSheet');
+      var openBtn = document.getElementById('openHousehold');
+      var tagBtn = document.getElementById('activeGoalTag');
+      var closeBtn = document.getElementById('closeSheet');
+      var goalNameEl = document.getElementById('activeGoalName');
+      var chips = document.querySelectorAll('.goal-chip');
+
+      function openSheet() { sheet.classList.add('open'); }
+      function closeSheet() { sheet.classList.remove('open'); }
+
+      openBtn.addEventListener('click', openSheet);
+      tagBtn.addEventListener('click', openSheet);
+      closeBtn.addEventListener('click', closeSheet);
+      sheet.addEventListener('click', function (e) {
+        if (e.target === sheet) closeSheet();
+      });
+
+      function syncGoalTag() {
+        var active = [];
+        chips.forEach(function (c) {
+          if (c.getAttribute('aria-pressed') === 'true') active.push(c.dataset.goal);
+        });
+        if (active.length === 0) {
+          tagBtn.style.display = 'none';
+        } else {
+          tagBtn.style.display = 'inline-flex';
+          goalNameEl.textContent = active[0] + (active.length > 1 ? ' +' + (active.length - 1) : '');
+        }
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var next = chip.getAttribute('aria-pressed') !== 'true';
+          chip.setAttribute('aria-pressed', String(next));
+          syncGoalTag();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

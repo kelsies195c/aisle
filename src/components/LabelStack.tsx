@@ -7,6 +7,7 @@ import { answerTheme } from "../lib/answer-theme";
 import type { AskFallbackKind } from "../lib/ask-client";
 import { MAX_VISIBLE_STACK, type PrintedLabel } from "../lib/label-stack";
 import { library } from "../lib/library";
+import { isPersonConfigured, personDisplayName, type HouseholdProfile } from "../lib/profile";
 import { countStatements, splitAnswerParts } from "../lib/program-parts";
 import { OpenUiStatusBar } from "./openui/OpenUiSourcePanel";
 
@@ -36,6 +37,9 @@ export function LabelStack({
   onParseResult,
   onPhotoFallback,
   stackRef,
+  profile,
+  viewPersonId,
+  onViewPerson,
 }: {
   savedLabels: PrintedLabel[];
   activeStream: ActiveStreamState | null;
@@ -50,11 +54,13 @@ export function LabelStack({
   onParseResult: (r: ParseResult | null) => void;
   onPhotoFallback: () => void;
   stackRef?: React.RefObject<HTMLDivElement | null>;
+  profile?: HouseholdProfile;
+  viewPersonId?: string | null;
+  onViewPerson?: (personId: string | null) => void;
 }) {
   const swipeStartX = useRef<number | null>(null);
   const [slidePhase, setSlidePhase] = useState(false);
 
-  // Merge active streaming label (if streaming or newly completed) with saved history
   const items: Array<{
     id: string;
     question: string;
@@ -98,12 +104,10 @@ export function LabelStack({
     : 0;
   const frontItem = items[frontIdx] ?? items[0];
   const parts = splitAnswerParts(frontItem.program);
-
-  // Order visible stack: front item first, then up to 3 behind it (max 4 visible total)
-  const behindItems =
-    parts.length > 1
-      ? []
-      : items.filter((_, idx) => idx !== frontIdx).slice(0, MAX_VISIBLE_STACK - 1);
+  const configuredPeople = (profile?.people ?? []).filter(isPersonConfigured);
+  const inPersonView =
+    Boolean(onViewPerson) &&
+    (Boolean(viewPersonId) || frontItem.question === "Everyone" || /'s view$|^Your view$/.test(frontItem.question));
 
   const bringForward = (id: string) => {
     setSlidePhase(true);
@@ -134,147 +138,134 @@ export function LabelStack({
         }
       }}
     >
-      <div className="aisle-label-stack-meta">
-        <span className="aisle-label-stack-counter" data-testid="label-stack-counter">
-          {items.length} {items.length === 1 ? "screen" : "screens"} for this product
-        </span>
-        {items.length > 1 && (
-          <div className="aisle-label-stack-tabs" role="tablist" aria-label="Answer stack">
-            {items.slice(0, MAX_VISIBLE_STACK).map((it, idx) => (
-              <button
-                key={it.id}
-                type="button"
-                role="tab"
-                aria-selected={it.id === frontItem.id}
-                className={it.id === frontItem.id ? "aisle-stack-tab is-active" : "aisle-stack-tab"}
-                onClick={() => bringForward(it.id)}
-                title={it.question}
-                data-testid={`stack-tab-${idx}`}
-              >
-                {idx + 1}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div
-        className="aisle-label-stack"
-        style={{
-          paddingRight: behindItems.length * 6,
-          paddingBottom: behindItems.length * 6,
-        }}
-      >
-        {/* Behind answers, offset 6 px each, up to 3 behind the front answer */}
-        {behindItems
-          .map((item, idx) => ({ item, depth: idx + 1 }))
-          .reverse()
-          .map(({ item, depth }) => (
+      {items.length > 1 && (
+        <div className="aisle-answer-dots" role="tablist" aria-label="Answer history" data-testid="answer-dots">
+          {items.slice(0, MAX_VISIBLE_STACK).map((it, idx) => (
             <button
-              key={item.id}
+              key={it.id}
               type="button"
-              className="aisle-answer-screen aisle-label-stack__back"
-              style={{
-                transform: `translate(${depth * 6}px, ${depth * 6}px)`,
-                zIndex: MAX_VISIBLE_STACK - depth,
-              }}
-              onClick={() => bringForward(item.id)}
-              aria-label={`Bring answer "${item.question}" forward`}
-              data-testid={`stack-back-${depth}`}
+              role="tab"
+              aria-selected={it.id === frontItem.id}
+              aria-label={it.question}
+              title={it.question}
+              className={it.id === frontItem.id ? "aisle-answer-dot is-active" : "aisle-answer-dot"}
+              onClick={() => bringForward(it.id)}
+              data-testid={`stack-tab-${idx}`}
+            />
+          ))}
+        </div>
+      )}
+
+      {inPersonView && configuredPeople.length > 0 && (
+        <div className="aisle-person-switcher" role="group" aria-label="Switch person view">
+          <button
+            type="button"
+            className={!viewPersonId ? "aisle-person-pill is-active" : "aisle-person-pill"}
+            onClick={() => onViewPerson?.(null)}
+            data-testid="person-chip-everyone"
+          >
+            Everyone
+          </button>
+          {configuredPeople.map((person) => (
+            <button
+              key={person.id}
+              type="button"
+              className={viewPersonId === person.id ? "aisle-person-pill is-active" : "aisle-person-pill"}
+              onClick={() => onViewPerson?.(person.id)}
+              data-testid={`person-chip-${person.id}`}
             >
-              <span className="aisle-answer-screen__q">{item.question}</span>
+              {personDisplayName(person)}
             </button>
           ))}
+        </div>
+      )}
 
-        {/* Active front answer: one sibling colour block per part */}
-        <div
-          key={frontItem.id}
-          className={`aisle-label-stack__front aisle-answer-parts${slidePhase ? " is-sliding" : ""}`}
-          style={{ zIndex: MAX_VISIBLE_STACK + 1 }}
-        >
-          {parts.map((partProgram, partIdx) => {
-            const isFirst = partIdx === 0;
-            const isLast = partIdx === parts.length - 1;
-            const theme = answerTheme(partProgram);
-            return (
-              <section
-                key={partIdx}
-                className="aisle-answer-screen"
-                aria-live="polite"
-                data-testid={isFirst ? "answer-screen" : "answer-screen-part"}
-                data-answer-tone={theme.tone}
-              >
-                {isFirst && (
-                  <div className="aisle-answer-screen__head">
-                    <span className="aisle-answer-screen__q">{frontItem.question}</span>
-                    {frontItem.instant && (
-                      <span
-                        key={frontItem.id}
-                        className="aisle-zero-calls is-pulsing aisle-instant-tag"
-                        data-testid="instant-tag"
-                      >
-                        {frontItem.instant}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {isFirst &&
-                  frontItem.answerSource === "recorded" &&
-                  frontItem.fallbackKind &&
-                  frontItem.fallbackKind !== "live_off" &&
-                  frontItem.sourceNote && (
-                    <div
-                      className="aisle-notice-banner is-warning"
-                      style={{ margin: "0 16px" }}
-                      data-testid={`ask-fallback-${frontItem.fallbackKind}`}
+      <div
+        key={frontItem.id}
+        className={`aisle-label-stack__front aisle-answer-parts${slidePhase ? " is-sliding" : ""}`}
+      >
+        {parts.map((partProgram, partIdx) => {
+          const isFirst = partIdx === 0;
+          const isLast = partIdx === parts.length - 1;
+          const theme = answerTheme(partProgram);
+          return (
+            <section
+              key={partIdx}
+              className="aisle-answer-screen"
+              aria-live="polite"
+              data-testid={isFirst ? "answer-screen" : "answer-screen-part"}
+              data-answer-tone={theme.tone}
+            >
+              {isFirst && (
+                <div className="aisle-answer-screen__head">
+                  <span className="aisle-answer-screen__q">{frontItem.question}</span>
+                  {frontItem.instant && (
+                    <span
+                      key={frontItem.id}
+                      className="aisle-zero-calls is-pulsing aisle-instant-tag"
+                      data-testid="instant-tag"
                     >
-                      <AlertTriangle size={16} aria-hidden />
-                      <span style={{ flex: 1 }}>{frontItem.sourceNote}</span>
-                      <button type="button" className="aisle-link-btn" onClick={onPhotoFallback}>
-                        Photo label
-                      </button>
-                    </div>
-                  )}
-
-                <div className="aisle-answer-screen__body">
-                  {frontItem.isStreaming && !frontItem.program.trim() ? (
-                    <div className="aisle-skeleton" aria-label="Building answer screen">
-                      <div className="aisle-skeleton__bar is-lg" />
-                      <div className="aisle-skeleton__bar is-md" />
-                      <div className="aisle-skeleton__bar is-sm" />
-                    </div>
-                  ) : (
-                    <AisleRuntimeProvider value={runtimeValue}>
-                      <Renderer
-                        response={partProgram || null}
-                        library={library}
-                        isStreaming={frontItem.isStreaming}
-                        onParseResult={isFirst ? onParseResult : undefined}
-                        toolProvider={toolProvider}
-                      />
-                    </AisleRuntimeProvider>
+                      {frontItem.instant}
+                    </span>
                   )}
                 </div>
+              )}
 
-                {isLast && (
-                  <div className="aisle-answer-screen__foot">
-                    <OpenUiStatusBar
-                      isStreaming={frontItem.isStreaming}
-                      statementCount={countStatements(frontItem.program) || statementCount}
-                      answerSource={frontItem.answerSource}
-                      sourceNote={frontItem.sourceNote}
-                      elapsedSec={frontItem.elapsedSec}
-                      modelName={modelName}
-                      open={openUiOpen}
-                      onToggle={onToggleOpenUi}
-                    />
+              {isFirst &&
+                frontItem.answerSource === "recorded" &&
+                frontItem.fallbackKind &&
+                frontItem.fallbackKind !== "live_off" &&
+                frontItem.sourceNote && (
+                  <div
+                    className="aisle-notice-banner is-warning"
+                    style={{ margin: "0 4px" }}
+                    data-testid={`ask-fallback-${frontItem.fallbackKind}`}
+                  >
+                    <AlertTriangle size={16} aria-hidden />
+                    <span style={{ flex: 1 }}>{frontItem.sourceNote}</span>
+                    <button type="button" className="aisle-link-btn" onClick={onPhotoFallback}>
+                      Photo label
+                    </button>
                   </div>
                 )}
-              </section>
-            );
-          })}
-        </div>
+
+              <div className="aisle-answer-screen__body">
+                {frontItem.isStreaming && !frontItem.program.trim() ? (
+                  <div className="aisle-skeleton" aria-label="Building answer screen">
+                    <div className="aisle-skeleton__bar is-lg" />
+                    <div className="aisle-skeleton__bar is-md" />
+                    <div className="aisle-skeleton__bar is-sm" />
+                  </div>
+                ) : (
+                  <AisleRuntimeProvider value={runtimeValue}>
+                    <Renderer
+                      response={partProgram || null}
+                      library={library}
+                      isStreaming={frontItem.isStreaming}
+                      onParseResult={isFirst ? onParseResult : undefined}
+                      toolProvider={toolProvider}
+                    />
+                  </AisleRuntimeProvider>
+                )}
+              </div>
+
+              {isLast && (
+                <div className="aisle-answer-screen__foot">
+                  <OpenUiStatusBar
+                    isStreaming={frontItem.isStreaming}
+                    statementCount={countStatements(frontItem.program) || statementCount}
+                    answerSource={frontItem.answerSource}
+                    sourceNote={frontItem.sourceNote}
+                    elapsedSec={frontItem.elapsedSec}
+                    modelName={modelName}
+                    open={openUiOpen}
+                    onToggle={onToggleOpenUi}
+                  />
+                </div>
+              )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

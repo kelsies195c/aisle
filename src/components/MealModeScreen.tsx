@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Renderer, type ParseResult } from "@openuidev/react-lang";
-import { ArrowLeft, ChefHat, Loader2, Send, ShoppingBasket, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChefHat, ChevronRight, Loader2, ShoppingBasket, UtensilsCrossed } from "lucide-react";
 import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-context";
 import { answerTheme } from "../lib/answer-theme";
 import { askAisle } from "../lib/ask-client";
@@ -50,6 +50,7 @@ export function MealModeScreen({
   const [budgetChip, setBudgetChip] = useState<string>("");
   const [cuisineChip, setCuisineChip] = useState<string>("");
 
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [program, setProgram] = useState("");
   const [answerSource, setAnswerSource] = useState<"live" | "recorded" | null>(null);
@@ -101,7 +102,7 @@ export function MealModeScreen({
   useEffect(() => {
     if (!autoRun || autoRunNonce.current === autoRun.nonce) return;
     autoRunNonce.current = autoRun.nonce;
-    setPromptInput(autoRun.prompt);
+    setSelectedPreset(autoRun.prompt);
     void runPlan(autoRun.prompt, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRun]);
@@ -137,73 +138,12 @@ export function MealModeScreen({
           <UtensilsCrossed size={22} aria-hidden />
           <h2 className="aisle-meal-hero__title">{t(lang, "mealTitle")}</h2>
         </div>
-        <p className="aisle-muted" style={{ margin: 0 }}>
-          {t(lang, "mealSubtitle")}
-        </p>
 
-        <div className="aisle-meal-chips-grid" data-testid="meal-filter-chips">
-          <div className="aisle-meal-chip-group">
-            <span className="aisle-meal-chip-group__label">Guests</span>
-            {GUEST_CHIPS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={guests === c ? "aisle-chip is-active" : "aisle-chip"}
-                onClick={() => applyChipPrompt(c, "guests")}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-
-          <div className="aisle-meal-chip-group">
-            <span className="aisle-meal-chip-group__label">Time</span>
-            {TIME_CHIPS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={timeChip === c ? "aisle-chip is-active" : "aisle-chip"}
-                onClick={() => applyChipPrompt(c, "time")}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-
-          <div className="aisle-meal-chip-group">
-            <span className="aisle-meal-chip-group__label">Budget</span>
-            {BUDGET_CHIPS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={budgetChip === c ? "aisle-chip is-active" : "aisle-chip"}
-                onClick={() => applyChipPrompt(c, "budget")}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-
-          <div className="aisle-meal-chip-group">
-            <span className="aisle-meal-chip-group__label">Cuisine</span>
-            {CUISINE_CHIPS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={cuisineChip === c ? "aisle-chip is-active" : "aisle-chip"}
-                onClick={() => applyChipPrompt(c, "cuisine")}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <form className="aisle-ask-form" onSubmit={handleSubmit}>
+        <form className="aisle-ask-bar" onSubmit={handleSubmit}>
           <input
             type="text"
             maxLength={400}
-            className="aisle-input"
+            className="aisle-ask-bar__input"
             placeholder={t(lang, "mealPlaceholder")}
             value={promptInput}
             onChange={(e) => setPromptInput(e.target.value)}
@@ -221,22 +161,26 @@ export function MealModeScreen({
           />
           <button
             type="submit"
-            className="aisle-ask-btn"
+            className="aisle-send-btn"
             disabled={streaming}
+            aria-label={t(lang, "mealPlanBtn")}
             data-testid="meal-plan-submit"
           >
-            {streaming ? <Loader2 size={16} className="aisle-spin" /> : <Send size={16} />}
-            <span>{t(lang, "mealPlanBtn")}</span>
+            {streaming ? <Loader2 size={18} className="aisle-spin" /> : <ArrowRight size={18} />}
           </button>
         </form>
 
-        <div className="aisle-question-chips" data-testid="meal-preset-chips">
+        <div className="aisle-question-rows" data-testid="meal-preset-chips">
           <button
             type="button"
-            className="aisle-q-chip"
+            className={
+              selectedPreset === "Saturday dinner for 4, Ada has a nut allergy, Can is vegan"
+                ? "aisle-q-row is-selected"
+                : "aisle-q-row"
+            }
             onClick={() => {
               const q = "Saturday dinner for 4, Ada has a nut allergy, Can is vegan";
-              setPromptInput(q);
+              setSelectedPreset(q);
               void runPlan(q);
             }}
             data-testid="meal-preset-mixed"
@@ -245,10 +189,14 @@ export function MealModeScreen({
           </button>
           <button
             type="button"
-            className="aisle-q-chip"
+            className={
+              selectedPreset === "Quick 20-minute weeknight dinner for 2"
+                ? "aisle-q-row is-selected"
+                : "aisle-q-row"
+            }
             onClick={() => {
               const q = "Quick 20-minute weeknight dinner for 2";
-              setPromptInput(q);
+              setSelectedPreset(q);
               void runPlan(q);
             }}
             data-testid="meal-preset-quick"
@@ -256,6 +204,72 @@ export function MealModeScreen({
             Quick 20-minute weeknight dinner for 2
           </button>
         </div>
+
+        <details className="aisle-details-disclosure">
+          <summary className="aisle-details-summary">
+            <span>
+              Options · {[guests, timeChip, budgetChip, cuisineChip].filter(Boolean).join(" · ")}
+            </span>
+            <ChevronRight size={18} className="aisle-details-chevron" aria-hidden />
+          </summary>
+          <div className="aisle-meal-chips-grid" data-testid="meal-filter-chips" style={{ paddingTop: 12 }}>
+            <div className="aisle-meal-chip-group">
+              <span className="aisle-meal-chip-group__label">Guests</span>
+              {GUEST_CHIPS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={guests === c ? "aisle-chip is-active" : "aisle-chip"}
+                  onClick={() => applyChipPrompt(c, "guests")}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <div className="aisle-meal-chip-group">
+              <span className="aisle-meal-chip-group__label">Time</span>
+              {TIME_CHIPS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={timeChip === c ? "aisle-chip is-active" : "aisle-chip"}
+                  onClick={() => applyChipPrompt(c, "time")}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <div className="aisle-meal-chip-group">
+              <span className="aisle-meal-chip-group__label">Budget</span>
+              {BUDGET_CHIPS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={budgetChip === c ? "aisle-chip is-active" : "aisle-chip"}
+                  onClick={() => applyChipPrompt(c, "budget")}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <div className="aisle-meal-chip-group">
+              <span className="aisle-meal-chip-group__label">Cuisine</span>
+              {CUISINE_CHIPS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={cuisineChip === c ? "aisle-chip is-active" : "aisle-chip"}
+                  onClick={() => applyChipPrompt(c, "cuisine")}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+        </details>
       </div>
 
       {(streaming || program) && (
@@ -307,7 +321,7 @@ export function MealModeScreen({
         </div>
       )}
 
-      {activeMeal && activeMeal.dishes.length > 0 && (
+      {!streaming && !program && activeMeal && activeMeal.dishes.length > 0 && (
         <div className="aisle-active-meal-bar" data-testid="active-meal-summary">
           <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 4 }}>
             Active plan: {activeMeal.title}

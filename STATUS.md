@@ -1,8 +1,16 @@
 # Aisle Status
 
-Honest inventory of Phase 1 through Phase 6 capabilities.
+Honest inventory of Phase 1 through Phase 10 capabilities.
 
 ## What works
+
+- **Phase 10 (simpler Aisle):** calmer Design D layout with `17 px` body typography, wider spacing, and every feature preserved behind disclosures, sheets, or modes (`docs/design/CHANGES.md`).
+  - **Single household verdict:** shown once as a tappable line under the product name (`"Not for Ada · contains hazelnuts"` or `"OK for everyone"`) that opens the person view; removed the duplicate card box and At a glance household banner.
+  - **Product card & questions:** one row of 3 action tiles (`List`, `Swap`, `Compare` — removed the separate Compare button below), 3 household- and product-specific question rows, and one `"Ask anything"` bar with voice mic.
+  - **Goals & answer stack:** `"My goals"` moved into the Household sheet with a single `"Sorted for: …"` header tag when active; answer history uses small dots above the answer instead of `"N screens for this product"`, with quiet `View OpenUI` footer and `0 model calls` flashes.
+  - **At a glance & list rows:** 4 traffic-light tiles + portion slider (teaspoons appear only when moved), everything else behind one collapsed `"Ingredients and details"` disclosure; `ProductList` shows photo, name, sugar/salt metric, single Nutri letter badge, `+` button (top 3 with `"Show all"`, `Select` toggle for inline compare).
+  - **Home & secondary screens:** `"Scan a product"` + search field + `Store mode`/`Photo label` row, 3 `"Try asking"` cards, `"Demo products"`, and `"Recent scans"`; same simplicity applied to Store mode, Meal mode (`Options` disclosure), Cook mode, Shopping list, Weekly report, Household sheet, Compare, and Not-found/OCR fallback.
+  - **Screenshots:** refreshed `docs/shots/` at `390 px` and `1280 px` (`p10-*.png` plus updated `e2e`, `phase6-e2e`, and `touch-e2e` shots).
 
 - **Phase 9 (touch, not chat):** everything on the label is a question, answered with 0 model calls.
   - **Touch the label:** ingredient words (dotted underline; additives open AdditiveCard, others a short "what it is / who it affects" card), traffic-light pills with chevron (same-category list sorted by that nutrient), Nutri-Score letter (A/B list), allergen pills (household verdict). Programs are built in `src/lib/instant.ts` and rendered by the same OpenUI components; a flash tag "0 model calls, from Open Food Facts / your label" shows on each.

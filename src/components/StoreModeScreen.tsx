@@ -11,11 +11,10 @@ import { SwapModal } from "./SwapModal";
 import { library } from "../lib/library";
 import { fuzzyMatchIngredient, tickMealAndCheckEaters, type ActiveMealPlan, type MealScanWarning } from "../lib/meal";
 import { DEMO_PRODUCTS, fetchProductByBarcode, type ProductSummary } from "../lib/off";
-import { matchProductAgainstProfile, trimProfileForModel, type HouseholdProfile } from "../lib/profile";
+import { formatSingleVerdictLine, matchProductAgainstProfile, trimProfileForModel, type HouseholdProfile } from "../lib/profile";
 import { tickOffShoppingItemByCode, type ShoppingListItem } from "../lib/shopping-list";
 import { CameraViewfinder } from "./BarcodeScanner";
 import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
-import { PersonCheckChips } from "./PersonCheckChips";
 import { ProductThumb } from "./ProductThumb";
 import { OpenUiStatusBar } from "./openui/OpenUiSourcePanel";
 
@@ -238,7 +237,7 @@ export function StoreModeScreen({
             data-testid="check-basket-btn"
           >
             {checkingBasket ? <Loader2 size={16} className="aisle-spin" /> : <Sparkles size={16} aria-hidden />}
-            <span>Check my basket ({basket.length})</span>
+            <span>Check basket ({basket.length})</span>
           </button>
         </div>
       </div>
@@ -255,7 +254,7 @@ export function StoreModeScreen({
           {/* Shelf items can always be tapped into the basket when without a camera */}
           <div className="aisle-store-shelf" data-testid="store-demo-shelf">
             <div className="aisle-section-head">
-              <span>Tap a shelf item into basket</span>
+              <span>Quick add</span>
               {loadingCode && <Loader2 size={14} className="aisle-spin" />}
             </div>
             <div className="aisle-store-shelf__chips">
@@ -292,7 +291,10 @@ export function StoreModeScreen({
             </div>
           )}
 
-{latestItem && (
+{latestItem && (() => {
+            const latestMatch = matchProductAgainstProfile(latestItem.product, profile);
+            const verdict = formatSingleVerdictLine(latestMatch);
+            return (
             <SwipeDecideCard decided={decided[latestItem.id] ?? null} onDecide={(d) => handleDecide(latestItem, d)}>
             <div
               key={`${latestItem.id}-${latestItem.scannedAt}`}
@@ -311,32 +313,36 @@ export function StoreModeScreen({
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="aisle-store-latest__title">{latestItem.product.name}</div>
                   <div className="aisle-muted">
-                    {latestItem.product.brand}
-                    {latestItem.product.quantity ? `, ${latestItem.product.quantity}` : ""}
+                    {[latestItem.product.brand, latestItem.product.quantity].filter(Boolean).join(", ")}
                   </div>
                   <div className="aisle-scores" style={{ marginTop: 6 }}>
-                    <NutriScoreSvg grade={latestItem.product.nutriscore} size="sm" />
+                    <NutriScoreSvg grade={latestItem.product.nutriscore} size="sm" variant="letter" />
                     <NovaBadgeSvg group={latestItem.product.nova} size="sm" />
                   </div>
                 </div>
               </div>
+              <div className="aisle-verdict-line is-static" data-testid="store-latest-verdict">
+                <span className="aisle-verdict-line__left">
+                  <span className={`aisle-verdict-dot is-${latestMatch.status}`} aria-hidden />
+                  <span>{verdict.text}</span>
+                </span>
+              </div>
               {latestItem.tickedOffList && (
                 <div className="aisle-ticked-tag" data-testid="store-latest-ticked">
                   <Check size={13} aria-hidden />
-                  <span>Ticked off your list</span>
+                  <span>In list · ticked off</span>
                 </div>
               )}
               {latestMealTick && (
                 <div className="aisle-ticked-tag" data-testid="store-latest-meal-ticked">
                   <Check size={13} aria-hidden />
-                  <span>Recipe ingredient ticked: {latestMealTick}</span>
+                  <span>Recipe: {latestMealTick}</span>
                 </div>
               )}
-              <div className="aisle-store-latest__status">{latestItem.headline}</div>
-              <PersonCheckChips people={profile.people} product={latestItem.product} compact />
             </div>
             </SwipeDecideCard>
-          )}
+            );
+          })()}
 
           {(checkingBasket || basketProgram) && (
             <section
@@ -392,12 +398,11 @@ export function StoreModeScreen({
             <ShoppingBasket size={16} aria-hidden />
             <span>Basket ({basket.length})</span>
           </span>
-          <span className="aisle-muted">Duplicates within 3 s ignored</span>
         </div>
 
         {basket.length === 0 ? (
           <p className="aisle-muted" style={{ margin: "4px 0 0" }}>
-            Scan barcodes or tap demo shelf items above to drop them into your basket.
+            Scan or tap an item to start.
           </p>
         ) : (
           <div className="aisle-basket-strip__items">

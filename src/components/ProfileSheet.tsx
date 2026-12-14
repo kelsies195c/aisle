@@ -24,6 +24,7 @@ export function ProfileSheet({
   onOpenSetup,
   onClose,
   goals,
+  goalFlash = 0,
   onToggleGoal,
 }: {
   open: boolean;
@@ -32,6 +33,7 @@ export function ProfileSheet({
   onOpenSetup?: () => void;
   onClose: () => void;
   goals?: GoalId[];
+  goalFlash?: number;
   onToggleGoal?: (id: GoalId) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string>("me");
@@ -159,7 +161,7 @@ export function ProfileSheet({
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <UserCheck size={20} aria-hidden />
             <h2 id="profile-sheet-title" className="aisle-modal__title">
-              Household people
+              Household
             </h2>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -183,10 +185,6 @@ export function ProfileSheet({
             </button>
           </div>
         </div>
-
-        <p style={{ marginTop: 0, fontSize: 13 }}>
-          Saved locally in your browser. Every product is checked per person automatically.
-        </p>
 
         {/* People tabs */}
         <div className="aisle-people-tabs" role="tablist" aria-label="Household members">
@@ -220,7 +218,15 @@ export function ProfileSheet({
 
         {goals && onToggleGoal && (
           <div className="aisle-sheet-section" data-testid="sheet-goals">
-            <GoalToggles goals={goals} onToggle={onToggleGoal} />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <span className="aisle-field-label" style={{ marginBottom: 0 }}>My goals</span>
+              {goalFlash > 0 && (
+                <span key={goalFlash} className="aisle-zero-calls is-pulsing" data-testid="goal-zero-calls">
+                  0 model calls
+                </span>
+              )}
+            </div>
+            <GoalToggles goals={goals} onToggle={onToggleGoal} hideTitle />
           </div>
         )}
 

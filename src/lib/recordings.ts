@@ -17,7 +17,7 @@ import weetabixLessSugar from "../../recordings/weetabix-less-sugar.json";
 import { lookupAdditive } from "./additives";
 import type { SupportedLang } from "./i18n";
 import type { ProductSummary } from "./off";
-import { personDisplayName, type TrimmedProfile } from "./profile";
+import { isPersonConfigured, personDisplayName, personMidName, type HouseholdProfile, type TrimmedProfile } from "./profile";
 
 export interface RecordingChunk {
   dt: number;
@@ -568,6 +568,11 @@ export function findRecording(
         !r.compareBarcode &&
         r.barcode === primary.code &&
         ((normQ.includes("hazelnut") && qNorm(r.question).includes("hazelnut")) ||
+          (normQ.includes("safe for") &&
+            primary.code === "3017620422003" &&
+            (!profile?.people?.length || profile.people.some((pr) => pr.allergies.some((a) => /nut/i.test(a)))) &&
+            qNorm(r.question).includes("hazelnut")) ||
+          (normQ.includes("safe for") && primary.code === "5411188124689" && qNorm(r.question).includes("hazelnut")) ||
           (normQ.includes("less sugar") && qNorm(r.question).includes("less sugar")) ||
           (normQ.includes("price") && qNorm(r.question).includes("price")) ||
           (normQ.includes("e471") && qNorm(r.question).includes("e471")) ||
@@ -583,49 +588,54 @@ export function findRecording(
   return RECORDINGS[0];
 }
 
-export function suggestedQuestionsFor(products: ProductSummary[], hasPeopleOrGuests = false): string[] {
+export function suggestedQuestionsFor(
+  products: ProductSummary[],
+  hasPeopleOrGuests = false,
+  profile?: HouseholdProfile | null,
+): string[] {
   if (products.length >= 2) {
     const [a, b] = products;
     return [
       "Which is healthier?",
-      `Compare price per 100 g (${a.name} vs ${b.name})`,
-      `Which has fewer allergens?`,
-      "Is this OK for Saturday's guests?",
-      `Is there one with less sugar than ${a.name}?`,
+      "Which has fewer allergens?",
+      `Price per 100 g (${a.name} vs ${b.name})`,
     ];
   }
 
   const p = products[0];
   if (!p) return [];
 
-  const chips: string[] = [];
-  if (p.code === "3017620422003" || p.ingredientsText.toLowerCase().includes("hazelnut")) {
-    chips.push("Can my kid with a hazelnut allergy eat this?");
-  } else if (p.code === "5411188124689") {
-    chips.push("Can my kid with a hazelnut allergy eat this?");
-  } else if (p.allergens.length > 0) {
-    chips.push(`Can someone with a ${p.allergens[0]} allergy eat this?`);
-  } else {
-    chips.push("Can my kid with a nut allergy eat this?");
-  }
+  const configured = (profile?.people ?? []).filter(isPersonConfigured);
+  const targetPerson = configured[0];
+  const personName = targetPerson ? personMidName(targetPerson) : null;
+  void hasPeopleOrGuests;
 
-  chips.push(hasPeopleOrGuests ? "Is this OK for everyone and our guests?" : "Is this OK for Saturday's guests?");
-  chips.push("Is there one with less sugar?");
+  const q1 = personName
+    ? `Is ${p.name} safe for ${personName === "You" ? "me" : personName}?`
+    : p.code === "3017620422003" || p.ingredientsText.toLowerCase().includes("hazelnut")
+      ? "Can my kid with a hazelnut allergy eat this?"
+      : p.code === "5411188124689"
+        ? "Can my kid with a hazelnut allergy eat this?"
+        : p.allergens.length > 0
+          ? `Is ${p.name} safe for a ${p.allergens[0]} allergy?`
+          : "Can my kid with a nut allergy eat this?";
 
+  const isSpreadWithNuts =
+    /spread/i.test(p.primaryCategory) &&
+    (p.allergens.some((a) => /nut/i.test(a)) || p.ingredientsText.toLowerCase().includes("hazelnut"));
+  const q2 = isSpreadWithNuts
+    ? "Nut-free spreads with less sugar"
+    : p.palmOil === "yes" && (p.nutriments.sugars ?? 0) <= 10
+      ? "Are there palm-oil-free alternatives?"
+      : "Is there one with less sugar?";
+
+  let q3 = "What is the price per 100 g?";
   if (p.additives.length > 0) {
     const featured = p.additives.includes("E471") ? "E471" : p.additives[0];
-    if (p.code === "5449000000996" && featured === "E150d") {
-      chips.push("What is E150d and how much sugar is in this?");
-    } else {
-      chips.push(`What is ${featured}?`);
-    }
-  } else {
-    chips.push("What additives are in this?");
+    q3 = `What is ${featured}?`;
   }
 
-  chips.push("What is the price per 100 g?");
-  chips.push(p.palmOil === "yes" ? "Are there palm-oil-free alternatives?" : "Are there vegan alternatives?");
-  return chips;
+  return [q1, q2, q3];
 }
 
 /** Question of the recorded "Is this OK for everyone?" answer for a product, if one exists. */

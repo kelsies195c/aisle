@@ -85,18 +85,15 @@ export function OcrFallbackPanel({
     >
       <div className="aisle-not-found-card__head">
         <div>
-          <div className="aisle-section-head" style={{ marginBottom: 8 }}>
-            <span>{mode === "not-found" ? "Not in the database yet" : "Offline label reader"}</span>
-          </div>
           <h2 className="aisle-not-found-card__title">
             {mode === "not-found"
               ? cleanBarcode
-                ? `Barcode ${cleanBarcode} isn't on Open Food Facts yet`
-                : `No Open Food Facts match for "${missingQuery}"`
-              : "Photograph the ingredients label"}
+                ? `Barcode ${cleanBarcode} not found`
+                : `No match for "${missingQuery}"`
+              : "Photo ingredients label"}
           </h2>
           <p className="aisle-muted" style={{ margin: "6px 0 0" }}>
-            Read the ingredients right on your device with offline OCR. The photo never leaves your browser.
+            Read on your device. Photo stays private.
           </p>
         </div>
         <button type="button" className="aisle-btn-ghost" onClick={onCancel}>
