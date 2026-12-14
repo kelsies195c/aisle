@@ -70,7 +70,7 @@ export async function askAisle(opts: {
   const { question, products, profile, liveEnabled, onPartial, onQuotaLeft, signal } = opts;
 
   const fallbackToRecording = async (reason?: string, fallbackKind?: AskFallbackKind): Promise<AskResult> => {
-    const rec = findRecording(products, question);
+    const rec = findRecording(products, question, profile);
     const program = await playRecording(rec, onPartial, signal);
     return { source: "recorded", reason, fallbackKind, program };
   };
@@ -84,12 +84,19 @@ export async function askAisle(opts: {
   }
 
   try {
+    const trimmedProducts = products.slice(0, 12).map((p) => {
+      const t = trimProductForModel(p);
+      if (products.length > 2) {
+        return { ...t, ingredientsText: t.ingredientsText.slice(0, 500) };
+      }
+      return t;
+    });
     const res = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         question: question.trim().slice(0, 400),
-        products: products.slice(0, 2).map(trimProductForModel),
+        products: trimmedProducts,
         ...(profile ? { profile } : {}),
       }),
       signal,

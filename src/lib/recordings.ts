@@ -1,7 +1,10 @@
+import basketCheck from "../../recordings/basket-check.json";
 import biscoffAlternatives from "../../recordings/biscoff-alternatives.json";
 import cocacolaAdditives from "../../recordings/cocacola-additives.json";
+import nutellaGuestQuestion from "../../recordings/nutella-guest-question.json";
 import nutellaHazelnut from "../../recordings/nutella-hazelnut.json";
 import nutellaLessSugar from "../../recordings/nutella-less-sugar.json";
+import nutellaPeopleMatrix from "../../recordings/nutella-people-matrix.json";
 import nutellaPrice100g from "../../recordings/nutella-price-100g.json";
 import nutellaVsBiscoff from "../../recordings/nutella-vs-biscoff.json";
 import nutellaVsOatdrink from "../../recordings/nutella-vs-oatdrink.json";
@@ -10,6 +13,7 @@ import pringlesE471 from "../../recordings/pringles-e471.json";
 import weetabixLessSugar from "../../recordings/weetabix-less-sugar.json";
 import { lookupAdditive } from "./additives";
 import type { ProductSummary } from "./off";
+import type { TrimmedProfile } from "./profile";
 
 export interface RecordingChunk {
   dt: number;
@@ -36,6 +40,9 @@ export const RECORDINGS: RecordingFile[] = [
   oatdrinkAllergens,
   weetabixLessSugar,
   biscoffAlternatives,
+  basketCheck,
+  nutellaPeopleMatrix,
+  nutellaGuestQuestion,
 ];
 
 function qNorm(s: string): string {
@@ -209,10 +216,157 @@ function buildProductFallback(p: ProductSummary, question: string): RecordingFil
   };
 }
 
-export function findRecording(products: ProductSummary[], question: string): RecordingFile {
+function buildBasketFallback(products: ProductSummary[], question: string): RecordingFile {
+  const concerns = ["Allergens", "Palm oil", "Vegan", "Sugar / 100 g"];
+  const rows: string[] = [];
+  const rowRefs: string[] = [];
+  const alerts: string[] = [];
+
+  products.forEach((p, idx) => {
+    const varName = `b${idx + 1}`;
+    rowRefs.push(varName);
+    const allergenCell = p.allergens.length
+      ? `Contains: ${p.allergens.join(", ")}`
+      : p.traces.length
+        ? `May contain: ${p.traces.join(", ")}`
+        : "Clear";
+    if (p.allergens.length) {
+      alerts.push(`${p.name}: ${p.allergens.join(", ")}`);
+    }
+    const palmCell =
+      p.palmOil === "yes" ? "Contains: palm oil" : p.palmOil === "may-be" ? "May contain: palm oil" : "Clear";
+    const veganCell =
+      p.vegan === "no" ? "Contains: non-vegan" : p.vegan === "may-be" ? "May contain: check label" : "OK";
+    const sugarCell = p.nutriments.sugars != null ? `${p.nutriments.sugars} g` : "—";
+    rows.push(
+      `${varName} = BasketRow(${quoteStr(p.name)}, [${[allergenCell, palmCell, veganCell, sugarCell].map(quoteStr).join(", ")}])`,
+    );
+  });
+
+  const status = alerts.length ? "contains" : "clear";
+  const title = alerts.length
+    ? `${alerts.length} BASKET ${alerts.length === 1 ? "ITEM" : "ITEMS"} TO CHECK`
+    : "NO DECLARED ALLERGENS IN BASKET";
+  const reasons = alerts.length
+    ? alerts.slice(0, 4)
+    : ["None of the scanned products list allergens or palm oil flags"];
+
+  const lines = [
+    `root = Stack([verdict, basketTable, note])`,
+    `verdict = Verdict(${quoteStr(status)}, ${quoteStr(title)}, [${reasons.map(quoteStr).join(", ")}], "Check the pack; labels change.")`,
+    ...rows,
+    `basketTable = BasketTable([${concerns.map(quoteStr).join(", ")}], [${rowRefs.join(", ")}])`,
+    `note = Text("Matched words are read directly from declared Open Food Facts label fields.", "muted")`,
+  ];
+
+  return {
+    id: `fallback-basket-${products.map((p) => p.code).join("-")}`,
+    barcode: products[0]?.code ?? "basket",
+    question,
+    chunks: chunkLines(lines),
+  };
+}
+
+function buildPeopleMatrixFallback(
+  products: ProductSummary[],
+  profile: TrimmedProfile | null | undefined,
+  question: string,
+): RecordingFile {
+  const people =
+    profile?.people && profile.people.length > 0
+      ? profile.people
+      : [
+          { name: "Me", allergies: ["Tree nuts"], diets: [], avoidWords: [] },
+          { name: "Guest (Milk)", allergies: ["Milk"], diets: [], avoidWords: [] },
+        ];
+
+  const cells: string[] = [];
+  const issues: string[] = [];
+
+  for (const person of people) {
+    const terms = [...person.allergies, ...person.diets, ...person.avoidWords]
+      .map((t) => t.toLowerCase().trim())
+      .filter(Boolean);
+    for (const prod of products) {
+      const hayAllergens = `${prod.allergens.join(" ")} ${prod.ingredientsText}`.toLowerCase();
+      const hayTraces = prod.traces.join(" ").toLowerCase();
+      const hit = terms.find((t) => {
+        if (t === "tree nuts") return hayAllergens.includes("nut") || hayAllergens.includes("hazelnut") || hayAllergens.includes("almond");
+        if (t === "milk") return hayAllergens.includes("milk") || hayAllergens.includes("whey") || hayAllergens.includes("dairy");
+        if (t === "vegan") return prod.vegan === "no";
+        if (t === "palm oil") return prod.palmOil === "yes";
+        return hayAllergens.includes(t);
+      });
+      if (hit) {
+        cells.push(`contains: ${hit}`);
+        issues.push(`${person.name}: ${prod.name} (${hit})`);
+      } else {
+        const traceHit = terms.find((t) => {
+          if (t === "tree nuts") return hayTraces.includes("nut") || hayTraces.includes("hazelnut");
+          return hayTraces.includes(t);
+        });
+        if (traceHit) {
+          cells.push(`may_contain: ${traceHit}`);
+        } else {
+          cells.push("ok");
+        }
+      }
+    }
+  }
+
+  const status = issues.length > 0 ? "contains" : "clear";
+  const title = issues.length > 0 ? "NOT OK FOR EVERYONE" : "OK FOR LISTED PEOPLE";
+  const reasons = issues.length > 0 ? issues.slice(0, 4) : ["No conflicts listed for the selected people"];
+
+  const lines = [
+    `root = Stack([verdict, matrix])`,
+    `verdict = Verdict(${quoteStr(status)}, ${quoteStr(title)}, [${reasons.map(quoteStr).join(", ")}], "Check the pack; labels change.")`,
+    `matrix = PeopleMatrix([${people.map((p) => quoteStr(p.name)).join(", ")}], [${products.map((p) => quoteStr(p.name)).join(", ")}], [${cells.map(quoteStr).join(", ")}])`,
+  ];
+
+  return {
+    id: `fallback-people-${products.map((p) => p.code).join("-")}`,
+    barcode: products[0]?.code ?? "people",
+    question,
+    chunks: chunkLines(lines),
+  };
+}
+
+export function findRecording(
+  products: ProductSummary[],
+  question: string,
+  profile?: TrimmedProfile | null,
+): RecordingFile {
   const primary = products[0];
   const secondary = products[1];
   const normQ = qNorm(question);
+
+  if (products.length >= 3 || normQ.includes("basket")) {
+    const exactBasket = RECORDINGS.find(
+      (r) => r.id.includes("basket") && qNorm(r.question) === normQ,
+    );
+    const hasDefaultBasketCodes =
+      products.length === 3 &&
+      ["3017620422003", "5449000000996", "5411188124689"].every((c) =>
+        products.some((p) => p.code === c),
+      );
+    if (exactBasket && hasDefaultBasketCodes) return exactBasket;
+    if (products.length >= 2 || normQ.includes("basket")) {
+      return buildBasketFallback(products, question);
+    }
+  }
+
+  if (/\b(guest|guests|saturday|everyone|people|matrix|household)\b/.test(normQ) && primary) {
+    const exactPeople = RECORDINGS.find(
+      (r) =>
+        (r.id.includes("people") || r.id.includes("guest")) &&
+        r.barcode === primary.code &&
+        (qNorm(r.question) === normQ ||
+          (normQ.includes("guest") && qNorm(r.question).includes("guest") && normQ.includes("peanut") === qNorm(r.question).includes("peanut"))),
+    );
+    if (exactPeople) return exactPeople;
+    return buildPeopleMatrixFallback(products, profile, question);
+  }
 
   if (secondary) {
     const exactCompare = RECORDINGS.find(
@@ -252,13 +406,14 @@ export function findRecording(products: ProductSummary[], question: string): Rec
   return RECORDINGS[0];
 }
 
-export function suggestedQuestionsFor(products: ProductSummary[]): string[] {
+export function suggestedQuestionsFor(products: ProductSummary[], hasPeopleOrGuests = false): string[] {
   if (products.length >= 2) {
     const [a, b] = products;
     return [
       "Which is healthier?",
       `Compare price per 100 g (${a.name} vs ${b.name})`,
       `Which has fewer allergens?`,
+      "Is this OK for Saturday's guests?",
       `Is there one with less sugar than ${a.name}?`,
     ];
   }
@@ -277,6 +432,7 @@ export function suggestedQuestionsFor(products: ProductSummary[]): string[] {
     chips.push("Can my kid with a nut allergy eat this?");
   }
 
+  chips.push(hasPeopleOrGuests ? "Is this OK for everyone and our guests?" : "Is this OK for Saturday's guests?");
   chips.push("Is there one with less sugar?");
 
   if (p.additives.length > 0) {

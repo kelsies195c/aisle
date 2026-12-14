@@ -275,4 +275,36 @@ describe("Pages Function /api/ask & /api/quota", () => {
     expect(capturedUserMessage).toContain("Tree nuts");
     expect(capturedUserMessage).toContain("palm oil");
   });
+
+  it("includes multi-person household people[] and allows up to 12 basket products", async () => {
+    const store = new InMemoryQuotaStore();
+    let capturedUserMessage = "";
+    const captureFetch: typeof fetch = async (_url, init) => {
+      const payload = JSON.parse(String(init?.body)) as { messages: Array<{ role: string; content: string }> };
+      capturedUserMessage = payload.messages.find((m) => m.role === "user")?.content ?? "";
+      return new Response('data: {"choices":[{"delta":{"content":"root = Stack([])"}}]}\n\n', { status: 200 });
+    };
+
+    const res = await handleAsk(
+      makeAskRequest({
+        question: "Check my basket",
+        products: [
+          { code: "1", name: "Nutella" },
+          { code: "2", name: "Coca-Cola" },
+          { code: "3", name: "Oat Drink" },
+        ],
+        profile: {
+          people: [
+            { name: "Me", allergies: ["Tree nuts"], diets: [], avoidWords: [] },
+            { name: "Guest (Milk)", allergies: ["Milk"], diets: [], avoidWords: [], isGuest: true },
+          ],
+        },
+      }),
+      makeEnv(),
+      { fetchImpl: captureFetch, memoryStore: store },
+    );
+    expect(res.status).toBe(200);
+    expect(capturedUserMessage).toContain("Guest (Milk)");
+    expect(capturedUserMessage).toContain("Oat Drink");
+  });
 });

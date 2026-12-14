@@ -1,6 +1,8 @@
-import { ArrowLeftRight, Check, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Check, Plus, RefreshCw, X } from "lucide-react";
 import type { ProductSummary } from "../lib/off";
 import { matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
+import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
+import { PersonCheckChips } from "./PersonCheckChips";
 import { ProductThumb } from "./ProductThumb";
 import { ProfileStrip } from "./ProfileStrip";
 
@@ -9,7 +11,9 @@ export function ProductCard({
   role,
   profile,
   inList,
+  reveal = false,
   onCompare,
+  onSwap,
   onRemove,
   onAddToList,
   onOpenProfile,
@@ -19,7 +23,9 @@ export function ProductCard({
   role?: "A" | "B";
   profile: HouseholdProfile;
   inList?: boolean;
+  reveal?: boolean;
   onCompare?: () => void;
+  onSwap?: () => void;
   onRemove?: () => void;
   onAddToList?: () => void;
   onOpenProfile?: () => void;
@@ -28,7 +34,11 @@ export function ProductCard({
   const profileMatch = matchProductAgainstProfile(product, profile);
 
   return (
-    <section className="aisle-product-card" aria-label={product.name} data-testid={`product-card-${role ?? "A"}`}>
+    <section
+      className={reveal ? "aisle-product-card aisle-reveal" : "aisle-product-card"}
+      aria-label={product.name}
+      data-testid={`product-card-${role ?? "A"}`}
+    >
       <div className="aisle-product-card__main">
         <ProductThumb
           src={product.imageFullUrl || product.imageUrl}
@@ -54,22 +64,8 @@ export function ProductCard({
           </p>
 
           <div className="aisle-scores">
-            <span
-              className="aisle-score-group"
-              title="Nutri-Score as published by Open Food Facts"
-            >
-              <span className={product.nutriscore ? `aisle-ns aisle-ns--${product.nutriscore}` : "aisle-ns--muted"}>
-                {product.nutriscore ? product.nutriscore.toUpperCase() : "—"}
-              </span>
-              <span>Nutri</span>
-            </span>
-            <span
-              className="aisle-score-group"
-              title="NOVA food processing group (1-4)"
-            >
-              <span className="aisle-nova-badge">{product.nova ?? "—"}</span>
-              <span>NOVA</span>
-            </span>
+            <NutriScoreSvg grade={product.nutriscore} size="md" />
+            <NovaBadgeSvg group={product.nova} size="md" />
           </div>
         </div>
 
@@ -97,6 +93,17 @@ export function ProductCard({
             <span>{inList ? "In list" : "Add to list"}</span>
           </button>
         )}
+        {onSwap && product.source !== "ocr" && (
+          <button
+            type="button"
+            className="aisle-btn-ghost"
+            onClick={onSwap}
+            data-testid="card-swap-btn"
+          >
+            <RefreshCw size={15} aria-hidden />
+            <span>Swap for better</span>
+          </button>
+        )}
         {onCompare && !comparingActive && (
           <button type="button" className="aisle-btn-ghost" onClick={onCompare}>
             <ArrowLeftRight size={16} aria-hidden />
@@ -108,6 +115,7 @@ export function ProductCard({
       <div className="aisle-household-bar">
         <div className="aisle-household-bar__head">Household check</div>
         <ProfileStrip match={profileMatch} onOpenProfile={onOpenProfile} />
+        <PersonCheckChips people={profile.people} product={product} />
       </div>
 
       <div className="aisle-tag-rows">

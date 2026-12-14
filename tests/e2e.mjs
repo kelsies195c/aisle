@@ -197,21 +197,37 @@ try {
   await page.getByTestId("how-it-works-line").waitFor({ state: "visible" });
   await page.screenshot({ path: resolve(SHOTS_DIR, "01-home-mobile-light.png"), fullPage: true });
 
-  // Verify camera error state in headless browser offers photo & demo fallbacks
+  // Verify camera error state in headless browser offers photo & demo fallbacks + shelf-label tag
   await page.getByTestId("open-scanner-btn").click();
   await page.locator('[data-testid^="camera-error-"]').waitFor({ state: "visible", timeout: 5000 });
+  const camErrText = await page.locator('[data-testid^="camera-error-"]').innerText();
+  if (!camErrText.includes("Point at the barcode")) {
+    throw new Error(`Expected shelf-label corner tag on camera screen, got: ${camErrText}`);
+  }
   await page.getByRole("button", { name: "Close scanner" }).click();
 
-  // 2. Configure household profile -> Tree nuts allergy -> close
+  // 2. Configure household profile -> Tree nuts allergy + Guest quick-add -> close
   await page.getByTestId("nav-profile-btn").click();
   await page.getByTestId("profile-sheet").waitFor({ state: "visible" });
   await page.getByTestId("allergen-chip-nuts").click();
+  await page.getByTestId("guest-allergen-select").selectOption("peanuts");
+  await page.getByTestId("add-guest-btn").click();
   await page.screenshot({ path: resolve(SHOTS_DIR, "02-profile-sheet-mobile.png"), fullPage: true });
   await page.getByTestId("profile-done-btn").click();
 
-  // 3. Open Nutella demo -> assert red profile strip -> ask hazelnut chip -> recorded Verdict -> add to list -> list shows it
+  // 3. Open Nutella demo -> assert Nutri-Score SVG, cleaned quantity, red strip, per-person chips -> ask hazelnut chip -> scroll into view -> recorded Verdict -> add to list
   await page.getByTestId("demo-3017620422003").click();
   await page.getByTestId("product-card-A").waitFor({ state: "visible" });
+  await page.getByTestId("nutriscore-svg").waitFor({ state: "visible" });
+  await page.getByTestId("nova-svg").waitFor({ state: "visible" });
+  const cardText = await page.getByTestId("product-card-A").innerText();
+  if (cardText.includes("400 g e")) {
+    throw new Error(`Expected trailing 'e' stripped from quantity, got: ${cardText}`);
+  }
+
+  // Per-person chip tap reveals reason
+  await page.getByTestId("person-chip-me").click();
+  await page.getByTestId("person-chip-reason").waitFor({ state: "visible" });
 
   const strip = page.getByTestId("profile-strip");
   await strip.waitFor({ state: "visible" });
@@ -224,8 +240,10 @@ try {
     throw new Error(`Expected "check the pack" wording in profile strip, got: ${stripText}`);
   }
 
-  // Record ProductCard top position before streaming to verify zero layout jump
-  const cardTopBefore = await page.getByTestId("product-card-A").evaluate((el) => el.getBoundingClientRect().top);
+  // Record ProductCard document top position before streaming to verify zero layout jump even with mobile scroll-into-view
+  const cardTopBefore = await page
+    .getByTestId("product-card-A")
+    .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
 
   await page.getByTestId("question-chips").locator("button").first().click();
   const verdict = page.getByTestId("aisle-verdict");
@@ -236,16 +254,72 @@ try {
     throw new Error(`Expected View OpenUI toggle to be closed by default, got: ${openUiExpanded}`);
   }
 
-  const cardTopAfter = await page.getByTestId("product-card-A").evaluate((el) => el.getBoundingClientRect().top);
+  const cardTopAfter = await page
+    .getByTestId("product-card-A")
+    .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   if (Math.abs(cardTopAfter - cardTopBefore) > 2) {
     throw new Error(`Layout jump detected on ProductCard while streaming: ${cardTopBefore} -> ${cardTopAfter}`);
   }
 
-  // Screenshot Product + Red Strip + Verdict (mobile light)
+  // Screenshot Product (Nutri-Score band + NOVA + per-person chips) + Red Strip + Verdict (mobile light)
+  await page.waitForTimeout(240);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "03-verdict-profile-mobile-light.png"), fullPage: true });
 
-  // Add Nutella to shopping list via plain card button
+  // Ask Saturday's guests question -> PeopleMatrix + Label Stack ("2 screens for this product")
+  await page.getByTestId("question-chips").getByText(/Saturday's guests|everyone and our guests/i).click();
+  await page.getByTestId("aisle-people-matrix").waitFor({ state: "visible", timeout: 10000 });
+  const stackCounterText = await page.getByTestId("label-stack-counter").innerText();
+  if (!/2 screens for this product/i.test(stackCounterText)) {
+    throw new Error(`Expected "2 screens for this product" in label stack, got: ${stackCounterText}`);
+  }
+
+  // Capture PeopleMatrix at 1280px light
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.waitForTimeout(240);
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "12-people-matrix-desktop-light.png"), fullPage: true });
+
+  // Capture Label Stack in 1280px dark and switch back to first label
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("stack-tab-1").click();
+  await page.getByTestId("aisle-filter-chips").waitFor({ state: "visible", timeout: 5000 });
+  await page.waitForTimeout(280);
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "14-label-stack-desktop-dark.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // Clear temporary guest before continuing swap/filter tests
+  await page.getByTestId("nav-profile-btn").click();
+  await page.getByTestId("clear-guests-btn").click();
+  await page.getByTestId("profile-done-btn").click();
+
+  // Add Nutella to shopping list via plain card button, then One-tap Swap -> replaces list item
+  await page.getByTestId("card-add-to-list").click();
+  await page.getByTestId("aisle-toast").waitFor({ state: "visible" });
+  await page.getByTestId("card-swap-btn").click();
+  await page.getByTestId("swap-modal").waitFor({ state: "visible" });
+  await page.getByTestId("swap-candidate-card").waitFor({ state: "visible", timeout: 5000 });
+  await page.getByTestId("swap-mini-compare").waitFor({ state: "visible" });
+  await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+  await page.screenshot({ path: resolve(SHOTS_DIR, "13-swap-modal-mobile-light.png"), fullPage: true });
+  await page.getByTestId("swap-confirm-btn").click();
+  await page.getByTestId("aisle-toast").waitFor({ state: "visible" });
+
+  await page.getByTestId("nav-list-btn").click();
+  const swappedListText = await page.getByTestId("shopping-list-screen").innerText();
+  if (!swappedListText.includes("Pure peanut butter") || swappedListText.includes("Nutella")) {
+    throw new Error(`Expected Nutella replaced by Pure peanut butter in shopping list, got: ${swappedListText}`);
+  }
+
+  // Return to Nutella for remaining FilterChips + Shopping List checks
+  await page.getByRole("button", { name: "Back to scanner" }).click();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await page.getByTestId("demo-3017620422003").click();
+  await page.getByTestId("product-card-A").waitFor({ state: "visible" });
+  await page.getByTestId("question-chips").locator("button").first().click();
+  await page.getByTestId("aisle-verdict").waitFor({ state: "visible", timeout: 10000 });
   await page.getByTestId("card-add-to-list").click();
   await page.getByTestId("aisle-toast").waitFor({ state: "visible" });
 
@@ -417,6 +491,63 @@ try {
   await page.screenshot({ path: resolve(SHOTS_DIR, "09-openui-stream-desktop-light.png"), fullPage: true });
   await page.evaluate(() => window.__releaseStream?.());
   await page.getByTestId("live-badge").waitFor({ state: "visible", timeout: 5000 });
+
+  // Store mode: reload in recorded quota mode, then tap 3 shelf items into the basket -> verify tick-off + duplicate 3s ignore -> Check my basket (recorded) -> BasketTable
+  await page.unroute("**/api/quota");
+  await page.route("**/api/quota", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        live: false,
+        model: "recorded",
+        hourLeft: 30,
+        hourCap: 30,
+        dayLeft: 500,
+        dayCap: 500,
+      }),
+    });
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("store-mode-btn").click();
+  await page.getByTestId("store-mode-screen").waitFor({ state: "visible" });
+
+  // Tap 3 shelf items (Nutella is already on shopping list -> ticks off!)
+  await page.getByTestId("store-demo-3017620422003").click();
+  await page.getByTestId("basket-item-3017620422003").waitFor({ state: "visible" });
+  await page.getByTestId("ticked-off-3017620422003").waitFor({ state: "visible" });
+
+  // Immediate duplicate tap within 3 s is ignored
+  await page.getByTestId("store-demo-3017620422003").click();
+  await page.getByTestId("store-demo-5449000000996").click();
+  await page.getByTestId("basket-item-5449000000996").waitFor({ state: "visible" });
+  await page.getByTestId("store-demo-5411188124689").click();
+  await page.getByTestId("basket-item-5411188124689").waitFor({ state: "visible" });
+
+  const basketCount = await page.locator('[data-testid^="basket-item-"]').count();
+  if (basketCount !== 3) {
+    throw new Error(`Expected 3 basket items after 3 distinct shelf taps + 1 dup tap, got: ${basketCount}`);
+  }
+
+  await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+  await page.getByTestId("check-basket-btn").click();
+  await page.getByTestId("aisle-basket-table").waitFor({ state: "visible", timeout: 10000 });
+  const basketTableText = await page.getByTestId("aisle-basket-table").innerText();
+  if (!basketTableText.includes("Nutella") || !basketTableText.includes("HAZELNUTS")) {
+    throw new Error(`Expected BasketTable with Nutella and HAZELNUTS, got: ${basketTableText}`);
+  }
+  await page.screenshot({ path: resolve(SHOTS_DIR, "11-store-mode-basket-mobile-light.png"), fullPage: true });
+  const storeOverflowMobile = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  if (storeOverflowMobile) {
+    throw new Error("Horizontal overflow detected in Store mode at 390px");
+  }
+  await page.setViewportSize({ width: 1280, height: 860 });
+  const storeOverflowDesktop = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  if (storeOverflowDesktop) {
+    throw new Error("Horizontal overflow detected in Store mode at 1280px");
+  }
+  await page.getByTestId("store-mode-back").click();
 
   const hasDevEnvText = await page.evaluate(() => document.body.innerText.includes("AISLE_LIVE"));
   if (hasDevEnvText) {

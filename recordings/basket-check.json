@@ -1,0 +1,754 @@
+{
+  "id": "basket-check",
+  "barcode": "3017620422003",
+  "question": "Check my basket for household allergens, diets, and concerns.",
+  "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
+  "chunks": [
+    {
+      "dt": 1,
+      "chunk": "root = Stack(["
+    },
+    {
+      "dt": 6,
+      "chunk": "ver"
+    },
+    {
+      "dt": 4,
+      "chunk": "dict"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 8,
+      "chunk": " basket"
+    },
+    {
+      "dt": 3,
+      "chunk": "Table"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 8,
+      "chunk": " note"
+    },
+    {
+      "dt": 3,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "ver"
+    },
+    {
+      "dt": 4,
+      "chunk": "dict"
+    },
+    {
+      "dt": 6,
+      "chunk": " ="
+    },
+    {
+      "dt": 7,
+      "chunk": " Ver"
+    },
+    {
+      "dt": 2,
+      "chunk": "dict"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 6,
+      "chunk": "contains"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 7,
+      "chunk": "2"
+    },
+    {
+      "dt": 4,
+      "chunk": " B"
+    },
+    {
+      "dt": 5,
+      "chunk": "ASK"
+    },
+    {
+      "dt": 5,
+      "chunk": "ET"
+    },
+    {
+      "dt": 10,
+      "chunk": " ITEMS NEED"
+    },
+    {
+      "dt": 7,
+      "chunk": " CHECK"
+    },
+    {
+      "dt": 3,
+      "chunk": "ING"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " [\""
+    },
+    {
+      "dt": 6,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 5,
+      "chunk": "ella"
+    },
+    {
+      "dt": 5,
+      "chunk": " contains"
+    },
+    {
+      "dt": 5,
+      "chunk": " tree"
+    },
+    {
+      "dt": 5,
+      "chunk": " nuts"
+    },
+    {
+      "dt": 5,
+      "chunk": " and"
+    },
+    {
+      "dt": 5,
+      "chunk": " milk"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 6,
+      "chunk": "ella"
+    },
+    {
+      "dt": 4,
+      "chunk": " contains"
+    },
+    {
+      "dt": 4,
+      "chunk": " palm"
+    },
+    {
+      "dt": 5,
+      "chunk": " oil"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Un"
+    },
+    {
+      "dt": 4,
+      "chunk": "sweet"
+    },
+    {
+      "dt": 6,
+      "chunk": "ened"
+    },
+    {
+      "dt": 5,
+      "chunk": " O"
+    },
+    {
+      "dt": 5,
+      "chunk": "at"
+    },
+    {
+      "dt": 4,
+      "chunk": " Drink"
+    },
+    {
+      "dt": 5,
+      "chunk": " contains"
+    },
+    {
+      "dt": 5,
+      "chunk": " gluten"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Check"
+    },
+    {
+      "dt": 5,
+      "chunk": " the"
+    },
+    {
+      "dt": 5,
+      "chunk": " pack"
+    },
+    {
+      "dt": 6,
+      "chunk": ";"
+    },
+    {
+      "dt": 4,
+      "chunk": " labels"
+    },
+    {
+      "dt": 6,
+      "chunk": " change"
+    },
+    {
+      "dt": 3,
+      "chunk": ".\")\n"
+    },
+    {
+      "dt": 6,
+      "chunk": "b"
+    },
+    {
+      "dt": 4,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Basket"
+    },
+    {
+      "dt": 4,
+      "chunk": "Row"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 6,
+      "chunk": "ella"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " [\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Contains"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " H"
+    },
+    {
+      "dt": 6,
+      "chunk": "AZ"
+    },
+    {
+      "dt": 4,
+      "chunk": "EL"
+    },
+    {
+      "dt": 5,
+      "chunk": "N"
+    },
+    {
+      "dt": 5,
+      "chunk": "UT"
+    },
+    {
+      "dt": 5,
+      "chunk": "S"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " nuts"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "Contains"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " milk"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 9,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "P"
+    },
+    {
+      "dt": 5,
+      "chunk": "alm"
+    },
+    {
+      "dt": 7,
+      "chunk": " oil"
+    },
+    {
+      "dt": 3,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "b"
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 6,
+      "chunk": " ="
+    },
+    {
+      "dt": 9,
+      "chunk": " Basket"
+    },
+    {
+      "dt": 1,
+      "chunk": "Row"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "C"
+    },
+    {
+      "dt": 5,
+      "chunk": "oca"
+    },
+    {
+      "dt": 6,
+      "chunk": "-Cola"
+    },
+    {
+      "dt": 4,
+      "chunk": " Original"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " [\""
+    },
+    {
+      "dt": 4,
+      "chunk": "Clear"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Clear"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "May"
+    },
+    {
+      "dt": 6,
+      "chunk": " be"
+    },
+    {
+      "dt": 4,
+      "chunk": " palm"
+    },
+    {
+      "dt": 5,
+      "chunk": " oil"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "b"
+    },
+    {
+      "dt": 5,
+      "chunk": "3"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Basket"
+    },
+    {
+      "dt": 5,
+      "chunk": "Row"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Un"
+    },
+    {
+      "dt": 5,
+      "chunk": "sweet"
+    },
+    {
+      "dt": 5,
+      "chunk": "ened"
+    },
+    {
+      "dt": 4,
+      "chunk": " O"
+    },
+    {
+      "dt": 5,
+      "chunk": "at"
+    },
+    {
+      "dt": 6,
+      "chunk": " Drink"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " [\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Clear"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 8,
+      "chunk": "Contains"
+    },
+    {
+      "dt": 2,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " gluten"
+    },
+    {
+      "dt": 7,
+      "chunk": "\","
+    },
+    {
+      "dt": 3,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Clear"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "basket"
+    },
+    {
+      "dt": 5,
+      "chunk": "Table"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Basket"
+    },
+    {
+      "dt": 5,
+      "chunk": "Table"
+    },
+    {
+      "dt": 5,
+      "chunk": "([\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Tree"
+    },
+    {
+      "dt": 8,
+      "chunk": " nuts"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 1,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "M"
+    },
+    {
+      "dt": 5,
+      "chunk": "ilk"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "P"
+    },
+    {
+      "dt": 5,
+      "chunk": "alm"
+    },
+    {
+      "dt": 5,
+      "chunk": " oil"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 5,
+      "chunk": " ["
+    },
+    {
+      "dt": 6,
+      "chunk": "b"
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 14,
+      "chunk": " b"
+    },
+    {
+      "dt": 0,
+      "chunk": "2"
+    },
+    {
+      "dt": 1,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " b"
+    },
+    {
+      "dt": 6,
+      "chunk": "3"
+    },
+    {
+      "dt": 4,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 6,
+      "chunk": "note"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 4,
+      "chunk": " Text"
+    },
+    {
+      "dt": 8,
+      "chunk": "(\""
+    },
+    {
+      "dt": 2,
+      "chunk": "Match"
+    },
+    {
+      "dt": 11,
+      "chunk": "ed"
+    },
+    {
+      "dt": 0,
+      "chunk": " words"
+    },
+    {
+      "dt": 3,
+      "chunk": " come"
+    },
+    {
+      "dt": 5,
+      "chunk": " directly"
+    },
+    {
+      "dt": 5,
+      "chunk": " from"
+    },
+    {
+      "dt": 5,
+      "chunk": " declared"
+    },
+    {
+      "dt": 4,
+      "chunk": " ingredients"
+    },
+    {
+      "dt": 5,
+      "chunk": " and"
+    },
+    {
+      "dt": 5,
+      "chunk": " allerg"
+    },
+    {
+      "dt": 4,
+      "chunk": "en"
+    },
+    {
+      "dt": 5,
+      "chunk": " tags"
+    },
+    {
+      "dt": 11,
+      "chunk": ".\", \""
+    },
+    {
+      "dt": 6,
+      "chunk": "m"
+    },
+    {
+      "dt": 7,
+      "chunk": "uted"
+    },
+    {
+      "dt": 3,
+      "chunk": "\")"
+    }
+  ]
+}

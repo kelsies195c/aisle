@@ -1,4 +1,4 @@
-import type { ProductSummary } from "./off";
+import { cleanQuantity, type ProductSummary } from "./off";
 
 export interface ShoppingListItem {
   id: string;
@@ -69,7 +69,7 @@ export function addToShoppingList(
     code: (input.code ?? "").trim() || id,
     name,
     brand: (input.brand ?? input.product?.brand ?? "").trim(),
-    quantity: (input.quantity ?? input.product?.quantity ?? "").trim(),
+    quantity: cleanQuantity(input.quantity ?? input.product?.quantity ?? ""),
     category,
     aisle,
     checked: false,
@@ -101,6 +101,63 @@ export function removeShoppingItem(items: ShoppingListItem[], id: string): Shopp
 
 export function clearCheckedItems(items: ShoppingListItem[]): ShoppingListItem[] {
   return items.filter((item) => !item.checked);
+}
+
+/** Ticks off a matching unchecked shopping list item when scanned in Store mode. */
+export function tickOffShoppingItemByCode(
+  items: ShoppingListItem[],
+  product: Pick<ProductSummary, "code" | "name">,
+): { items: ShoppingListItem[]; tickedOff: boolean; itemId?: string } {
+  const code = product.code.trim();
+  const normName = product.name.trim().toLowerCase();
+  const target = items.find(
+    (item) =>
+      !item.checked &&
+      ((code && (item.code === code || item.id === code)) ||
+        (normName && item.name.trim().toLowerCase() === normName)),
+  );
+  if (!target) {
+    return { items, tickedOff: false };
+  }
+  return {
+    items: items.map((item) => (item.id === target.id ? { ...item, checked: true } : item)),
+    tickedOff: true,
+    itemId: target.id,
+  };
+}
+
+/** Replaces an existing shopping list item with a better swap candidate in place. */
+export function replaceShoppingItem(
+  items: ShoppingListItem[],
+  targetCodeOrId: string,
+  replacement: ProductSummary,
+  now: () => number = Date.now,
+): ShoppingListItem[] {
+  const idx = items.findIndex((item) => item.id === targetCodeOrId || item.code === targetCodeOrId);
+  if (idx === -1) return items;
+  const nextId = replacement.code.trim() || makeItemId({ name: replacement.name });
+  const category = (replacement.primaryCategory || "foods").trim();
+  const nextItem: ShoppingListItem = {
+    id: nextId,
+    code: replacement.code,
+    name: replacement.name,
+    brand: replacement.brand,
+    quantity: cleanQuantity(replacement.quantity),
+    category,
+    aisle: categoryToAisle(category),
+    checked: false,
+    addedAt: now(),
+    product: replacement,
+  };
+  const out: ShoppingListItem[] = [];
+  for (let i = 0; i < items.length; i++) {
+    if (i === idx) {
+      out.push(nextItem);
+    } else if (items[i].id !== nextId && items[i].code !== replacement.code) {
+      out.push(items[i]);
+    }
+  }
+  return out;
 }
 
 export function groupShoppingListByAisle(

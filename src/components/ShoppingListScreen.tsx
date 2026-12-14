@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, Share2, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, RefreshCw, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import { matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
 import {
   exportShoppingListText,
   groupShoppingListByAisle,
   type ShoppingListItem,
 } from "../lib/shopping-list";
+import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
+import { PersonCheckChips } from "./PersonCheckChips";
 import { ProductThumb } from "./ProductThumb";
 import { ProfileStrip } from "./ProfileStrip";
 
@@ -48,6 +50,7 @@ export function ShoppingListScreen({
   onRemove,
   onClearChecked,
   onOpenItem,
+  onSwapItem,
   onBack,
 }: {
   items: ShoppingListItem[];
@@ -56,6 +59,7 @@ export function ShoppingListScreen({
   onRemove: (id: string) => void;
   onClearChecked: () => void;
   onOpenItem: (item: ShoppingListItem) => void;
+  onSwapItem?: (item: ShoppingListItem) => void;
   onBack: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -154,19 +158,15 @@ export function ShoppingListScreen({
                     <div className="aisle-section-head">{group.aisle}</div>
                     <div>
                       {group.items.map((item) => {
-                        const match = item.product
-                          ? matchProductAgainstProfile(item.product, profile)
-                          : matchProductAgainstProfile(
-                              {
-                                allergens: [],
-                                traces: [],
-                                ingredientsText: item.name,
-                                additives: [],
-                                palmOil: "unknown",
-                                vegan: "unknown",
-                              },
-                              profile,
-                            );
+                        const matchable = item.product ?? {
+                          allergens: [],
+                          traces: [],
+                          ingredientsText: item.name,
+                          additives: [],
+                          palmOil: "unknown" as const,
+                          vegan: "unknown" as const,
+                        };
+                        const match = matchProductAgainstProfile(matchable, profile);
                         return (
                           <div
                             key={item.id}
@@ -209,7 +209,25 @@ export function ShoppingListScreen({
                                   {[item.brand, item.quantity].filter(Boolean).join(", ")}
                                 </span>
                               </div>
+                              {item.product && (item.product.nutriscore || item.product.nova) && (
+                                <div className="aisle-scores" style={{ marginTop: 4 }}>
+                                  <NutriScoreSvg grade={item.product.nutriscore} size="sm" />
+                                  {item.product.nova && <NovaBadgeSvg group={item.product.nova} size="sm" />}
+                                </div>
+                              )}
                               <ProfileStrip match={match} compact />
+                              <PersonCheckChips people={profile.people} product={matchable} compact />
+                              {onSwapItem && (item.product || /^\d{6,14}$/.test(item.code)) && (
+                                <button
+                                  type="button"
+                                  className="aisle-list-swap-btn"
+                                  onClick={() => onSwapItem(item)}
+                                  data-testid={`list-swap-${item.id}`}
+                                >
+                                  <RefreshCw size={12} aria-hidden />
+                                  <span>Swap for better</span>
+                                </button>
+                              )}
                             </div>
 
                             <button

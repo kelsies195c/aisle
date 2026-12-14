@@ -1,0 +1,374 @@
+{
+  "id": "nutella-people-matrix",
+  "barcode": "3017620422003",
+  "question": "Is this OK for Saturday's guests?",
+  "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
+  "chunks": [
+    {
+      "dt": 0,
+      "chunk": "root ="
+    },
+    {
+      "dt": 1,
+      "chunk": " Stack"
+    },
+    {
+      "dt": 0,
+      "chunk": "(["
+    },
+    {
+      "dt": 5,
+      "chunk": "ver"
+    },
+    {
+      "dt": 6,
+      "chunk": "dict"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " matrix"
+    },
+    {
+      "dt": 5,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 7,
+      "chunk": "ver"
+    },
+    {
+      "dt": 3,
+      "chunk": "dict"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ver"
+    },
+    {
+      "dt": 5,
+      "chunk": "dict"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "contains"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 8,
+      "chunk": " \""
+    },
+    {
+      "dt": 2,
+      "chunk": "NOT"
+    },
+    {
+      "dt": 8,
+      "chunk": " OK"
+    },
+    {
+      "dt": 2,
+      "chunk": " FOR"
+    },
+    {
+      "dt": 5,
+      "chunk": " MAY"
+    },
+    {
+      "dt": 7,
+      "chunk": "A"
+    },
+    {
+      "dt": 5,
+      "chunk": " OR"
+    },
+    {
+      "dt": 5,
+      "chunk": " G"
+    },
+    {
+      "dt": 3,
+      "chunk": "UEST"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " [\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 5,
+      "chunk": "ella"
+    },
+    {
+      "dt": 6,
+      "chunk": " contains"
+    },
+    {
+      "dt": 7,
+      "chunk": " H"
+    },
+    {
+      "dt": 4,
+      "chunk": "AZ"
+    },
+    {
+      "dt": 4,
+      "chunk": "EL"
+    },
+    {
+      "dt": 4,
+      "chunk": "N"
+    },
+    {
+      "dt": 7,
+      "chunk": "UT"
+    },
+    {
+      "dt": 6,
+      "chunk": "S"
+    },
+    {
+      "dt": 9,
+      "chunk": " ("
+    },
+    {
+      "dt": 5,
+      "chunk": "tree"
+    },
+    {
+      "dt": 4,
+      "chunk": " nuts"
+    },
+    {
+      "dt": 1,
+      "chunk": ")"
+    },
+    {
+      "dt": 2,
+      "chunk": " and"
+    },
+    {
+      "dt": 13,
+      "chunk": " skim"
+    },
+    {
+      "dt": 1,
+      "chunk": "med"
+    },
+    {
+      "dt": 3,
+      "chunk": " MIL"
+    },
+    {
+      "dt": 14,
+      "chunk": "K"
+    },
+    {
+      "dt": 6,
+      "chunk": " powder"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 2,
+      "chunk": "Check"
+    },
+    {
+      "dt": 4,
+      "chunk": " the"
+    },
+    {
+      "dt": 5,
+      "chunk": " pack"
+    },
+    {
+      "dt": 5,
+      "chunk": ";"
+    },
+    {
+      "dt": 9,
+      "chunk": " labels"
+    },
+    {
+      "dt": 2,
+      "chunk": " change"
+    },
+    {
+      "dt": 6,
+      "chunk": ".\")\n"
+    },
+    {
+      "dt": 4,
+      "chunk": "matrix"
+    },
+    {
+      "dt": 4,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " People"
+    },
+    {
+      "dt": 6,
+      "chunk": "Matrix"
+    },
+    {
+      "dt": 4,
+      "chunk": "([\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Me"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "May"
+    },
+    {
+      "dt": 5,
+      "chunk": "a"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Guest"
+    },
+    {
+      "dt": 5,
+      "chunk": " ("
+    },
+    {
+      "dt": 7,
+      "chunk": "P"
+    },
+    {
+      "dt": 5,
+      "chunk": "ean"
+    },
+    {
+      "dt": 5,
+      "chunk": "uts"
+    },
+    {
+      "dt": 5,
+      "chunk": ")"
+    },
+    {
+      "dt": 4,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 5,
+      "chunk": " [\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 5,
+      "chunk": "ella"
+    },
+    {
+      "dt": 6,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 6,
+      "chunk": " [\""
+    },
+    {
+      "dt": 6,
+      "chunk": "contains"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "contains"
+    },
+    {
+      "dt": 4,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " milk"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "contains"
+    },
+    {
+      "dt": 4,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " peanuts"
+    },
+    {
+      "dt": 4,
+      "chunk": "\"])"
+    }
+  ]
+}

@@ -68,6 +68,41 @@ const TARGETS = [
     compareBarcode: "5411188124689",
     question: "Which has fewer allergens?",
   },
+  {
+    id: "basket-check",
+    barcode: "3017620422003",
+    barcodes: ["3017620422003", "5449000000996", "5411188124689"],
+    question: "Check my basket for household allergens, diets, and concerns.",
+    profile: {
+      people: [
+        { name: "Me", allergies: ["Tree nuts"], diets: [], avoidWords: ["palm oil"] },
+        { name: "Maya", allergies: ["Milk"], diets: ["Vegan"], avoidWords: [] },
+      ],
+    },
+  },
+  {
+    id: "nutella-people-matrix",
+    barcode: "3017620422003",
+    question: "Is this OK for Saturday's guests?",
+    profile: {
+      people: [
+        { name: "Me", allergies: ["Tree nuts"], diets: [], avoidWords: [] },
+        { name: "Maya", allergies: ["Milk"], diets: [], avoidWords: [] },
+        { name: "Guest (Peanuts)", allergies: ["Peanuts"], diets: [], avoidWords: [], isGuest: true },
+      ],
+    },
+  },
+  {
+    id: "nutella-guest-question",
+    barcode: "3017620422003",
+    question: "Can my guest with a peanut allergy eat this?",
+    profile: {
+      people: [
+        { name: "Me", allergies: ["Tree nuts"], diets: [], avoidWords: [] },
+        { name: "Guest (Peanuts)", allergies: ["Peanuts"], diets: [], avoidWords: [], isGuest: true },
+      ],
+    },
+  },
 ];
 
 const fixtureProducts = JSON.parse(
@@ -158,15 +193,22 @@ async function fetchTrimmedProduct(barcode) {
 }
 
 async function recordOne(target) {
-  const products = [await fetchTrimmedProduct(target.barcode)];
-  if (target.compareBarcode) {
-    products.push(await fetchTrimmedProduct(target.compareBarcode));
+  const codes = Array.isArray(target.barcodes)
+    ? target.barcodes
+    : [target.barcode, ...(target.compareBarcode ? [target.compareBarcode] : [])];
+  const products = [];
+  for (const code of codes) {
+    products.push(await fetchTrimmedProduct(code));
   }
 
   const res = await fetch(`${ORIGIN}/api/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question: target.question, products }),
+    body: JSON.stringify({
+      question: target.question,
+      products,
+      ...(target.profile ? { profile: target.profile } : {}),
+    }),
   });
 
   if (!res.ok || !res.body) {

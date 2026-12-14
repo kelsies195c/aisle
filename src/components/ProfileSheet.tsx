@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Plus, Trash2, UserCheck, X } from "lucide-react";
+import { Plus, Sparkles, Trash2, UserCheck, UserPlus, X } from "lucide-react";
 import {
+  clearGuests,
+  createGuestPerson,
+  createPerson,
   DIET_OPTIONS,
   EMPTY_PROFILE,
   EU_ALLERGENS,
   type DietId,
   type EuAllergenId,
+  type HouseholdPerson,
   type HouseholdProfile,
 } from "../lib/profile";
 
@@ -13,14 +17,26 @@ export function ProfileSheet({
   open,
   profile,
   onChange,
+  onOpenSetup,
   onClose,
 }: {
   open: boolean;
   profile: HouseholdProfile;
   onChange: (next: HouseholdProfile) => void;
+  onOpenSetup?: () => void;
   onClose: () => void;
 }) {
+  const [selectedId, setSelectedId] = useState<string>("me");
   const [avoidDraft, setAvoidDraft] = useState("");
+  const [guestAllergen, setGuestAllergen] = useState<EuAllergenId>("peanuts");
+  const [guestName, setGuestName] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    if (profile.people.length > 0 && !profile.people.some((p) => p.id === selectedId)) {
+      setSelectedId(profile.people[0].id);
+    }
+  }, [open, profile.people, selectedId]);
 
   useEffect(() => {
     if (!open) return;
@@ -33,18 +49,66 @@ export function ProfileSheet({
 
   if (!open) return null;
 
+  const activePerson: HouseholdPerson =
+    profile.people.find((p) => p.id === selectedId) ??
+    profile.people[0] ??
+    createPerson({ id: "me", name: "Me" });
+
+  const upsertActivePerson = (updater: (p: HouseholdPerson) => HouseholdPerson) => {
+    const exists = profile.people.some((p) => p.id === activePerson.id);
+    if (!exists) {
+      const created = updater(activePerson);
+      onChange({ people: [created, ...profile.people] });
+      setSelectedId(created.id);
+      return;
+    }
+    onChange({
+      people: profile.people.map((p) => (p.id === activePerson.id ? updater(p) : p)),
+    });
+  };
+
+  const addPerson = () => {
+    const nextNum = profile.people.filter((p) => !p.isGuest).length + 1;
+    const person = createPerson({
+      name: nextNum === 1 ? "Me" : `Person ${nextNum}`,
+    });
+    onChange({ people: [...profile.people, person] });
+    setSelectedId(person.id);
+  };
+
+  const removePerson = (id: string) => {
+    const remaining = profile.people.filter((p) => p.id !== id);
+    onChange({ people: remaining });
+    if (remaining.length > 0) setSelectedId(remaining[0].id);
+    else setSelectedId("me");
+  };
+
+  const addGuest = (e: React.FormEvent) => {
+    e.preventDefault();
+    const guest = createGuestPerson(guestAllergen, guestName);
+    onChange({ people: [...profile.people, guest] });
+    setSelectedId(guest.id);
+    setGuestName("");
+  };
+
   const toggleAllergy = (id: EuAllergenId) => {
-    const exists = profile.allergies.includes(id);
-    const allergies = exists
-      ? profile.allergies.filter((a) => a !== id)
-      : [...profile.allergies, id];
-    onChange({ ...profile, allergies });
+    upsertActivePerson((p) => {
+      const exists = p.allergies.includes(id);
+      return {
+        ...p,
+        allergies: exists ? p.allergies.filter((a) => a !== id) : [...p.allergies, id],
+      };
+    });
   };
 
   const toggleDiet = (id: DietId) => {
-    const exists = profile.diets.includes(id);
-    const diets = exists ? profile.diets.filter((d) => d !== id) : [...profile.diets, id];
-    onChange({ ...profile, diets });
+    upsertActivePerson((p) => {
+      const exists = p.diets.includes(id);
+      return {
+        ...p,
+        diets: exists ? p.diets.filter((d) => d !== id) : [...p.diets, id],
+      };
+    });
   };
 
   const addAvoidWords = (raw: string) => {
@@ -53,15 +117,17 @@ export function ProfileSheet({
       .map((s) => s.trim())
       .filter(Boolean);
     if (!parts.length) return;
-    const seen = new Set(profile.avoidWords.map((w) => w.toLowerCase()));
-    const next = [...profile.avoidWords];
-    for (const p of parts) {
-      if (!seen.has(p.toLowerCase())) {
-        seen.add(p.toLowerCase());
-        next.push(p);
+    upsertActivePerson((p) => {
+      const seen = new Set(p.avoidWords.map((w) => w.toLowerCase()));
+      const next = [...p.avoidWords];
+      for (const part of parts) {
+        if (!seen.has(part.toLowerCase())) {
+          seen.add(part.toLowerCase());
+          next.push(part);
+        }
       }
-    }
-    onChange({ ...profile, avoidWords: next.slice(0, 30) });
+      return { ...p, avoidWords: next.slice(0, 30) };
+    });
     setAvoidDraft("");
   };
 
@@ -69,6 +135,8 @@ export function ProfileSheet({
     e.preventDefault();
     addAvoidWords(avoidDraft);
   };
+
+  const hasGuests = profile.people.some((p) => p.isGuest);
 
   return (
     <div
@@ -83,30 +151,93 @@ export function ProfileSheet({
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <UserCheck size={20} aria-hidden />
             <h2 id="profile-sheet-title" className="aisle-modal__title">
-              Household profile
+              Household people
             </h2>
           </div>
-          <button type="button" className="aisle-icon-btn" onClick={onClose} aria-label="Close household profile">
-            <X size={18} />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {onOpenSetup && (
+              <button
+                type="button"
+                className="aisle-btn-ghost"
+                style={{ minHeight: 34, padding: "0 10px", fontSize: 13 }}
+                onClick={() => {
+                  onClose();
+                  onOpenSetup();
+                }}
+                data-testid="open-setup-wizard-btn"
+              >
+                <Sparkles size={14} aria-hidden />
+                <span>3-step setup</span>
+              </button>
+            )}
+            <button type="button" className="aisle-icon-btn" onClick={onClose} aria-label="Close household profile">
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <p style={{ marginTop: 0, fontSize: 13 }}>
-          Saved locally in your browser. Every product is checked against this list automatically.
+          Saved locally in your browser. Every product is checked per person automatically.
         </p>
 
+        {/* People tabs */}
+        <div className="aisle-people-tabs" role="tablist" aria-label="Household members">
+          {(profile.people.length > 0 ? profile.people : [activePerson]).map((person) => {
+            const isActive = person.id === activePerson.id;
+            return (
+              <button
+                key={person.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                data-testid={`person-tab-${person.id}`}
+                className={isActive ? "aisle-chip is-active" : "aisle-chip"}
+                onClick={() => setSelectedId(person.id)}
+              >
+                {person.name.trim() || "Me"}
+                {person.isGuest ? " · Guest" : ""}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="aisle-chip"
+            onClick={addPerson}
+            data-testid="add-person-btn"
+          >
+            <Plus size={14} aria-hidden style={{ verticalAlign: "middle", marginRight: 4 }} />
+            Add person
+          </button>
+        </div>
+
         <div className="aisle-sheet-section">
-          <label htmlFor="profile-names" className="aisle-field-label">
-            Household names (optional)
-          </label>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
+            <label htmlFor="profile-person-name" className="aisle-field-label" style={{ marginBottom: 0 }}>
+              Person name
+            </label>
+            {profile.people.length > 1 && (
+              <button
+                type="button"
+                className="aisle-link-btn"
+                style={{ fontSize: 13 }}
+                onClick={() => removePerson(activePerson.id)}
+                data-testid="remove-person-btn"
+              >
+                Remove {activePerson.name || "person"}
+              </button>
+            )}
+          </div>
           <input
-            id="profile-names"
+            id="profile-person-name"
             type="text"
             className="aisle-input"
-            placeholder="e.g. Maya, Leo"
-            value={profile.names}
-            maxLength={60}
-            onChange={(e) => onChange({ ...profile, names: e.target.value })}
+            placeholder="e.g. Me, Maya, Leo"
+            value={activePerson.name}
+            maxLength={40}
+            onChange={(e) => {
+              const name = e.target.value;
+              upsertActivePerson((p) => ({ ...p, name }));
+            }}
           />
         </div>
 
@@ -114,7 +245,7 @@ export function ProfileSheet({
           <div className="aisle-field-label">Allergies (14 EU allergens)</div>
           <div className="aisle-chip-grid" role="group" aria-label="EU allergens">
             {EU_ALLERGENS.map((allergen) => {
-              const active = profile.allergies.includes(allergen.id);
+              const active = activePerson.allergies.includes(allergen.id);
               return (
                 <button
                   key={allergen.id}
@@ -135,7 +266,7 @@ export function ProfileSheet({
           <div className="aisle-field-label">Diet preferences</div>
           <div className="aisle-chip-grid" role="group" aria-label="Diet preferences">
             {DIET_OPTIONS.map((diet) => {
-              const active = profile.diets.includes(diet.id);
+              const active = activePerson.diets.includes(diet.id);
               return (
                 <button
                   key={diet.id}
@@ -170,19 +301,19 @@ export function ProfileSheet({
               <span>Add</span>
             </button>
           </form>
-          {profile.avoidWords.length > 0 && (
+          {activePerson.avoidWords.length > 0 && (
             <div className="aisle-chip-grid" style={{ marginTop: 8 }}>
-              {profile.avoidWords.map((word) => (
+              {activePerson.avoidWords.map((word) => (
                 <button
                   key={word}
                   type="button"
                   className="aisle-avoid-tag"
                   aria-label={`Remove ${word}`}
                   onClick={() =>
-                    onChange({
-                      ...profile,
-                      avoidWords: profile.avoidWords.filter((w) => w !== word),
-                    })
+                    upsertActivePerson((p) => ({
+                      ...p,
+                      avoidWords: p.avoidWords.filter((w) => w !== word),
+                    }))
                   }
                 >
                   <span>{word}</span>
@@ -193,14 +324,65 @@ export function ProfileSheet({
           )}
         </div>
 
+        {/* Guest quick-add */}
+        <div className="aisle-sheet-section" data-testid="guest-quick-add">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
+            <span className="aisle-field-label" style={{ marginBottom: 0 }}>
+              Guest quick-add (temporary)
+            </span>
+            {hasGuests && (
+              <button
+                type="button"
+                className="aisle-link-btn"
+                style={{ fontSize: 13 }}
+                onClick={() => onChange(clearGuests(profile))}
+                data-testid="clear-guests-btn"
+              >
+                Clear guests
+              </button>
+            )}
+          </div>
+          <form className="aisle-guest-form" onSubmit={addGuest}>
+            <input
+              type="text"
+              className="aisle-input"
+              placeholder="Guest name (optional)"
+              value={guestName}
+              maxLength={30}
+              onChange={(e) => setGuestName(e.target.value)}
+              aria-label="Guest name"
+            />
+            <select
+              className="aisle-input"
+              value={guestAllergen}
+              onChange={(e) => setGuestAllergen(e.target.value as EuAllergenId)}
+              aria-label="Guest allergen"
+              data-testid="guest-allergen-select"
+            >
+              {EU_ALLERGENS.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="aisle-btn-primary" data-testid="add-guest-btn">
+              <UserPlus size={16} aria-hidden />
+              <span>Add guest</span>
+            </button>
+          </form>
+        </div>
+
         <div className="aisle-modal__foot">
           <button
             type="button"
             className="aisle-btn-ghost"
-            onClick={() => onChange({ ...EMPTY_PROFILE })}
+            onClick={() => {
+              onChange({ ...EMPTY_PROFILE });
+              setSelectedId("me");
+            }}
           >
             <Trash2 size={16} aria-hidden />
-            <span>Clear profile</span>
+            <span>Clear all</span>
           </button>
           <button type="button" className="aisle-btn-primary" onClick={onClose} data-testid="profile-done-btn">
             Done

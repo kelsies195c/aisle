@@ -162,18 +162,12 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
     });
   }
 
-  if (!Array.isArray(record.products) || record.products.length === 0 || record.products.length > 2) {
-    return jsonError(400, { error: "products must contain 1 or 2 product objects." });
+  if (!Array.isArray(record.products) || record.products.length === 0 || record.products.length > 12) {
+    return jsonError(400, { error: "products must contain 1 to 12 product objects." });
   }
 
   let profileContext = "";
   if (record.profile && typeof record.profile === "object" && !Array.isArray(record.profile)) {
-    const p = record.profile as {
-      names?: unknown;
-      allergies?: unknown;
-      diets?: unknown;
-      avoidWords?: unknown;
-    };
     const strArr = (v: unknown, max: number) =>
       Array.isArray(v)
         ? v
@@ -181,14 +175,39 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
             .map((x) => x.trim().slice(0, 40))
             .slice(0, max)
         : [];
-    const compact = {
-      ...(typeof p.names === "string" && p.names.trim() ? { names: p.names.trim().slice(0, 60) } : {}),
-      allergies: strArr(p.allergies, 14),
-      diets: strArr(p.diets, 7),
-      avoidWords: strArr(p.avoidWords, 20),
+    const p = record.profile as {
+      people?: unknown;
+      names?: unknown;
+      allergies?: unknown;
+      diets?: unknown;
+      avoidWords?: unknown;
     };
-    if (compact.allergies.length || compact.diets.length || compact.avoidWords.length) {
-      profileContext = `\n\nHousehold profile JSON:\n${JSON.stringify(compact)}`;
+
+    if (Array.isArray(p.people)) {
+      const people = p.people
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+        .slice(0, 10)
+        .map((person) => ({
+          name: typeof person.name === "string" && person.name.trim() ? person.name.trim().slice(0, 40) : "Me",
+          allergies: strArr(person.allergies, 14),
+          diets: strArr(person.diets, 7),
+          avoidWords: strArr(person.avoidWords, 20),
+          ...(person.isGuest === true ? { isGuest: true } : {}),
+        }))
+        .filter((person) => person.allergies.length || person.diets.length || person.avoidWords.length);
+      if (people.length > 0) {
+        profileContext = `\n\nHousehold profile JSON:\n${JSON.stringify({ people })}`;
+      }
+    } else {
+      const compact = {
+        ...(typeof p.names === "string" && p.names.trim() ? { names: p.names.trim().slice(0, 60) } : {}),
+        allergies: strArr(p.allergies, 14),
+        diets: strArr(p.diets, 7),
+        avoidWords: strArr(p.avoidWords, 20),
+      };
+      if (compact.allergies.length || compact.diets.length || compact.avoidWords.length) {
+        profileContext = `\n\nHousehold profile JSON:\n${JSON.stringify(compact)}`;
+      }
     }
   }
 

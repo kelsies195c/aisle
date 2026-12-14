@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  clearGuests,
+  createGuestPerson,
+  createPerson,
   EMPTY_PROFILE,
   loadProfile,
+  matchProductAgainstPeople,
   matchProductAgainstProfile,
+  migrateProfile,
   normalizeForMatch,
   saveProfile,
   trimProfileForModel,
@@ -21,7 +26,15 @@ function baseProduct(overrides: Partial<Parameters<typeof matchProductAgainstPro
   };
 }
 
-describe("Household profile matcher", () => {
+function singleProfile(
+  overrides: Partial<ReturnType<typeof createPerson>> = {},
+): HouseholdProfile {
+  return {
+    people: [createPerson({ id: "me", name: "Me", ...overrides })],
+  };
+}
+
+describe("Household profile matcher (multi-person + migration)", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -30,13 +43,33 @@ describe("Household profile matcher", () => {
     const res = matchProductAgainstProfile(baseProduct(), EMPTY_PROFILE);
     expect(res.configured).toBe(false);
     expect(res.status).toBe("none");
+    expect(res.personResults).toEqual([]);
+  });
+
+  it("migrates legacy single profile to 'Me' in localStorage", () => {
+    window.localStorage.setItem(
+      "aisle:profile:v1",
+      JSON.stringify({
+        names: "",
+        allergies: ["nuts"],
+        diets: ["vegan"],
+        avoidWords: ["palm oil"],
+      }),
+    );
+
+    const migrated = loadProfile();
+    expect(migrated.people).toHaveLength(1);
+    expect(migrated.people[0].name).toBe("Me");
+    expect(migrated.people[0].allergies).toEqual(["nuts"]);
+    expect(migrated.people[0].diets).toEqual(["vegan"]);
+    expect(migrated.people[0].avoidWords).toEqual(["palm oil"]);
+
+    const namedMigrated = migrateProfile({ names: "Maya", allergies: ["milk"], diets: [], avoidWords: [] });
+    expect(namedMigrated.people[0].name).toBe("Maya");
   });
 
   it("matches EU allergen synonyms in ingredients and allergens (red)", () => {
-    const profile: HouseholdProfile = {
-      ...EMPTY_PROFILE,
-      allergies: ["nuts", "milk"],
-    };
+    const profile = singleProfile({ allergies: ["nuts", "milk"] });
     const res = matchProductAgainstProfile(
       baseProduct({
         allergens: ["nuts", "milk"],
@@ -55,10 +88,7 @@ describe("Household profile matcher", () => {
       "farine de ble, oeufs, creme, noisettes, sesame",
     );
 
-    const profile: HouseholdProfile = {
-      ...EMPTY_PROFILE,
-      allergies: ["gluten", "eggs", "sesame"],
-    };
+    const profile = singleProfile({ allergies: ["gluten", "eggs", "sesame"] });
     const res = matchProductAgainstProfile(
       baseProduct({
         ingredientsText: "Farine de BLÉ, ŒUFS frais, graines de SÉSAME",
@@ -70,10 +100,7 @@ describe("Household profile matcher", () => {
   });
 
   it("distinguishes declared allergens/ingredients (red) from traces / may-contain (amber)", () => {
-    const profile: HouseholdProfile = {
-      ...EMPTY_PROFILE,
-      allergies: ["nuts"],
-    };
+    const profile = singleProfile({ allergies: ["nuts"] });
 
     const viaTracesTag = matchProductAgainstProfile(
       baseProduct({
@@ -98,10 +125,7 @@ describe("Household profile matcher", () => {
   });
 
   it("does not false-positive coconut, nutmeg, or peanut as tree nuts", () => {
-    const profile: HouseholdProfile = {
-      ...EMPTY_PROFILE,
-      allergies: ["nuts"],
-    };
+    const profile = singleProfile({ allergies: ["nuts"] });
     const res = matchProductAgainstProfile(
       baseProduct({
         ingredientsText: "Coconut milk, nutmeg, butternut squash, roasted peanuts",
@@ -112,12 +136,11 @@ describe("Household profile matcher", () => {
   });
 
   it("checks diet rules and avoid-list words (including palm oil & E-numbers)", () => {
-    const profile: HouseholdProfile = {
-      names: "Maya",
-      allergies: [],
+    const profile = singleProfile({
+      name: "Maya",
       diets: ["vegan", "halal", "gluten_free"],
       avoidWords: ["palm oil", "E150d"],
-    };
+    });
 
     const redRes = matchProductAgainstProfile(
       baseProduct({
@@ -147,22 +170,63 @@ describe("Household profile matcher", () => {
     expect(greenRes.headline).toContain("Maya");
   });
 
-  it("persists to localStorage and trims compactly for the model", () => {
+  it("matches across several people independently and supports temporary guests", () => {
+    const me = createPerson({ id: "me", name: "Me", allergies: ["nuts"], diets: [] });
+    const maya = createPerson({ id: "maya", name: "Maya", allergies: ["gluten"], diets: ["vegan"] });
+    const guest = createGuestPerson("peanuts", "Sam");
+
+    const oatDrink = baseProduct({
+      allergens: ["gluten"],
+      traces: ["nuts"],
+      ingredientsText: "Water, OATS (10%), sunflower oil. May contain traces of nuts.",
+      vegan: "yes",
+    });
+
+    const res = matchProductAgainstPeople(oatDrink, [me, maya, guest]);
+    expect(res.status).toBe("red");
+    expect(res.headline).toContain("Not OK for Maya");
+    expect(res.personResults).toHaveLength(3);
+    expect(res.personResults[0].match.status).toBe("amber"); // Me: traces of nuts
+    expect(res.personResults[1].match.status).toBe("red"); // Maya: gluten/oats
+    expect(res.personResults[2].match.status).toBe("green"); // Sam: peanuts ok
+
+    const cleared = clearGuests({ people: [me, maya, guest] });
+    expect(cleared.people.map((p) => p.name)).toEqual(["Me", "Maya"]);
+  });
+
+  it("persists to localStorage and trims people compactly for the model", () => {
     const profile: HouseholdProfile = {
-      names: "Family",
-      allergies: ["peanuts", "nuts"],
-      diets: ["no_pork"],
-      avoidWords: ["aspartame"],
+      people: [
+        createPerson({
+          id: "me",
+          name: "Me",
+          allergies: ["peanuts", "nuts"],
+          diets: ["no_pork"],
+          avoidWords: ["aspartame"],
+        }),
+        createGuestPerson("milk", "Saturday guest"),
+      ],
     };
     saveProfile(profile);
     expect(loadProfile()).toEqual(profile);
 
     const trimmed = trimProfileForModel(profile);
     expect(trimmed).toEqual({
-      names: "Family",
-      allergies: ["Peanuts", "Tree nuts"],
-      diets: ["No pork"],
-      avoidWords: ["aspartame"],
+      people: [
+        {
+          name: "Me",
+          allergies: ["Peanuts", "Tree nuts"],
+          diets: ["No pork"],
+          avoidWords: ["aspartame"],
+        },
+        {
+          name: "Saturday guest",
+          allergies: ["Milk"],
+          diets: [],
+          avoidWords: [],
+          isGuest: true,
+        },
+      ],
     });
   });
 });

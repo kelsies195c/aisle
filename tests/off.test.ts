@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { lookupAdditive, normalizeAdditiveCode } from "../src/lib/additives";
 import {
+  cleanQuantity,
   clearOffCache,
   DEMO_PRODUCTS,
   fetchProductByBarcode,
@@ -54,6 +55,7 @@ describe("Open Food Facts client & demo fixtures (no network)", () => {
     const p = await fetchProductByBarcode("3017620422003", mockFetch as unknown as typeof fetch);
     expect(p).not.toBeNull();
     expect(p!.name).toBe("Nutella");
+    expect(p!.quantity).toBe("400 g");
     expect(p!.allergens).toContain("nuts");
     expect(p!.nutriments.sugars).toBe(56.3);
 
@@ -112,5 +114,14 @@ describe("Open Food Facts client & demo fixtures (no network)", () => {
     const e471 = await tools.additive({ code: "en:e471" });
     expect(e471.code).toBe("E471");
     expect(e471.function.toLowerCase()).toContain("emulsifier");
+  });
+
+  it("strips Open Food Facts trailing 'e' / '℮' estimate marks without mangling words", () => {
+    expect(cleanQuantity("400 g e")).toBe("400 g");
+    expect(cleanQuantity("400g e")).toBe("400g");
+    expect(cleanQuantity("500 ml ℮")).toBe("500 ml");
+    expect(cleanQuantity("1 l e")).toBe("1 l");
+    expect(cleanQuantity("1 litre")).toBe("1 litre");
+    expect(cleanQuantity("Vitamin E")).toBe("Vitamin E");
   });
 });

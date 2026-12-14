@@ -2,10 +2,13 @@ import { Renderer } from "@openuidev/react-lang";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProductThumb } from "../src/components/ProductThumb";
+import { NovaBadgeSvg, NutriScoreSvg } from "../src/components/NutriNovaBadges";
+import { PersonCheckChips } from "../src/components/PersonCheckChips";
 import { OpenUiSourcePanel, tokenizeOpenUiLine } from "../src/components/openui/OpenUiSourcePanel";
-import { VerdictView } from "../src/components/openui/AisleComponents";
+import { BasketTableView, PeopleMatrixView, VerdictView } from "../src/components/openui/AisleComponents";
 import { AisleRuntimeProvider } from "../src/lib/aisle-context";
 import { library } from "../src/lib/library";
+import { createPerson } from "../src/lib/profile";
 
 describe("Phase 3 UI components", () => {
   it("renders Verdict without repeating the status tag and keeps check-the-pack note at bottom", () => {
@@ -122,5 +125,48 @@ describe("Phase 3 UI components", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Add Pure peanut butter to shopping list/i }));
     expect(onAddToList).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders Nutri-Score SVG band, NOVA SVG badge, per-person chips with tap reason, BasketTable, and PeopleMatrix", () => {
+    render(
+      <div>
+        <NutriScoreSvg grade="e" />
+        <NovaBadgeSvg group={4} />
+        <PersonCheckChips
+          people={[
+            createPerson({ id: "me", name: "Me", allergies: ["nuts"] }),
+            createPerson({ id: "leo", name: "Leo", allergies: ["peanuts"] }),
+          ]}
+          product={{
+            allergens: ["nuts"],
+            traces: [],
+            ingredientsText: "Sugar, HAZELNUTS (13%)",
+            additives: [],
+            palmOil: "yes",
+            vegan: "no",
+          }}
+        />
+        <BasketTableView
+          concerns={["Tree nuts", "Palm oil"]}
+          rows={[{ product: "Nutella", cells: ["Contains: HAZELNUTS", "Contains: palm oil"] }]}
+        />
+        <PeopleMatrixView
+          people={["Me", "Leo"]}
+          products={["Nutella"]}
+          cells={["contains: hazelnuts", "ok"]}
+        />
+      </div>,
+    );
+
+    expect(screen.getByRole("img", { name: "Nutri-Score E" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: /NOVA group 4/i })).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("person-chip-me"));
+    expect(screen.getByTestId("person-chip-reason").textContent).toContain("Me:");
+    expect(screen.getByTestId("person-chip-reason").textContent).toContain("Tree nuts");
+
+    expect(screen.getByTestId("aisle-basket-table").textContent).toContain("Contains: HAZELNUTS");
+    expect(screen.getByTestId("aisle-people-matrix").textContent).toContain("✗ Contains");
+    expect(screen.getByTestId("aisle-people-matrix").textContent).toContain("✓ OK");
   });
 });

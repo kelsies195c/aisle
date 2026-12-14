@@ -11,12 +11,15 @@ import { z } from "zod/v4";
 import {
   AdditiveCardView,
   AisleTextView,
+  BasketTableView,
   FilterChipsView,
   IngredientTextView,
   NutrientCompareView,
+  PeopleMatrixView,
   PricePer100gView,
   ProductListView,
   VerdictView,
+  type BasketRowInput,
   type CompareRowInput,
 } from "../components/openui/AisleComponents";
 
@@ -155,6 +158,51 @@ export const PricePer100g = defineComponent({
   ),
 });
 
+export const BasketRow = defineComponent({
+  name: "BasketRow",
+  description:
+    'One product row in BasketTable: product name and cells (one string per concern column, e.g. "ok", "contains: HAZELNUTS", "may contain: milk", or "palm oil").',
+  props: z.object({
+    product: z.string(),
+    cells: z.array(z.string()),
+  }),
+  component: () => null,
+});
+
+export const BasketTable = defineComponent({
+  name: "BasketTable",
+  description:
+    'Product-by-concern table for checking an entire basket at once. concerns: list of concern column labels. rows: array of BasketRow statements.',
+  props: z.object({
+    concerns: z.array(z.string()),
+    rows: z.array(BasketRow.ref),
+  }),
+  component: ({ props }) => (
+    <BasketTableView
+      concerns={strs(props.concerns)}
+      rows={(Array.isArray(props.rows) ? props.rows : []) as Array<{ props?: BasketRowInput } | BasketRowInput>}
+    />
+  ),
+});
+
+export const PeopleMatrix = defineComponent({
+  name: "PeopleMatrix",
+  description:
+    'Compatibility matrix for household members & guests. people: person names (rows). products: product names (columns). cells: row-major flat array (people.length * products.length) of "ok" | "contains" | "may_contain" (optionally "contains: hazelnut").',
+  props: z.object({
+    people: z.array(z.string()),
+    products: z.array(z.string()),
+    cells: z.array(z.union([z.string(), z.array(z.string())])),
+  }),
+  component: ({ props }) => (
+    <PeopleMatrixView
+      people={strs(props.people)}
+      products={strs(props.products)}
+      cells={Array.isArray(props.cells) ? props.cells : []}
+    />
+  ),
+});
+
 // ── Standard primitives (rendered with @openuidev/react-ui) ──
 
 export const Text = defineComponent({
@@ -228,6 +276,8 @@ const blockRefs = [
   Verdict.ref,
   IngredientText.ref,
   NutrientCompare.ref,
+  BasketTable.ref,
+  PeopleMatrix.ref,
   FilterChips.ref,
   ProductList.ref,
   AdditiveCard.ref,
@@ -298,6 +348,9 @@ export const library = createLibrary({
     IngredientText,
     NutrientCompare,
     CompareRow,
+    BasketTable,
+    BasketRow,
+    PeopleMatrix,
     FilterChips,
     ProductList,
     AdditiveCard,
@@ -310,13 +363,16 @@ export const library = createLibrary({
     { name: "Layout", components: ["Stack", "Card", "Text", "Tag", "Button"] },
     {
       name: "Allergens & Verdict",
-      components: ["Verdict", "IngredientText"],
+      components: ["Verdict", "IngredientText", "PeopleMatrix"],
       notes: ['- Always include "Check the pack; labels change." on allergy verdicts.'],
     },
     {
-      name: "Comparison",
-      components: ["NutrientCompare", "CompareRow"],
-      notes: ["- Put each CompareRow as its own statement before or after NutrientCompare."],
+      name: "Comparison & Basket",
+      components: ["NutrientCompare", "CompareRow", "BasketTable", "BasketRow"],
+      notes: [
+        "- Put each CompareRow as its own statement before or after NutrientCompare.",
+        "- Put each BasketRow as its own statement and list them in BasketTable.",
+      ],
     },
     {
       name: "Live Alternatives (0 model calls on filter)",

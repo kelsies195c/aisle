@@ -2,7 +2,7 @@
   "root": "Stack",
   "components": {
     "Stack": {
-      "signature": "Stack(children: (Verdict | IngredientText | NutrientCompare | FilterChips | ProductList | AdditiveCard | PricePer100g | Text | Tag | Button | Card | any)[], direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\", wrap?: boolean)",
+      "signature": "Stack(children: (Verdict | IngredientText | NutrientCompare | BasketTable | PeopleMatrix | FilterChips | ProductList | AdditiveCard | PricePer100g | Text | Tag | Button | Card | any)[], direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\", wrap?: boolean)",
       "description": "Root or flex layout container. direction: \"column\" | \"row\" (default \"column\"). gap: \"none\"|\"xs\"|\"s\"|\"m\"|\"l\"|\"xl\". wrap: boolean."
     },
     "Card": {
@@ -24,6 +24,18 @@
     "CompareRow": {
       "signature": "CompareRow(nutrient: string, values: string[], winner?: number)",
       "description": "One row in NutrientCompare: nutrient name, string values per product (with units), and optional 0-based winner index (omit or -1 on a tie)."
+    },
+    "BasketTable": {
+      "signature": "BasketTable(concerns: string[], rows: BasketRow[])",
+      "description": "Product-by-concern table for checking an entire basket at once. concerns: list of concern column labels. rows: array of BasketRow statements."
+    },
+    "BasketRow": {
+      "signature": "BasketRow(product: string, cells: string[])",
+      "description": "One product row in BasketTable: product name and cells (one string per concern column, e.g. \"ok\", \"contains: HAZELNUTS\", \"may contain: milk\", or \"palm oil\")."
+    },
+    "PeopleMatrix": {
+      "signature": "PeopleMatrix(people: string[], products: string[], cells: (string | string[])[])",
+      "description": "Compatibility matrix for household members & guests. people: person names (rows). products: product names (columns). cells: row-major flat array (people.length * products.length) of \"ok\" | \"contains\" | \"may_contain\" (optionally \"contains: hazelnut\")."
     },
     "FilterChips": {
       "signature": "FilterChips(options: string[], selected: $binding<string>)",
@@ -69,20 +81,24 @@
       "name": "Allergens & Verdict",
       "components": [
         "Verdict",
-        "IngredientText"
+        "IngredientText",
+        "PeopleMatrix"
       ],
       "notes": [
         "- Always include \"Check the pack; labels change.\" on allergy verdicts."
       ]
     },
     {
-      "name": "Comparison",
+      "name": "Comparison & Basket",
       "components": [
         "NutrientCompare",
-        "CompareRow"
+        "CompareRow",
+        "BasketTable",
+        "BasketRow"
       ],
       "notes": [
-        "- Put each CompareRow as its own statement before or after NutrientCompare."
+        "- Put each CompareRow as its own statement before or after NutrientCompare.",
+        "- Put each BasketRow as its own statement and list them in BasketTable."
       ]
     },
     {
@@ -125,6 +141,15 @@
       "CompareRow": {
         "$ref": "#/$defs/CompareRow"
       },
+      "BasketTable": {
+        "$ref": "#/$defs/BasketTable"
+      },
+      "BasketRow": {
+        "$ref": "#/$defs/BasketRow"
+      },
+      "PeopleMatrix": {
+        "$ref": "#/$defs/PeopleMatrix"
+      },
       "FilterChips": {
         "$ref": "#/$defs/FilterChips"
       },
@@ -154,6 +179,9 @@
       "IngredientText",
       "NutrientCompare",
       "CompareRow",
+      "BasketTable",
+      "BasketRow",
+      "PeopleMatrix",
       "FilterChips",
       "ProductList",
       "AdditiveCard",
@@ -179,6 +207,12 @@
                 },
                 {
                   "$ref": "#/$defs/NutrientCompare"
+                },
+                {
+                  "$ref": "#/$defs/BasketTable"
+                },
+                {
+                  "$ref": "#/$defs/PeopleMatrix"
                 },
                 {
                   "$ref": "#/$defs/FilterChips"
@@ -334,6 +368,89 @@
         ],
         "additionalProperties": false,
         "description": "One row in NutrientCompare: nutrient name, string values per product (with units), and optional 0-based winner index (omit or -1 on a tie)."
+      },
+      "BasketTable": {
+        "type": "object",
+        "properties": {
+          "concerns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/BasketRow"
+            }
+          }
+        },
+        "required": [
+          "concerns",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Product-by-concern table for checking an entire basket at once. concerns: list of concern column labels. rows: array of BasketRow statements."
+      },
+      "BasketRow": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "product",
+          "cells"
+        ],
+        "additionalProperties": false,
+        "description": "One product row in BasketTable: product name and cells (one string per concern column, e.g. \"ok\", \"contains: HAZELNUTS\", \"may contain: milk\", or \"palm oil\")."
+      },
+      "PeopleMatrix": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "people",
+          "products",
+          "cells"
+        ],
+        "additionalProperties": false,
+        "description": "Compatibility matrix for household members & guests. people: person names (rows). products: product names (columns). cells: row-major flat array (people.length * products.length) of \"ok\" | \"contains\" | \"may_contain\" (optionally \"contains: hazelnut\")."
       },
       "FilterChips": {
         "type": "object",

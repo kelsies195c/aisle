@@ -197,6 +197,17 @@ function numOrNull(v: unknown): number | null {
   return null;
 }
 
+/** Strips Open Food Facts trailing "e" / "℮" estimate marks from pack quantities (e.g. "400 g e" -> "400 g"). */
+export function cleanQuantity(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw
+    .trim()
+    .replace(/(\d\s*(?:k?g|mg|m?l|cl|dl|oz|lb)?)\s+e\s*$/i, "$1")
+    .replace(/\s*℮\s*$/i, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function parseNutriscore(v: unknown): ProductSummary["nutriscore"] {
   if (typeof v !== "string") return null;
   const g = v.trim().toLowerCase();
@@ -265,7 +276,7 @@ export function parseOffProduct(raw: any): ProductSummary | null {
     code,
     name,
     brand: String(raw.brands || "").split(",")[0]?.trim() || "Unknown brand",
-    quantity: String(raw.quantity || "").trim(),
+    quantity: cleanQuantity(raw.quantity),
     imageUrl:
       typeof raw.image_front_small_url === "string" && raw.image_front_small_url
         ? raw.image_front_small_url
@@ -321,10 +332,12 @@ export function trimProductForModel(product: ProductSummary): TrimmedProduct {
 
 const productCache = new Map<string, ProductSummary>();
 const similarCache = new Map<string, SimilarProductItem[]>();
+const categoryCache = new Map<string, ProductSummary[]>();
 
 export function clearOffCache() {
   productCache.clear();
   similarCache.clear();
+  categoryCache.clear();
 }
 
 export async function fetchProductByBarcode(
@@ -460,4 +473,28 @@ export async function fetchSimilarProducts(
   const result = filterAndSortSimilar(parsed, sortBy, filters);
   similarCache.set(cacheKey, result);
   return { products: result, category, totalFetched: parsed.length };
+}
+
+/** Fetches full ProductSummary candidates in the same category for zero-model-call swap ranking. */
+export async function fetchCategoryProducts(
+  categoryInput: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ProductSummary[]> {
+  const category = categoryInput.replace(/^en:/, "").trim() || "foods";
+  const cached = categoryCache.get(category);
+  if (cached) return cached;
+
+  const v2Url = `${OFF_BASE}/api/v2/search?categories_tags_en=${encodeURIComponent(category)}&fields=${encodeURIComponent(OFF_FIELDS)}&sort_by=nutriscore_score&page_size=24&app_name=${encodeURIComponent(USER_AGENT)}`;
+  let res = await fetchImpl(v2Url, { headers: offHeaders() });
+  if (!res.ok) {
+    const cgiUrl = `${OFF_BASE}/cgi/search.pl?action=process&tagtype_0=categories&tag_contains_0=contains&tag_0=${encodeURIComponent(category)}&sort_by=nutriscore_score&page_size=24&json=1&fields=${encodeURIComponent(OFF_FIELDS)}&app_name=${encodeURIComponent(USER_AGENT)}`;
+    res = await fetchImpl(cgiUrl, { headers: offHeaders() });
+  }
+  if (!res.ok) throw new Error(`Open Food Facts search returned ${res.status}`);
+  const data = (await res.json()) as { products?: unknown[] };
+  const parsed = (data.products ?? [])
+    .map(parseOffProduct)
+    .filter((p): p is ProductSummary => p !== null);
+  categoryCache.set(category, parsed);
+  return parsed;
 }

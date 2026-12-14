@@ -25,19 +25,54 @@ export type DietId =
   | "gluten_free"
   | "lactose_free";
 
-export interface HouseholdProfile {
-  names: string;
+export interface HouseholdPerson {
+  id: string;
+  name: string;
   allergies: EuAllergenId[];
   diets: DietId[];
   avoidWords: string[];
+  isGuest?: boolean;
+}
+
+export interface HouseholdProfile {
+  people: HouseholdPerson[];
 }
 
 export const EMPTY_PROFILE: HouseholdProfile = {
-  names: "",
-  allergies: [],
-  diets: [],
-  avoidWords: [],
+  people: [],
 };
+
+export function createPerson(partial: Partial<HouseholdPerson> = {}): HouseholdPerson {
+  const id =
+    partial.id?.trim() ||
+    `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  return {
+    id,
+    name: partial.name ?? "Me",
+    allergies: partial.allergies ?? [],
+    diets: partial.diets ?? [],
+    avoidWords: partial.avoidWords ?? [],
+    ...(partial.isGuest ? { isGuest: true } : {}),
+  };
+}
+
+export function createGuestPerson(allergen: EuAllergenId, name?: string): HouseholdPerson {
+  const label = EU_ALLERGENS.find((a) => a.id === allergen)?.label ?? allergen;
+  return createPerson({
+    id: `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+    name: name?.trim() || `Guest (${label})`,
+    allergies: [allergen],
+    diets: [],
+    avoidWords: [],
+    isGuest: true,
+  });
+}
+
+export function clearGuests(profile: HouseholdProfile): HouseholdProfile {
+  return {
+    people: profile.people.filter((p) => !p.isGuest),
+  };
+}
 
 export interface AllergenDef {
   id: EuAllergenId;
@@ -593,6 +628,15 @@ export interface ProfileMatchResult {
   note: string;
 }
 
+export interface PersonMatchEntry {
+  person: HouseholdPerson;
+  match: ProfileMatchResult;
+}
+
+export interface HouseholdMatchResult extends ProfileMatchResult {
+  personResults: PersonMatchEntry[];
+}
+
 const STORAGE_KEY = "aisle:profile:v1";
 
 /** Normalizes text for case-insensitive, diacritic-insensitive matching (with œ/æ expansion). */
@@ -681,24 +725,37 @@ function dedupe(arr: string[]): string[] {
   return out;
 }
 
-export function isProfileConfigured(profile: HouseholdProfile): boolean {
+export function isPersonConfigured(person: HouseholdPerson): boolean {
   return (
-    profile.allergies.length > 0 ||
-    profile.diets.length > 0 ||
-    profile.avoidWords.some((w) => w.trim().length > 0)
+    person.allergies.length > 0 ||
+    person.diets.length > 0 ||
+    person.avoidWords.some((w) => w.trim().length > 0)
   );
 }
 
-/** Deterministic household profile check against a scanned or OCR product (0 model calls). */
-export function matchProductAgainstProfile(
-  product: Pick<
-    ProductSummary,
-    "allergens" | "traces" | "ingredientsText" | "additives" | "palmOil" | "vegan"
-  >,
-  profile: HouseholdProfile,
+export function isProfileConfigured(profile: HouseholdProfile): boolean {
+  return profile.people.some((p) => isPersonConfigured(p));
+}
+
+export function profileRuleCount(profile: HouseholdProfile): number {
+  return profile.people.reduce(
+    (sum, p) => sum + p.allergies.length + p.diets.length + p.avoidWords.length,
+    0,
+  );
+}
+
+export type MatchableProduct = Pick<
+  ProductSummary,
+  "allergens" | "traces" | "ingredientsText" | "additives" | "palmOil" | "vegan"
+>;
+
+/** Deterministic single-person check against a scanned or OCR product (0 model calls). */
+export function matchProductAgainstPerson(
+  product: MatchableProduct,
+  person: HouseholdPerson,
 ): ProfileMatchResult {
   const note = "Always check the pack — recipes and labels change.";
-  if (!isProfileConfigured(profile)) {
+  if (!isPersonConfigured(person)) {
     return {
       configured: false,
       status: "none",
@@ -726,7 +783,7 @@ export function matchProductAgainstProfile(
   );
 
   // 1. EU 14 Allergens
-  for (const allergenId of profile.allergies) {
+  for (const allergenId of person.allergies) {
     const def = EU_ALLERGENS.find((a) => a.id === allergenId);
     if (!def) continue;
     const hitAllergen = findMatchedTerm(normAllergens, def.synonyms);
@@ -742,7 +799,7 @@ export function matchProductAgainstProfile(
   }
 
   // 2. Diets
-  for (const dietId of profile.diets) {
+  for (const dietId of person.diets) {
     const diet = DIET_OPTIONS.find((d) => d.id === dietId);
     if (!diet) continue;
 
@@ -791,7 +848,7 @@ export function matchProductAgainstProfile(
   }
 
   // 3. Custom avoid-list words
-  for (const rawWord of profile.avoidWords) {
+  for (const rawWord of person.avoidWords) {
     const w = rawWord.trim();
     if (!w) continue;
     const nw = normalizeForMatch(w);
@@ -875,10 +932,11 @@ export function matchProductAgainstProfile(
     };
   }
 
+  const displayName = person.name.trim();
   return {
     configured: true,
     status: "green",
-    headline: `No ${profile.names.trim() ? `${profile.names.trim()} ` : ""}profile conflicts listed`,
+    headline: `No ${displayName ? `${displayName} ` : ""}profile conflicts listed`,
     allergenMatches: [],
     traceMatches: [],
     ingredientMatches: [],
@@ -887,26 +945,178 @@ export function matchProductAgainstProfile(
   };
 }
 
+/** Deterministic multi-person household check against a scanned or OCR product (0 model calls). */
+export function matchProductAgainstPeople(
+  product: MatchableProduct,
+  people: HouseholdPerson[],
+): HouseholdMatchResult {
+  const note = "Always check the pack — recipes and labels change.";
+  const configuredPeople = people.filter((p) => isPersonConfigured(p));
+  if (configuredPeople.length === 0) {
+    return {
+      configured: false,
+      status: "none",
+      headline: "No household profile set",
+      allergenMatches: [],
+      traceMatches: [],
+      ingredientMatches: [],
+      matchedLabels: [],
+      note,
+      personResults: [],
+    };
+  }
+
+  const personResults: PersonMatchEntry[] = configuredPeople.map((person) => ({
+    person,
+    match: matchProductAgainstPerson(product, person),
+  }));
+
+  const allergenMatches = dedupe(personResults.flatMap((r) => r.match.allergenMatches));
+  const traceMatches = dedupe(personResults.flatMap((r) => r.match.traceMatches));
+  const ingredientMatches = dedupe(personResults.flatMap((r) => r.match.ingredientMatches));
+  const matchedLabels = dedupe(personResults.flatMap((r) => r.match.matchedLabels));
+
+  const redPeople = personResults.filter((r) => r.match.status === "red");
+  const amberPeople = personResults.filter((r) => r.match.status === "amber");
+
+  if (redPeople.length > 0) {
+    const words = dedupe([...allergenMatches, ...ingredientMatches]);
+    const who = redPeople.map((r) => r.person.name.trim() || "Me").join(", ");
+    const prefix = configuredPeople.length > 1 ? `Not OK for ${who}: ` : "Matched: ";
+    return {
+      configured: true,
+      status: "red",
+      headline: `${prefix}${words.slice(0, 4).join(", ")}${words.length > 4 ? ` +${words.length - 4}` : ""}`,
+      allergenMatches,
+      traceMatches,
+      ingredientMatches,
+      matchedLabels,
+      note,
+      personResults,
+    };
+  }
+
+  if (amberPeople.length > 0) {
+    const firstAmber = amberPeople[0].match;
+    return {
+      configured: true,
+      status: "amber",
+      headline:
+        configuredPeople.length > 1
+          ? `Check for ${amberPeople.map((r) => r.person.name.trim() || "Me").join(", ")}: ${firstAmber.headline}`
+          : firstAmber.headline,
+      allergenMatches: [],
+      traceMatches,
+      ingredientMatches: [],
+      matchedLabels,
+      note: firstAmber.note,
+      personResults,
+    };
+  }
+
+  const namesList = configuredPeople.map((p) => p.name.trim()).filter(Boolean);
+  const headline =
+    configuredPeople.length === 1
+      ? personResults[0].match.headline
+      : `OK for ${namesList.join(", ")}`;
+
+  return {
+    configured: true,
+    status: "green",
+    headline,
+    allergenMatches: [],
+    traceMatches: [],
+    ingredientMatches: [],
+    matchedLabels: [],
+    note,
+    personResults,
+  };
+}
+
+/** Deterministic household profile check against a scanned or OCR product (0 model calls). */
+export function matchProductAgainstProfile(
+  product: MatchableProduct,
+  profile: HouseholdProfile,
+): HouseholdMatchResult {
+  return matchProductAgainstPeople(product, profile.people);
+}
+
+function sanitizePerson(raw: unknown, fallbackId: string): HouseholdPerson | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const name = typeof obj.name === "string" ? obj.name.trim().slice(0, 40) : "Me";
+  const allergies = Array.isArray(obj.allergies)
+    ? obj.allergies.filter((id): id is EuAllergenId => EU_ALLERGENS.some((a) => a.id === id))
+    : [];
+  const diets = Array.isArray(obj.diets)
+    ? obj.diets.filter((id): id is DietId => DIET_OPTIONS.some((d) => d.id === id))
+    : [];
+  const avoidWords = Array.isArray(obj.avoidWords)
+    ? obj.avoidWords.filter((w): w is string => typeof w === "string" && w.trim().length > 0).slice(0, 30)
+    : [];
+  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 40) : fallbackId;
+  return {
+    id,
+    name: name || "Me",
+    allergies,
+    diets,
+    avoidWords,
+    ...(obj.isGuest === true ? { isGuest: true } : {}),
+  };
+}
+
+/** Migrates legacy single-person `{ names, allergies, diets, avoidWords }` profiles to `{ people: [...] }`. */
+export function migrateProfile(raw: unknown): HouseholdProfile {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { people: [] };
+  }
+  const obj = raw as Record<string, unknown>;
+
+  if (Array.isArray(obj.people)) {
+    const people = obj.people
+      .map((entry, idx) => sanitizePerson(entry, idx === 0 ? "me" : `p-${idx}`))
+      .filter((p): p is HouseholdPerson => p !== null)
+      .slice(0, 12);
+    return { people };
+  }
+
+  // Legacy v1 single profile -> migrate to "Me" (or legacy name if set)
+  const legacyNames = typeof obj.names === "string" ? obj.names.trim().slice(0, 40) : "";
+  const allergies = Array.isArray(obj.allergies)
+    ? obj.allergies.filter((id): id is EuAllergenId => EU_ALLERGENS.some((a) => a.id === id))
+    : [];
+  const diets = Array.isArray(obj.diets)
+    ? obj.diets.filter((id): id is DietId => DIET_OPTIONS.some((d) => d.id === id))
+    : [];
+  const avoidWords = Array.isArray(obj.avoidWords)
+    ? obj.avoidWords.filter((w): w is string => typeof w === "string" && w.trim().length > 0).slice(0, 30)
+    : [];
+
+  if (!legacyNames && allergies.length === 0 && diets.length === 0 && avoidWords.length === 0) {
+    return { people: [] };
+  }
+
+  return {
+    people: [
+      {
+        id: "me",
+        name: legacyNames || "Me",
+        allergies,
+        diets,
+        avoidWords,
+      },
+    ],
+  };
+}
+
 export function loadProfile(): HouseholdProfile {
-  if (typeof window === "undefined" || !window.localStorage) return { ...EMPTY_PROFILE };
+  if (typeof window === "undefined" || !window.localStorage) return { people: [] };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...EMPTY_PROFILE };
-    const parsed = JSON.parse(raw) as Partial<HouseholdProfile>;
-    return {
-      names: typeof parsed.names === "string" ? parsed.names : "",
-      allergies: Array.isArray(parsed.allergies)
-        ? parsed.allergies.filter((id): id is EuAllergenId => EU_ALLERGENS.some((a) => a.id === id))
-        : [],
-      diets: Array.isArray(parsed.diets)
-        ? parsed.diets.filter((id): id is DietId => DIET_OPTIONS.some((d) => d.id === id))
-        : [],
-      avoidWords: Array.isArray(parsed.avoidWords)
-        ? parsed.avoidWords.filter((w): w is string => typeof w === "string" && w.trim().length > 0).slice(0, 30)
-        : [],
-    };
+    if (!raw) return { people: [] };
+    return migrateProfile(JSON.parse(raw));
   } catch {
-    return { ...EMPTY_PROFILE };
+    return { people: [] };
   }
 }
 
@@ -919,27 +1129,33 @@ export function saveProfile(profile: HouseholdProfile): void {
   }
 }
 
-export interface TrimmedProfile {
-  names?: string;
+export interface TrimmedPerson {
+  name: string;
   allergies: string[];
   diets: string[];
   avoidWords: string[];
+  isGuest?: boolean;
+}
+
+export interface TrimmedProfile {
+  people: TrimmedPerson[];
 }
 
 export function trimProfileForModel(profile: HouseholdProfile): TrimmedProfile | null {
-  if (!isProfileConfigured(profile)) return null;
-  const allergyLabels = profile.allergies
-    .map((id) => EU_ALLERGENS.find((a) => a.id === id)?.label ?? id)
-    .slice(0, 14);
-  const dietLabels = profile.diets
-    .map((id) => DIET_OPTIONS.find((d) => d.id === id)?.label ?? id)
-    .slice(0, 7);
-  const avoidWords = profile.avoidWords.map((w) => w.trim()).filter(Boolean).slice(0, 20);
+  const configured = profile.people.filter((p) => isPersonConfigured(p)).slice(0, 10);
+  if (configured.length === 0) return null;
 
   return {
-    ...(profile.names.trim() ? { names: profile.names.trim().slice(0, 60) } : {}),
-    allergies: allergyLabels,
-    diets: dietLabels,
-    avoidWords,
+    people: configured.map((person) => ({
+      name: (person.name.trim() || "Me").slice(0, 40),
+      allergies: person.allergies
+        .map((id) => EU_ALLERGENS.find((a) => a.id === id)?.label ?? id)
+        .slice(0, 14),
+      diets: person.diets
+        .map((id) => DIET_OPTIONS.find((d) => d.id === id)?.label ?? id)
+        .slice(0, 7),
+      avoidWords: person.avoidWords.map((w) => w.trim()).filter(Boolean).slice(0, 20),
+      ...(person.isGuest ? { isGuest: true } : {}),
+    })),
   };
 }
