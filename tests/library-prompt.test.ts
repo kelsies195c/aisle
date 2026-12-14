@@ -25,6 +25,13 @@ describe("Aisle OpenUI library, prompt, and recordings", () => {
       "FilterChips",
       "AdditiveCard",
       "PricePer100g",
+      "MealPlan",
+      "MealDish",
+      "IngredientList",
+      "IngredientItem",
+      "CookSteps",
+      "CookStep",
+      "SwapIdea",
       "Stack",
       "Card",
       "Text",
@@ -46,13 +53,17 @@ describe("Aisle OpenUI library, prompt, and recordings", () => {
     expect(prompt).toContain("ProductList(");
     expect(prompt).toContain("AdditiveCard(");
     expect(prompt).toContain("PricePer100g(");
+    expect(prompt).toContain("MealPlan(");
+    expect(prompt).toContain("IngredientList(");
+    expect(prompt).toContain("CookSteps(");
+    expect(prompt).toContain("SwapIdea(");
     expect(prompt).toContain("Check the pack; labels change.");
     expect(prompt).toContain("no for/in loops or list comprehensions; repeat with @Each");
     expect(prompt).toContain("Never give medical, clinical, or personal health advice");
   });
 
-  it("has at least 13 valid OpenUI Lang recordings that parse cleanly", () => {
-    expect(RECORDINGS.length).toBeGreaterThanOrEqual(13);
+  it("has at least 16 valid OpenUI Lang recordings that parse cleanly", () => {
+    expect(RECORDINGS.length).toBeGreaterThanOrEqual(16);
     const parser = createParser(library.toJSONSchema(), "Stack");
     for (const rec of RECORDINGS) {
       expect(rec.chunks.length).toBeGreaterThan(0);

@@ -16,6 +16,154 @@ function lowerBetter(a: number | null, b: number | null): 0 | 1 | -1 {
   return a < b ? 0 : 1;
 }
 
+export function SwapComparisonCard({
+  current,
+  candidate,
+  profile,
+  candidateLabel = "Swap option",
+  reason,
+}: {
+  current: ProductSummary;
+  candidate: ProductSummary;
+  profile: HouseholdProfile;
+  candidateLabel?: string;
+  reason?: string;
+}) {
+  const nsWinner = lowerBetter(nutriscoreRank(current.nutriscore), nutriscoreRank(candidate.nutriscore));
+  const sugarWinner = lowerBetter(current.nutriments.sugars, candidate.nutriments.sugars);
+  const satWinner = lowerBetter(current.nutriments.saturatedFat, candidate.nutriments.saturatedFat);
+  const saltWinner = lowerBetter(current.nutriments.salt, candidate.nutriments.salt);
+  const novaWinner = lowerBetter(novaRank(current.nova), novaRank(candidate.nova));
+
+  return (
+    <div className="aisle-swap-body" data-testid="swap-comparison-card">
+      <div className="aisle-swap-pair">
+        <div className="aisle-swap-card" data-testid="swap-current-card">
+          <div className="aisle-swap-card__label">Current</div>
+          <div className="aisle-swap-card__top">
+            <ProductThumb
+              src={current.imageUrl}
+              name={current.name}
+              category={current.primaryCategory}
+              size="md"
+            />
+            <div style={{ minWidth: 0 }}>
+              <div className="aisle-swap-card__name">{current.name}</div>
+              <div className="aisle-muted">
+                {current.brand}
+                {current.quantity ? `, ${current.quantity}` : ""}
+              </div>
+            </div>
+          </div>
+          <div className="aisle-scores">
+            <NutriScoreSvg grade={current.nutriscore} size="sm" />
+            <NovaBadgeSvg group={current.nova} size="sm" />
+          </div>
+          <PersonCheckChips people={profile.people} product={current} compact />
+        </div>
+
+        <div className="aisle-swap-arrow" aria-hidden>
+          <ArrowRight size={20} />
+        </div>
+
+        <div className="aisle-swap-card is-candidate" data-testid="swap-candidate-card">
+          <div className="aisle-swap-card__label">{candidateLabel}</div>
+          <div className="aisle-swap-card__top">
+            <ProductThumb
+              src={candidate.imageUrl}
+              name={candidate.name}
+              category={candidate.primaryCategory}
+              size="md"
+            />
+            <div style={{ minWidth: 0 }}>
+              <div className="aisle-swap-card__name">{candidate.name}</div>
+              <div className="aisle-muted">
+                {candidate.brand}
+                {candidate.quantity ? `, ${candidate.quantity}` : ""}
+              </div>
+            </div>
+          </div>
+          <div className="aisle-scores">
+            <NutriScoreSvg grade={candidate.nutriscore} size="sm" />
+            <NovaBadgeSvg group={candidate.nova} size="sm" />
+          </div>
+          <PersonCheckChips people={profile.people} product={candidate} compact />
+        </div>
+      </div>
+
+      {reason && (
+        <p className="aisle-muted" style={{ margin: 0 }}>
+          {reason}
+        </p>
+      )}
+
+      <div className="aisle-compare" data-testid="swap-mini-compare">
+        <div className="aisle-section-head" style={{ marginBottom: 4 }}>
+          Mini NutrientCompare (per 100 g)
+        </div>
+        <div className="aisle-compare__scroll">
+          <table className="aisle-compare__table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>{current.name}</th>
+                <th>{candidate.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="aisle-compare__label">Nutri-Score</td>
+                <td className={nsWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {(current.nutriscore ?? "—").toUpperCase()}
+                </td>
+                <td className={nsWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {(candidate.nutriscore ?? "—").toUpperCase()}
+                </td>
+              </tr>
+              <tr>
+                <td className="aisle-compare__label">Sugar</td>
+                <td className={sugarWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {fmtVal(current.nutriments.sugars, "g")}
+                </td>
+                <td className={sugarWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {fmtVal(candidate.nutriments.sugars, "g")}
+                </td>
+              </tr>
+              <tr>
+                <td className="aisle-compare__label">Sat. fat</td>
+                <td className={satWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {fmtVal(current.nutriments.saturatedFat, "g")}
+                </td>
+                <td className={satWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {fmtVal(candidate.nutriments.saturatedFat, "g")}
+                </td>
+              </tr>
+              <tr>
+                <td className="aisle-compare__label">Salt</td>
+                <td className={saltWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {fmtVal(current.nutriments.salt, "g")}
+                </td>
+                <td className={saltWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {fmtVal(candidate.nutriments.salt, "g")}
+                </td>
+              </tr>
+              <tr>
+                <td className="aisle-compare__label">NOVA</td>
+                <td className={novaWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {current.nova ?? "—"}
+                </td>
+                <td className={novaWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
+                  {candidate.nova ?? "—"}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SwapModal({
   open,
   current,
@@ -71,22 +219,6 @@ export function SwapModal({
 
   const candidate = candidates[index] ?? null;
 
-  const nsWinner = candidate
-    ? lowerBetter(nutriscoreRank(current.nutriscore), nutriscoreRank(candidate.nutriscore))
-    : -1;
-  const sugarWinner = candidate
-    ? lowerBetter(current.nutriments.sugars, candidate.nutriments.sugars)
-    : -1;
-  const satWinner = candidate
-    ? lowerBetter(current.nutriments.saturatedFat, candidate.nutriments.saturatedFat)
-    : -1;
-  const saltWinner = candidate
-    ? lowerBetter(current.nutriments.salt, candidate.nutriments.salt)
-    : -1;
-  const novaWinner = candidate
-    ? lowerBetter(novaRank(current.nova), novaRank(candidate.nova))
-    : -1;
-
   return (
     <div
       className="aisle-modal-backdrop"
@@ -128,126 +260,12 @@ export function SwapModal({
             </p>
           </div>
         ) : (
-          <div className="aisle-swap-body">
-            <div className="aisle-swap-pair">
-              <div className="aisle-swap-card" data-testid="swap-current-card">
-                <div className="aisle-swap-card__label">Current</div>
-                <div className="aisle-swap-card__top">
-                  <ProductThumb
-                    src={current.imageUrl}
-                    name={current.name}
-                    category={current.primaryCategory}
-                    size="md"
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="aisle-swap-card__name">{current.name}</div>
-                    <div className="aisle-muted">
-                      {current.brand}
-                      {current.quantity ? `, ${current.quantity}` : ""}
-                    </div>
-                  </div>
-                </div>
-                <div className="aisle-scores">
-                  <NutriScoreSvg grade={current.nutriscore} size="sm" />
-                  <NovaBadgeSvg group={current.nova} size="sm" />
-                </div>
-                <PersonCheckChips people={profile.people} product={current} compact />
-              </div>
-
-              <div className="aisle-swap-arrow" aria-hidden>
-                <ArrowRight size={20} />
-              </div>
-
-              <div className="aisle-swap-card is-candidate" data-testid="swap-candidate-card">
-                <div className="aisle-swap-card__label">Best match ({index + 1}/{candidates.length})</div>
-                <div className="aisle-swap-card__top">
-                  <ProductThumb
-                    src={candidate.imageUrl}
-                    name={candidate.name}
-                    category={candidate.primaryCategory}
-                    size="md"
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="aisle-swap-card__name">{candidate.name}</div>
-                    <div className="aisle-muted">
-                      {candidate.brand}
-                      {candidate.quantity ? `, ${candidate.quantity}` : ""}
-                    </div>
-                  </div>
-                </div>
-                <div className="aisle-scores">
-                  <NutriScoreSvg grade={candidate.nutriscore} size="sm" />
-                  <NovaBadgeSvg group={candidate.nova} size="sm" />
-                </div>
-                <PersonCheckChips people={profile.people} product={candidate} compact />
-              </div>
-            </div>
-
-            {/* Mini NutrientCompare */}
-            <div className="aisle-compare" data-testid="swap-mini-compare">
-              <div className="aisle-section-head" style={{ marginBottom: 4 }}>
-                Mini NutrientCompare (per 100 g)
-              </div>
-              <div className="aisle-compare__scroll">
-                <table className="aisle-compare__table">
-                  <thead>
-                    <tr>
-                      <th>Metric</th>
-                      <th>{current.name}</th>
-                      <th>{candidate.name}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td className="aisle-compare__label">Nutri-Score</td>
-                      <td className={nsWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {(current.nutriscore ?? "—").toUpperCase()}
-                      </td>
-                      <td className={nsWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {(candidate.nutriscore ?? "—").toUpperCase()}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="aisle-compare__label">Sugar</td>
-                      <td className={sugarWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {fmtVal(current.nutriments.sugars, "g")}
-                      </td>
-                      <td className={sugarWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {fmtVal(candidate.nutriments.sugars, "g")}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="aisle-compare__label">Sat. fat</td>
-                      <td className={satWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {fmtVal(current.nutriments.saturatedFat, "g")}
-                      </td>
-                      <td className={satWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {fmtVal(candidate.nutriments.saturatedFat, "g")}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="aisle-compare__label">Salt</td>
-                      <td className={saltWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {fmtVal(current.nutriments.salt, "g")}
-                      </td>
-                      <td className={saltWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {fmtVal(candidate.nutriments.salt, "g")}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="aisle-compare__label">NOVA</td>
-                      <td className={novaWinner === 0 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {current.nova ?? "—"}
-                      </td>
-                      <td className={novaWinner === 1 ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}>
-                        {candidate.nova ?? "—"}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+          <SwapComparisonCard
+            current={current}
+            candidate={candidate}
+            profile={profile}
+            candidateLabel={`Best match (${index + 1}/${candidates.length})`}
+          />
         )}
 
         <div className="aisle-modal__foot">

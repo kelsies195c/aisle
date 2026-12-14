@@ -1,9 +1,11 @@
 import type { QuotaSnapshot } from "../../functions/lib/quota";
+import { translateIngredientsOffline, type SupportedLang } from "./i18n";
 import { trimProductForModel, type ProductSummary } from "./off";
 import type { TrimmedProfile } from "./profile";
 import { findRecording, type RecordingFile } from "./recordings";
 
 export type AskFallbackKind = "live_off" | "offline" | "quota" | "model";
+export type AskMode = "ask" | "meal" | "weekly" | "translate";
 
 export interface AskResult {
   source: "live" | "recorded";
@@ -62,15 +64,17 @@ export async function askAisle(opts: {
   question: string;
   products: ProductSummary[];
   profile?: TrimmedProfile | null;
+  lang?: SupportedLang;
+  mode?: AskMode;
   liveEnabled: boolean;
   onPartial: (program: string) => void;
   onQuotaLeft?: (left: number) => void;
   signal?: AbortSignal;
 }): Promise<AskResult> {
-  const { question, products, profile, liveEnabled, onPartial, onQuotaLeft, signal } = opts;
+  const { question, products, profile, lang = "en", mode = "ask", liveEnabled, onPartial, onQuotaLeft, signal } = opts;
 
   const fallbackToRecording = async (reason?: string, fallbackKind?: AskFallbackKind): Promise<AskResult> => {
-    const rec = findRecording(products, question, profile);
+    const rec = findRecording(products, question, profile, { lang, mode });
     const program = await playRecording(rec, onPartial, signal);
     return { source: "recorded", reason, fallbackKind, program };
   };
@@ -97,6 +101,8 @@ export async function askAisle(opts: {
       body: JSON.stringify({
         question: question.trim().slice(0, 400),
         products: trimmedProducts,
+        lang,
+        mode,
         ...(profile ? { profile } : {}),
       }),
       signal,
@@ -145,5 +151,40 @@ export async function askAisle(opts: {
       isOffline ? "You appear to be offline — playing a recorded answer instead." : msg,
       isOffline ? "offline" : "model",
     );
+  }
+}
+
+export async function translateIngredientsText(opts: {
+  text: string;
+  targetLang: SupportedLang;
+  liveEnabled: boolean;
+}): Promise<{ translated: string; source: "live" | "local" }> {
+  const { text, targetLang, liveEnabled } = opts;
+  const fallback = () => ({
+    translated: translateIngredientsOffline(text, targetLang),
+    source: "local" as const,
+  });
+
+  if (!liveEnabled || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+    return fallback();
+  }
+
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: text.trim().slice(0, 400),
+        products: [],
+        lang: targetLang,
+        mode: "translate",
+      }),
+    });
+    if (!res.ok || !res.body) return fallback();
+    const translated = (await res.text()).trim();
+    if (!translated) return fallback();
+    return { translated, source: "live" };
+  } catch {
+    return fallback();
   }
 }

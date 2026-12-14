@@ -4,6 +4,7 @@ import { ThemeProvider } from "@openuidev/react-ui";
 import {
   ArrowLeft,
   ArrowLeftRight,
+  BarChart3,
   Barcode,
   Camera,
   Check,
@@ -18,12 +19,15 @@ import {
   Sun,
   UserCheck,
   UserPlus,
+  UtensilsCrossed,
   WifiOff,
 } from "lucide-react";
 import type { QuotaSnapshot } from "../functions/lib/quota";
 import { BarcodeScannerModal } from "./components/BarcodeScanner";
+import { CookModeScreen } from "./components/CookModeScreen";
 import { HouseholdSetupSheet } from "./components/HouseholdSetupSheet";
 import { LabelStack, type ActiveStreamState } from "./components/LabelStack";
+import { MealModeScreen } from "./components/MealModeScreen";
 import { NovaBadgeSvg, NutriScoreSvg } from "./components/NutriNovaBadges";
 import { OcrFallbackPanel } from "./components/OcrFallbackPanel";
 import { OpenUiCodeBox } from "./components/openui/OpenUiSourcePanel";
@@ -33,9 +37,18 @@ import { ProfileSheet } from "./components/ProfileSheet";
 import { ShoppingListScreen } from "./components/ShoppingListScreen";
 import { StoreModeScreen } from "./components/StoreModeScreen";
 import { SwapModal } from "./components/SwapModal";
+import { VoiceQuestionButton } from "./components/VoiceQuestionButton";
+import { WeeklyReportScreen } from "./components/WeeklyReportScreen";
 import { askAisle, fetchQuota } from "./lib/ask-client";
 import { recomputeBasketStatuses, type BasketItem } from "./lib/basket";
 import { loadHistory, recordScanHistory, saveHistory, type HistoryEntry } from "./lib/history";
+import {
+  LANGUAGE_OPTIONS,
+  loadLanguage,
+  saveLanguage,
+  t,
+  type SupportedLang,
+} from "./lib/i18n";
 import {
   labelsForProductKey,
   loadLabelHistory,
@@ -44,6 +57,15 @@ import {
   saveLabelHistory,
   type PrintedLabel,
 } from "./lib/label-stack";
+import {
+  formatScaledQuantity,
+  isIngredientHaveIt,
+  loadActiveMeal,
+  saveActiveMeal,
+  type ActiveMealPlan,
+  type CookStepItem,
+  type MealDish,
+} from "./lib/meal";
 import {
   cleanQuantity,
   DEMO_PRODUCTS,
@@ -153,7 +175,8 @@ function ShelfThumb({ src, alt }: { src: string | null; alt: string }) {
 
 export function App() {
   const [theme, setTheme] = useState<"light" | "dark">(loadInitialTheme);
-  const [view, setView] = useState<"scanner" | "list" | "store">("scanner");
+  const [lang, setLang] = useState<SupportedLang>(loadLanguage);
+  const [view, setView] = useState<"scanner" | "list" | "store" | "meal" | "week">("scanner");
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine !== false,
   );
@@ -168,6 +191,12 @@ export function App() {
   const [shoppingList, setShoppingList] = useState<ShoppingListItem[]>(loadShoppingList);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   const [labelHistory, setLabelHistory] = useState<PrintedLabel[]>(loadLabelHistory);
+  const [activeMeal, setActiveMeal] = useState<ActiveMealPlan | null>(loadActiveMeal);
+  const [cookModeTarget, setCookModeTarget] = useState<{
+    dishName: string;
+    servings: number;
+    steps: CookStepItem[];
+  } | null>(null);
   const [basket, setBasket] = useState<BasketItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -209,6 +238,11 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+    saveLanguage(lang);
+  }, [lang]);
+
+  useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     window.addEventListener("online", onOnline);
@@ -247,6 +281,147 @@ export function App() {
       showToast(`Added ${input.name} to shopping list`);
     },
     [showToast],
+  );
+
+  const handleAddMissingToList = useCallback(
+    (dishName: string, items: AddToListInput[]) => {
+      const missing = items.filter(
+        (it) => !isIngredientHaveIt(it.name, it.category ?? it.aisle, history, shoppingList),
+      );
+      const toAdd = missing.length > 0 ? missing : [];
+      if (toAdd.length === 0) {
+        showToast(`All ingredients for ${dishName} are already covered`);
+        return 0;
+      }
+      setShoppingList((prev) => {
+        let next = prev;
+        for (const item of [...toAdd].reverse()) {
+          next = addToShoppingList(next, { ...item, dishName });
+        }
+        saveShoppingList(next);
+        return next;
+      });
+      showToast(`Added ${toAdd.length} missing items for ${dishName}`);
+      return toAdd.length;
+    },
+    [history, shoppingList, showToast],
+  );
+
+  const handleUpdateMeal = useCallback((next: ActiveMealPlan | null) => {
+    setActiveMeal(next);
+    saveActiveMeal(next);
+  }, []);
+
+  const handleSyncMealPlan = useCallback((title: string, incomingDishes: MealDish[]) => {
+    setActiveMeal((prev) => {
+      const existingByName = new Map(
+        (prev?.dishes ?? []).map((d) => [d.name.toLowerCase(), d]),
+      );
+      const mergedMap = new Map<string, MealDish>();
+      for (const old of prev?.dishes ?? []) {
+        mergedMap.set(old.name.toLowerCase(), old);
+      }
+      for (const dish of incomingDishes) {
+        const key = dish.name.toLowerCase();
+        const prevDish = existingByName.get(key);
+        const nextIngredients =
+          dish.ingredients.length > 0
+            ? dish.ingredients.map((ing) => ({
+                ...ing,
+                ticked:
+                  prevDish?.ingredients.find((pi) => pi.name.toLowerCase() === ing.name.toLowerCase())
+                    ?.ticked ?? ing.ticked,
+              }))
+            : prevDish?.ingredients ?? [];
+        mergedMap.set(key, {
+          name: dish.name,
+          time: dish.time || prevDish?.time || "25 min",
+          servings: dish.servings || prevDish?.servings || 4,
+          summary: dish.summary || prevDish?.summary,
+          eaters: dish.eaters.length > 0 ? dish.eaters : prevDish?.eaters ?? [],
+          ingredients: nextIngredients,
+          steps: dish.steps?.length ? dish.steps : prevDish?.steps,
+        });
+      }
+      const nextDishes = Array.from(mergedMap.values());
+      const nextTitle = title || prev?.title || "Meal plan";
+      if (prev && prev.title === nextTitle && JSON.stringify(prev.dishes) === JSON.stringify(nextDishes)) {
+        return prev;
+      }
+      const next: ActiveMealPlan = {
+        title: nextTitle,
+        dishes: nextDishes,
+        updatedAt: Date.now(),
+      };
+      saveActiveMeal(next);
+      return next;
+    });
+  }, []);
+
+  const handleStartCookMode = useCallback(
+    async (dishName: string, servings: number, explicitSteps?: CookStepItem[]) => {
+      if (explicitSteps && explicitSteps.length > 0) {
+        setCookModeTarget({ dishName, servings, steps: explicitSteps });
+        return;
+      }
+      const savedDish = activeMeal?.dishes.find(
+        (d) => d.name.toLowerCase() === dishName.toLowerCase(),
+      );
+      if (savedDish?.steps && savedDish.steps.length > 0) {
+        setCookModeTarget({ dishName, servings, steps: savedDish.steps });
+        return;
+      }
+
+      // Fetch or build CookSteps for the dish (uses live model when enabled, or recorded/template fallback)
+      const ingSummary = (savedDish?.ingredients ?? [])
+        .map((i) => `${formatScaledQuantity(i.quantity, i.unit)} ${i.name}`.trim())
+        .join(", ");
+      const q = `Cook steps for ${dishName} for ${servings} servings${ingSummary ? ` using ${ingSummary}` : ""}`.slice(0, 400);
+      const res = await askAisle({
+        question: q,
+        products: [],
+        profile: trimProfileForModel(profile),
+        lang,
+        mode: "meal",
+        liveEnabled: quota ? quota.live : true,
+        onPartial: () => {},
+        onQuotaLeft: (left) => setQuota((prev) => (prev ? { ...prev, hourLeft: left } : prev)),
+      });
+
+      const parsedSteps: CookStepItem[] = [];
+      for (const line of res.program.split(/\r?\n/)) {
+        const m = line.match(/CookStep\(\s*"((?:[^"\\]|\\.)*)"(?:\s*,\s*(\d+))?(?:\s*,\s*"((?:[^"\\]|\\.)*)")?/);
+        if (m) {
+          const instruction = m[1].replace(/\\"/g, '"');
+          const durationSeconds = m[2] ? Number(m[2]) : undefined;
+          const durationLabel = m[3] ? m[3].replace(/\\"/g, '"') : undefined;
+          parsedSteps.push({ instruction, durationSeconds, durationLabel });
+        }
+      }
+
+      if (parsedSteps.length === 0) {
+        const fallbackIngs = (savedDish?.ingredients ?? []).slice(0, 4);
+        const listStr = fallbackIngs.map((i) => `${formatScaledQuantity(i.quantity, i.unit)} ${i.name}`).join(", ");
+        parsedSteps.push(
+          {
+            instruction: `Prep ${listStr || dishName} for ${servings} servings.`,
+            durationSeconds: 300,
+            durationLabel: "5 min",
+          },
+          {
+            instruction: `Cook ${dishName} gently for 12 min until tender and heated through.`,
+            durationSeconds: 720,
+            durationLabel: "12 min",
+          },
+          {
+            instruction: `Plate ${dishName} for ${servings} servings and serve warm.`,
+          },
+        );
+      }
+
+      setCookModeTarget({ dishName, servings, steps: parsedSteps });
+    },
+    [activeMeal, lang, profile, quota],
   );
 
   const isInShoppingList = useCallback(
@@ -421,6 +596,7 @@ export function App() {
         question: trimmed,
         products,
         profile: trimProfileForModel(profile),
+        lang,
         liveEnabled,
         signal: ctrl.signal,
         onPartial: (partial) =>
@@ -464,7 +640,7 @@ export function App() {
         });
       }
     },
-    [products, profile, quota],
+    [products, profile, quota, lang],
   );
 
   const handleQuestionSubmit = (e: React.FormEvent) => {
@@ -482,21 +658,48 @@ export function App() {
           }
         },
         handleAddToList,
+        handleAddMissingToList,
       ),
-    [handleAddToList],
+    [handleAddToList, handleAddMissingToList],
   );
 
   const runtimeValue = useMemo(
     () => ({
       products,
+      lang,
+      liveEnabled: quota ? quota.live : true,
+      profile,
+      history,
+      shoppingList,
+      activeMeal,
       filterRefetchCount,
       filterUsed,
       markFilterUsed: () => setFilterUsed(true),
       onOpenBarcode: (code: string) => void loadBarcode(code, false),
       onAddToList: handleAddToList,
+      onAddMissingToList: handleAddMissingToList,
+      onSyncMealPlan: handleSyncMealPlan,
+      onStartCookMode: (dishName: string, servings: number, steps?: CookStepItem[]) =>
+        void handleStartCookMode(dishName, servings, steps),
       isInShoppingList,
     }),
-    [products, filterRefetchCount, filterUsed, handleAddToList, isInShoppingList, loadBarcode],
+    [
+      products,
+      lang,
+      quota,
+      profile,
+      history,
+      shoppingList,
+      activeMeal,
+      filterRefetchCount,
+      filterUsed,
+      handleAddToList,
+      handleAddMissingToList,
+      handleSyncMealPlan,
+      handleStartCookMode,
+      isInShoppingList,
+      loadBarcode,
+    ],
   );
 
   const hasPeopleOrGuests = useMemo(
@@ -511,12 +714,12 @@ export function App() {
   const profileCount = profileRuleCount(profile);
 
   const statusLine = !isOnline
-    ? "Offline, demo answers"
+    ? t(lang, "statusOffline")
     : quota
       ? quota.live
-        ? `Live model, ${quota.hourLeft} questions left this hour`
-        : "Demo answers, live model resting"
-      : "Checking status...";
+        ? t(lang, "statusLive", { n: quota.hourLeft })
+        : t(lang, "statusResting")
+      : t(lang, "statusChecking");
 
   const statementCount = parseResult?.meta.statementCount ?? 0;
   const householdConfigured = isProfileConfigured(profile);
@@ -619,12 +822,25 @@ export function App() {
           <nav className="aisle-header__nav" aria-label="App navigation">
             <button
               type="button"
+              className={view === "meal" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
+              onClick={() => setView((v) => (v === "meal" ? "scanner" : "meal"))}
+              data-testid="nav-meal-btn"
+            >
+              <UtensilsCrossed size={15} aria-hidden />
+              <span>{t(lang, "navMeal")}</span>
+            </button>
+
+            <button
+              type="button"
               className={view === "store" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
               onClick={() => setView((v) => (v === "store" ? "scanner" : "store"))}
               data-testid="nav-store-btn"
             >
               <ShoppingBasket size={15} aria-hidden />
-              <span>Store{basket.length > 0 ? ` (${basket.length})` : ""}</span>
+              <span>
+                {t(lang, "navStore")}
+                {basket.length > 0 ? ` (${basket.length})` : ""}
+              </span>
             </button>
 
             <button
@@ -634,7 +850,19 @@ export function App() {
               data-testid="nav-list-btn"
             >
               <ListChecks size={15} aria-hidden />
-              <span>List {shoppingList.length}</span>
+              <span>
+                {t(lang, "navList")} {shoppingList.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={view === "week" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
+              onClick={() => setView((v) => (v === "week" ? "scanner" : "week"))}
+              data-testid="nav-week-btn"
+            >
+              <BarChart3 size={15} aria-hidden />
+              <span>{t(lang, "navWeek")}</span>
             </button>
 
             <button
@@ -645,9 +873,24 @@ export function App() {
             >
               <UserCheck size={15} aria-hidden />
               <span>
-                Household{profileCount > 0 ? ` (${profileCount})` : ""}
+                {t(lang, "navHousehold")}
+                {profileCount > 0 ? ` (${profileCount})` : ""}
               </span>
             </button>
+
+            <select
+              className="aisle-lang-select"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as SupportedLang)}
+              aria-label="Language"
+              data-testid="lang-select"
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.short} · {opt.label}
+                </option>
+              ))}
+            </select>
 
             <button
               type="button"
@@ -669,14 +912,41 @@ export function App() {
         {!isOnline && (
           <div className="aisle-notice-banner is-warning" role="status" data-testid="offline-banner">
             <WifiOff size={18} aria-hidden />
-            <span>
-              You are offline. Cached scans, demo answers, and label-photo OCR still work without internet.
-            </span>
+            <span>{t(lang, "offlineBanner")}</span>
           </div>
         )}
 
         <main className="aisle-main">
-          {view === "store" ? (
+          {view === "meal" ? (
+            <MealModeScreen
+              lang={lang}
+              profile={profile}
+              liveEnabled={quota ? quota.live : true}
+              modelName={quota?.model}
+              activeMeal={activeMeal}
+              runtimeValue={runtimeValue}
+              toolProvider={toolProvider}
+              onQuotaLeft={(left) => setQuota((prev) => (prev ? { ...prev, hourLeft: left } : prev))}
+              onOpenStore={() => setView("store")}
+              onStartCookMode={(dishName, servings, steps) =>
+                void handleStartCookMode(dishName, servings, steps)
+              }
+              onBack={() => setView("scanner")}
+            />
+          ) : view === "week" ? (
+            <WeeklyReportScreen
+              lang={lang}
+              history={history}
+              shoppingList={shoppingList}
+              profile={profile}
+              liveEnabled={quota ? quota.live : true}
+              modelName={quota?.model}
+              runtimeValue={runtimeValue}
+              toolProvider={toolProvider}
+              onQuotaLeft={(left) => setQuota((prev) => (prev ? { ...prev, hourLeft: left } : prev))}
+              onBack={() => setView("scanner")}
+            />
+          ) : view === "store" ? (
             <StoreModeScreen
               basket={basket}
               setBasket={setBasket}
@@ -685,6 +955,8 @@ export function App() {
                 setShoppingList(next);
                 saveShoppingList(next);
               }}
+              activeMeal={activeMeal}
+              onUpdateMeal={handleUpdateMeal}
               profile={profile}
               liveEnabled={quota ? quota.live : true}
               modelName={quota?.model}
@@ -761,7 +1033,7 @@ export function App() {
                         data-testid="open-scanner-btn"
                       >
                         <Barcode size={22} aria-hidden />
-                        <span>{comparePickerOpen ? "Scan product to compare" : "Scan a barcode"}</span>
+                        <span>{comparePickerOpen ? "Scan product to compare" : t(lang, "scanBarcode")}</span>
                       </button>
 
                       {!comparePickerOpen && (
@@ -772,7 +1044,7 @@ export function App() {
                           data-testid="store-mode-btn"
                         >
                           <ShoppingBasket size={18} aria-hidden />
-                          <span>Store mode</span>
+                          <span>{t(lang, "storeMode")}</span>
                         </button>
                       )}
 
@@ -780,7 +1052,7 @@ export function App() {
                         <input
                           type="search"
                           className="aisle-input"
-                          placeholder="Type a barcode or name"
+                          placeholder={t(lang, "lookupPlaceholder")}
                           value={queryText}
                           onChange={(e) => setQueryText(e.target.value)}
                           aria-label="Barcode or product name"
@@ -792,7 +1064,7 @@ export function App() {
                           aria-label="Look up product"
                         >
                           {loadingProduct ? <Loader2 size={18} className="aisle-spin" /> : <Search size={18} />}
-                          <span>Look up</span>
+                          <span>{t(lang, "lookUp")}</span>
                         </button>
                       </form>
 
@@ -807,13 +1079,13 @@ export function App() {
                         data-testid="open-ocr-btn"
                       >
                         <Camera size={18} aria-hidden />
-                        <span>Photo label</span>
+                        <span>{t(lang, "photoLabel")}</span>
                       </button>
                     </div>
 
                     {!comparePickerOpen && (
                       <p className="aisle-how-it-works" data-testid="how-it-works-line">
-                        Scan a product, tap a question, and Aisle builds the screen for that question.
+                        {t(lang, "howItWorks")}
                       </p>
                     )}
                   </div>
@@ -1229,10 +1501,19 @@ export function App() {
                           type="text"
                           maxLength={400}
                           className="aisle-input"
-                          placeholder="Ask anything about it"
+                          placeholder={t(lang, "askPlaceholder")}
                           value={questionInput}
                           onChange={(e) => setQuestionInput(e.target.value)}
                           aria-label="Ask a question about this product"
+                        />
+                        <VoiceQuestionButton
+                          lang={lang}
+                          disabled={Boolean(activeStream?.isStreaming)}
+                          onTranscript={(text) => setQuestionInput(text)}
+                          onSend={(text) => {
+                            setQuestionInput(text);
+                            void askQuestion(text);
+                          }}
                         />
                         <button
                           type="submit"
@@ -1244,7 +1525,7 @@ export function App() {
                           ) : (
                             <Send size={16} />
                           )}
-                          <span>Ask</span>
+                          <span>{t(lang, "askBtn")}</span>
                         </button>
                       </form>
                     </section>
@@ -1300,7 +1581,7 @@ export function App() {
           <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
             Open Food Facts
           </a>{" "}
-          (ODbL). Label facts, not medical advice.
+          (ODbL). {t(lang, "footerNote")}
         </footer>
       </div>
 
@@ -1355,6 +1636,18 @@ export function App() {
           setOcrPanelOpen(true);
         }}
       />
+
+      {cookModeTarget && (
+        <CookModeScreen
+          dishName={cookModeTarget.dishName}
+          servings={cookModeTarget.servings}
+          steps={cookModeTarget.steps}
+          lang={lang}
+          theme={theme}
+          onToggleTheme={() => setTheme((cur) => (cur === "light" ? "dark" : "light"))}
+          onClose={() => setCookModeTarget(null)}
+        />
+      )}
     </ThemeProvider>
   );
 }

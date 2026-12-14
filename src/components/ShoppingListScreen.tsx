@@ -208,6 +208,11 @@ export function ShoppingListScreen({
                                 <span className="aisle-muted">
                                   {[item.brand, item.quantity].filter(Boolean).join(", ")}
                                 </span>
+                                {item.dishName && (
+                                  <span className="aisle-tag" data-testid="list-dish-tag">
+                                    {item.dishName}
+                                  </span>
+                                )}
                               </div>
                               {item.product && (item.product.nutriscore || item.product.nova) && (
                                 <div className="aisle-scores" style={{ marginTop: 4 }}>

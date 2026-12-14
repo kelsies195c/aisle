@@ -2,7 +2,7 @@
   "root": "Stack",
   "components": {
     "Stack": {
-      "signature": "Stack(children: (Verdict | IngredientText | NutrientCompare | BasketTable | PeopleMatrix | FilterChips | ProductList | AdditiveCard | PricePer100g | Text | Tag | Button | Card | any)[], direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\", wrap?: boolean)",
+      "signature": "Stack(children: (Verdict | IngredientText | NutrientCompare | BasketTable | PeopleMatrix | FilterChips | ProductList | AdditiveCard | PricePer100g | MealPlan | IngredientList | CookSteps | SwapIdea | Text | Tag | Button | Card | any)[], direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\", wrap?: boolean)",
       "description": "Root or flex layout container. direction: \"column\" | \"row\" (default \"column\"). gap: \"none\"|\"xs\"|\"s\"|\"m\"|\"l\"|\"xl\". wrap: boolean."
     },
     "Card": {
@@ -53,6 +53,34 @@
       "signature": "PricePer100g(title: string, productName: string, weightGrams: number, packPrice?: number, compareName?: string, compareWeightGrams?: number, comparePrice?: number)",
       "description": "Interactive unit-price calculator where the user types shelf prices to compute cost per 100 g / 100 ml for one or two products."
     },
+    "MealPlan": {
+      "signature": "MealPlan(title: string, dishes: MealDish[], note?: string)",
+      "description": "Meal planner card with 1–3 dishes, each showing time, servings, per-person ✓/✗ status, and \"Suggested recipe, check ingredients against your packs\"."
+    },
+    "MealDish": {
+      "signature": "MealDish(name: string, time: string, servings: number, eaters: string[], summary?: string)",
+      "description": "One dish inside MealPlan: name, time (e.g. \"25 min\"), servings (number), eaters (per-person array like [\"Ada: ok\", \"Can: ✗ (dairy)\"]), and optional factual summary."
+    },
+    "IngredientList": {
+      "signature": "IngredientList(dish: string, servings: number, items: IngredientItem[])",
+      "description": "Scalable ingredient list for a dish, grouped by aisle with automatic 'have it' status and 'Add missing to list' action."
+    },
+    "IngredientItem": {
+      "signature": "IngredientItem(name: string, quantity: number | string, unit: string, aisle: string, category?: string)",
+      "description": "One ingredient inside IngredientList: name, numeric quantity (for servings scaling), unit (e.g. \"g\", \"ml\", \"tbsp\", \"\"), aisle group (e.g. \"Produce\", \"Pantry & Bakery\", \"Dairy & Plant Milks\"), and optional category."
+    },
+    "CookSteps": {
+      "signature": "CookSteps(dish: string, servings?: number, steps: CookStep[])",
+      "description": "Step-by-step cooking screen with inline ingredient quantities, step timers, and full-screen cook mode launcher."
+    },
+    "CookStep": {
+      "signature": "CookStep(instruction: string, durationSeconds?: number, durationLabel?: string)",
+      "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600), and optional durationLabel (e.g. \"10 min\")."
+    },
+    "SwapIdea": {
+      "signature": "SwapIdea(currentName: string, currentBrand?: string, currentSugar?: string, currentNova?: number, currentNutriscore?: string, swapName: string, swapBrand?: string, swapSugar?: string, swapNova?: number, swapNutriscore?: string, reason: string)",
+      "description": "Factual swap comparison card between a current scanned product and a lower-sugar/fewer-additives alternative based on label facts."
+    },
     "Text": {
       "signature": "Text(content: string, tone?: \"body\" | \"muted\" | \"lead\" | \"note\")",
       "description": "Short factual text line or explanation. tone: \"body\" | \"muted\" | \"lead\" | \"note\"."
@@ -94,11 +122,29 @@
         "NutrientCompare",
         "CompareRow",
         "BasketTable",
-        "BasketRow"
+        "BasketRow",
+        "SwapIdea"
       ],
       "notes": [
         "- Put each CompareRow as its own statement before or after NutrientCompare.",
         "- Put each BasketRow as its own statement and list them in BasketTable."
+      ]
+    },
+    {
+      "name": "Meal Mode (Plan, Ingredients, Cook)",
+      "components": [
+        "MealPlan",
+        "MealDish",
+        "IngredientList",
+        "IngredientItem",
+        "CookSteps",
+        "CookStep"
+      ],
+      "notes": [
+        "- Put each MealDish as its own statement and pass them in MealPlan(title, [d1, ...]).",
+        "- Put each IngredientItem as its own statement and pass them in IngredientList(dish, servings, [i1, ...]).",
+        "- Put each CookStep as its own statement and pass them in CookSteps(dish, servings, [s1, ...]).",
+        "- Always include \"Suggested recipe, check ingredients against your packs\" on MealPlan."
       ]
     },
     {
@@ -162,6 +208,27 @@
       "PricePer100g": {
         "$ref": "#/$defs/PricePer100g"
       },
+      "MealPlan": {
+        "$ref": "#/$defs/MealPlan"
+      },
+      "MealDish": {
+        "$ref": "#/$defs/MealDish"
+      },
+      "IngredientList": {
+        "$ref": "#/$defs/IngredientList"
+      },
+      "IngredientItem": {
+        "$ref": "#/$defs/IngredientItem"
+      },
+      "CookSteps": {
+        "$ref": "#/$defs/CookSteps"
+      },
+      "CookStep": {
+        "$ref": "#/$defs/CookStep"
+      },
+      "SwapIdea": {
+        "$ref": "#/$defs/SwapIdea"
+      },
       "Text": {
         "$ref": "#/$defs/Text"
       },
@@ -186,6 +253,13 @@
       "ProductList",
       "AdditiveCard",
       "PricePer100g",
+      "MealPlan",
+      "MealDish",
+      "IngredientList",
+      "IngredientItem",
+      "CookSteps",
+      "CookStep",
+      "SwapIdea",
       "Text",
       "Tag",
       "Button"
@@ -225,6 +299,18 @@
                 },
                 {
                   "$ref": "#/$defs/PricePer100g"
+                },
+                {
+                  "$ref": "#/$defs/MealPlan"
+                },
+                {
+                  "$ref": "#/$defs/IngredientList"
+                },
+                {
+                  "$ref": "#/$defs/CookSteps"
+                },
+                {
+                  "$ref": "#/$defs/SwapIdea"
                 },
                 {
                   "$ref": "#/$defs/Text"
@@ -540,6 +626,206 @@
         ],
         "additionalProperties": false,
         "description": "Interactive unit-price calculator where the user types shelf prices to compute cost per 100 g / 100 ml for one or two products."
+      },
+      "MealPlan": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/MealDish"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "dishes"
+        ],
+        "additionalProperties": false,
+        "description": "Meal planner card with 1–3 dishes, each showing time, servings, per-person ✓/✗ status, and \"Suggested recipe, check ingredients against your packs\"."
+      },
+      "MealDish": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "servings": {
+            "type": "number"
+          },
+          "eaters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "time",
+          "servings",
+          "eaters"
+        ],
+        "additionalProperties": false,
+        "description": "One dish inside MealPlan: name, time (e.g. \"25 min\"), servings (number), eaters (per-person array like [\"Ada: ok\", \"Can: ✗ (dairy)\"]), and optional factual summary."
+      },
+      "IngredientList": {
+        "type": "object",
+        "properties": {
+          "dish": {
+            "type": "string"
+          },
+          "servings": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/IngredientItem"
+            }
+          }
+        },
+        "required": [
+          "dish",
+          "servings",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Scalable ingredient list for a dish, grouped by aisle with automatic 'have it' status and 'Add missing to list' action."
+      },
+      "IngredientItem": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "aisle": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unit",
+          "aisle"
+        ],
+        "additionalProperties": false,
+        "description": "One ingredient inside IngredientList: name, numeric quantity (for servings scaling), unit (e.g. \"g\", \"ml\", \"tbsp\", \"\"), aisle group (e.g. \"Produce\", \"Pantry & Bakery\", \"Dairy & Plant Milks\"), and optional category."
+      },
+      "CookSteps": {
+        "type": "object",
+        "properties": {
+          "dish": {
+            "type": "string"
+          },
+          "servings": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/CookStep"
+            }
+          }
+        },
+        "required": [
+          "dish",
+          "steps"
+        ],
+        "additionalProperties": false,
+        "description": "Step-by-step cooking screen with inline ingredient quantities, step timers, and full-screen cook mode launcher."
+      },
+      "CookStep": {
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "number"
+          },
+          "durationLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "instruction"
+        ],
+        "additionalProperties": false,
+        "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600), and optional durationLabel (e.g. \"10 min\")."
+      },
+      "SwapIdea": {
+        "type": "object",
+        "properties": {
+          "currentName": {
+            "type": "string"
+          },
+          "currentBrand": {
+            "type": "string"
+          },
+          "currentSugar": {
+            "type": "string"
+          },
+          "currentNova": {
+            "type": "number"
+          },
+          "currentNutriscore": {
+            "type": "string"
+          },
+          "swapName": {
+            "type": "string"
+          },
+          "swapBrand": {
+            "type": "string"
+          },
+          "swapSugar": {
+            "type": "string"
+          },
+          "swapNova": {
+            "type": "number"
+          },
+          "swapNutriscore": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentName",
+          "swapName",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "Factual swap comparison card between a current scanned product and a lower-sugar/fewer-additives alternative based on label facts."
       },
       "Text": {
         "type": "object",

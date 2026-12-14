@@ -10,6 +10,7 @@ export interface ShoppingListItem {
   aisle: string;
   checked: boolean;
   addedAt: number;
+  dishName?: string;
   product?: ProductSummary;
 }
 
@@ -19,6 +20,8 @@ export interface AddToListInput {
   brand?: string;
   quantity?: string;
   category?: string;
+  aisle?: string;
+  dishName?: string;
   product?: ProductSummary;
 }
 
@@ -61,7 +64,7 @@ export function addToShoppingList(
 
   const id = makeItemId(input);
   const category = (input.category || input.product?.primaryCategory || "foods").trim();
-  const aisle = categoryToAisle(category);
+  const aisle = input.aisle?.trim() || categoryToAisle(category);
   const existingIdx = items.findIndex((item) => item.id === id);
 
   const nextItem: ShoppingListItem = {
@@ -74,6 +77,7 @@ export function addToShoppingList(
     aisle,
     checked: false,
     addedAt: now(),
+    ...(input.dishName?.trim() ? { dishName: input.dishName.trim() } : {}),
     product: input.product,
   };
 
@@ -103,19 +107,31 @@ export function clearCheckedItems(items: ShoppingListItem[]): ShoppingListItem[]
   return items.filter((item) => !item.checked);
 }
 
-/** Ticks off a matching unchecked shopping list item when scanned in Store mode. */
+/** Ticks off a matching unchecked shopping list item when scanned in Store mode (exact code/name or fuzzy ingredient match). */
 export function tickOffShoppingItemByCode(
   items: ShoppingListItem[],
-  product: Pick<ProductSummary, "code" | "name">,
-): { items: ShoppingListItem[]; tickedOff: boolean; itemId?: string } {
+  product: Pick<ProductSummary, "code" | "name"> & Partial<Pick<ProductSummary, "brand" | "primaryCategory" | "categories">>,
+  fuzzyMatch?: (itemName: string, itemCategory: string | undefined, product: Pick<ProductSummary, "name" | "brand" | "primaryCategory" | "categories">) => boolean,
+): { items: ShoppingListItem[]; tickedOff: boolean; itemId?: string; dishName?: string } {
   const code = product.code.trim();
   const normName = product.name.trim().toLowerCase();
-  const target = items.find(
+  let target = items.find(
     (item) =>
       !item.checked &&
       ((code && (item.code === code || item.id === code)) ||
         (normName && item.name.trim().toLowerCase() === normName)),
   );
+  if (!target && fuzzyMatch) {
+    const matchableProd = {
+      name: product.name,
+      brand: product.brand ?? "",
+      primaryCategory: product.primaryCategory ?? "",
+      categories: product.categories ?? [],
+    };
+    target = items.find(
+      (item) => !item.checked && fuzzyMatch(item.name, item.category, matchableProd),
+    );
+  }
   if (!target) {
     return { items, tickedOff: false };
   }
@@ -123,6 +139,7 @@ export function tickOffShoppingItemByCode(
     items: items.map((item) => (item.id === target.id ? { ...item, checked: true } : item)),
     tickedOff: true,
     itemId: target.id,
+    dishName: target.dishName,
   };
 }
 

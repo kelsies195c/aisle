@@ -1,3 +1,4 @@
+import { fuzzyMatchIngredient } from "./meal";
 import type { ProductSummary } from "./off";
 import { matchProductAgainstProfile, type HouseholdProfile } from "./profile";
 import { tickOffShoppingItemByCode, type ShoppingListItem } from "./shopping-list";
@@ -53,7 +54,7 @@ export function processBasketScan(
   }
 
   const match = matchProductAgainstProfile(product, profile);
-  const tickResult = tickOffShoppingItemByCode(state.shoppingList, product);
+  const tickResult = tickOffShoppingItemByCode(state.shoppingList, product, fuzzyMatchIngredient);
   const existing = state.basket.find((b) => b.id === product.code);
 
   const entry: BasketItem = {

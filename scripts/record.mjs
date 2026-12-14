@@ -103,6 +103,33 @@ const TARGETS = [
       ],
     },
   },
+  {
+    id: "meal-mixed-household",
+    barcode: "meal",
+    barcodes: [],
+    mode: "meal",
+    question: "Saturday dinner for 4, Ada has a nut allergy, Can is vegan",
+    profile: {
+      people: [
+        { name: "Ada", allergies: ["Tree nuts", "Peanuts"], diets: [], avoidWords: [] },
+        { name: "Can", allergies: [], diets: ["Vegan"], avoidWords: [] },
+      ],
+    },
+  },
+  {
+    id: "meal-quick-weeknight",
+    barcode: "meal",
+    barcodes: [],
+    mode: "meal",
+    question: "Quick 20-minute weeknight dinner for 2",
+  },
+  {
+    id: "meal-cook-steps",
+    barcode: "meal",
+    barcodes: [],
+    mode: "meal",
+    question: "Give CookSteps for Creamy Chickpea and Tomato Pasta for 4 with timers and inline ingredient quantities",
+  },
 ];
 
 const fixtureProducts = JSON.parse(
@@ -207,6 +234,7 @@ async function recordOne(target) {
     body: JSON.stringify({
       question: target.question,
       products,
+      ...(target.mode ? { mode: target.mode } : {}),
       ...(target.profile ? { profile: target.profile } : {}),
     }),
   });

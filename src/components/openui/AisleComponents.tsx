@@ -1,12 +1,43 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useIsQueryLoading, useIsStreaming, useStateField } from "@openuidev/react-lang";
 import { TextContentWrapper } from "@openuidev/react-ui";
-import { AlertTriangle, Check, CheckCircle2, Info, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChefHat,
+  Clock,
+  Info,
+  Languages,
+  Loader2,
+  Minus,
+  Plus,
+  ShieldAlert,
+  ShoppingBag,
+  Users,
+} from "lucide-react";
 import { useAisleRuntime } from "../../lib/aisle-context";
-import type { SimilarProductItem } from "../../lib/off";
-import { EU_ALLERGENS } from "../../lib/profile";
+import { translateIngredientsText } from "../../lib/ask-client";
+import {
+  expandHighlightTermsForTranslation,
+  isForeignIngredientText,
+  t,
+} from "../../lib/i18n";
+import {
+  formatScaledQuantity,
+  isIngredientHaveIt,
+  parseDurationSeconds,
+  parseEaterToken,
+  scaleIngredientQuantity,
+  splitStepQuantities,
+  type CookStepItem,
+  type MealDish,
+} from "../../lib/meal";
+import type { ProductSummary, SimilarProductItem } from "../../lib/off";
+import { EMPTY_PROFILE, EU_ALLERGENS } from "../../lib/profile";
 import { NovaBadgeSvg, NutriScoreSvg } from "../NutriNovaBadges";
 import { ProductThumb } from "../ProductThumb";
+import { SwapComparisonCard } from "../SwapModal";
 
 // ─── Verdict ─────────────────────────────────────────────────────────────────
 
@@ -108,81 +139,154 @@ const ALLERGEN_RE = new RegExp(
   "giu",
 );
 
+function renderHighlightedIngredients(text: string, terms: string[]) {
+  if (!text) return null;
+  const n = text.length;
+  const isMark = new Uint8Array(n);
+  const isAllergen = new Uint8Array(n);
+
+  if (terms.length > 0) {
+    const re = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
+    for (const m of text.matchAll(re)) {
+      const start = m.index ?? 0;
+      const end = Math.min(n, start + m[0].length);
+      for (let i = start; i < end; i++) isMark[i] = 1;
+    }
+  }
+
+  for (const m of text.matchAll(ALLERGEN_RE)) {
+    const start = m.index ?? 0;
+    const end = Math.min(n, start + m[0].length);
+    for (let i = start; i < end; i++) isAllergen[i] = 1;
+  }
+
+  const out: Array<{ text: string; mark: boolean; allergen: boolean }> = [];
+  let runStart = 0;
+  for (let i = 1; i <= n; i++) {
+    if (i === n || isMark[i] !== isMark[runStart] || isAllergen[i] !== isAllergen[runStart]) {
+      out.push({
+        text: text.slice(runStart, i),
+        mark: isMark[runStart] === 1,
+        allergen: isAllergen[runStart] === 1,
+      });
+      runStart = i;
+    }
+  }
+
+  return out.map((part, i) => {
+    if (part.mark) {
+      return (
+        <mark
+          key={i}
+          className={
+            part.allergen
+              ? "aisle-ingredients__mark aisle-ingredients__allergen"
+              : "aisle-ingredients__mark"
+          }
+        >
+          {part.text}
+        </mark>
+      );
+    }
+    if (part.allergen) {
+      return (
+        <span key={i} className="aisle-ingredients__allergen">
+          {part.text}
+        </span>
+      );
+    }
+    return <React.Fragment key={i}>{part.text}</React.Fragment>;
+  });
+}
+
 export function IngredientTextView({ text, highlight }: { text: string; highlight: string[] }) {
-  const terms = useMemo(
+  const { lang = "en", liveEnabled = false } = useAisleRuntime();
+  const [showTranslated, setShowTranslated] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translatedCache, setTranslatedCache] = useState<{ key: string; text: string } | null>(null);
+
+  const isForeign = useMemo(() => isForeignIngredientText(text, lang), [text, lang]);
+  const cacheKey = `${lang}:${text}`;
+  const translatedText = translatedCache?.key === cacheKey ? translatedCache.text : null;
+
+  const baseTerms = useMemo(
     () => highlight.map((h) => h.trim()).filter(Boolean).sort((a, b) => b.length - a.length),
     [highlight],
   );
 
-  const parts = useMemo(() => {
-    if (!text) return [];
-    const n = text.length;
-    const isMark = new Uint8Array(n);
-    const isAllergen = new Uint8Array(n);
+  // Allergen matching always runs on the original text, and matched terms expand to highlight both.
+  const expandedTerms = useMemo(
+    () => expandHighlightTermsForTranslation(text, baseTerms, lang).sort((a, b) => b.length - a.length),
+    [text, baseTerms, lang],
+  );
 
-    if (terms.length > 0) {
-      const re = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
-      for (const m of text.matchAll(re)) {
-        const start = m.index ?? 0;
-        const end = Math.min(n, start + m[0].length);
-        for (let i = start; i < end; i++) isMark[i] = 1;
-      }
+  const handleToggleTranslate = async () => {
+    if (showTranslated) {
+      setShowTranslated(false);
+      return;
     }
-
-    for (const m of text.matchAll(ALLERGEN_RE)) {
-      const start = m.index ?? 0;
-      const end = Math.min(n, start + m[0].length);
-      for (let i = start; i < end; i++) isAllergen[i] = 1;
+    setShowTranslated(true);
+    if (translatedText) return;
+    setTranslating(true);
+    try {
+      const res = await translateIngredientsText({
+        text,
+        targetLang: lang,
+        liveEnabled,
+      });
+      setTranslatedCache({ key: cacheKey, text: res.translated });
+    } finally {
+      setTranslating(false);
     }
-
-    const out: Array<{ text: string; mark: boolean; allergen: boolean }> = [];
-    let runStart = 0;
-    for (let i = 1; i <= n; i++) {
-      if (i === n || isMark[i] !== isMark[runStart] || isAllergen[i] !== isAllergen[runStart]) {
-        out.push({
-          text: text.slice(runStart, i),
-          mark: isMark[runStart] === 1,
-          allergen: isAllergen[runStart] === 1,
-        });
-        runStart = i;
-      }
-    }
-    return out;
-  }, [text, terms]);
+  };
 
   return (
     <div className="aisle-ingredients aisle-reveal" data-testid="aisle-ingredients">
-      <div className="aisle-section-head">Declared ingredients</div>
-      <p className="aisle-ingredients__body">
-        {parts.length ? (
-          parts.map((part, i) => {
-            if (part.mark) {
-              return (
-                <mark
-                  key={i}
-                  className={
-                    part.allergen
-                      ? "aisle-ingredients__mark aisle-ingredients__allergen"
-                      : "aisle-ingredients__mark"
-                  }
-                >
-                  {part.text}
-                </mark>
-              );
-            }
-            if (part.allergen) {
-              return (
-                <span key={i} className="aisle-ingredients__allergen">
-                  {part.text}
-                </span>
-              );
-            }
-            return <React.Fragment key={i}>{part.text}</React.Fragment>;
-          })
-        ) : (
-          <span className="aisle-muted">No ingredients text listed on Open Food Facts.</span>
+      <div className="aisle-ingredients__head">
+        <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 0 }}>
+          {t(lang, "declaredIngredients")}
+        </div>
+        {isForeign && (
+          <button
+            type="button"
+            className={showTranslated ? "aisle-chip is-active" : "aisle-chip"}
+            onClick={() => void handleToggleTranslate()}
+            disabled={translating}
+            data-testid="translate-ingredients-btn"
+          >
+            {translating ? <Loader2 size={13} className="aisle-spin" /> : <Languages size={13} aria-hidden />}
+            <span>{showTranslated ? t(lang, "showOriginalBtn") : t(lang, "translateBtn")}</span>
+          </button>
         )}
-      </p>
+      </div>
+
+      {showTranslated && (
+        <div className="aisle-ingredients__translated-box" data-testid="ingredients-translated">
+          <div className="aisle-ingredients__sublabel">{t(lang, "translatedLabel")}</div>
+          <p className="aisle-ingredients__body">
+            {translating && !translatedText ? (
+              <span className="aisle-muted">Translating...</span>
+            ) : (
+              renderHighlightedIngredients(translatedText || text, expandedTerms)
+            )}
+          </p>
+        </div>
+      )}
+
+      <div data-testid="ingredients-original">
+        {showTranslated && (
+          <div className="aisle-ingredients__sublabel" style={{ marginTop: 8 }}>
+            {t(lang, "originalLabel")}
+          </div>
+        )}
+        <p className="aisle-ingredients__body">
+          {text ? (
+            renderHighlightedIngredients(text, baseTerms)
+          ) : (
+            <span className="aisle-muted">No ingredients text listed on Open Food Facts.</span>
+          )}
+        </p>
+      </div>
     </div>
   );
 }
@@ -901,6 +1005,541 @@ export function AisleTextView({ content, tone }: { content: string; tone?: strin
   return (
     <div className="aisle-text aisle-reveal">
       <TextContentWrapper textMarkdown={content} />
+    </div>
+  );
+}
+
+// ─── MealPlan, IngredientList, CookSteps, SwapIdea ───────────────────────────
+
+export interface MealDishInput {
+  name: string;
+  time: string;
+  servings: number;
+  eaters: string[];
+  summary?: string;
+}
+
+export interface IngredientItemInput {
+  name: string;
+  quantity: number | string;
+  unit: string;
+  aisle: string;
+  category?: string;
+}
+
+export interface CookStepInput {
+  instruction: string;
+  durationSeconds?: number;
+  durationLabel?: string;
+}
+
+export function MealPlanView({
+  title,
+  dishes,
+  note,
+}: {
+  title: string;
+  dishes: Array<{ props?: MealDishInput } | MealDishInput>;
+  note?: string;
+}) {
+  const { lang = "en", onSyncMealPlan, onStartCookMode } = useAisleRuntime();
+  const normalizedDishes: MealDish[] = useMemo(
+    () =>
+      dishes
+        .map((d) => ("props" in d && d.props ? d.props : (d as MealDishInput)))
+        .filter((d) => d && d.name)
+        .slice(0, 3)
+        .map((d) => ({
+          name: str(d.name),
+          time: str(d.time || "25 min"),
+          servings: typeof d.servings === "number" && d.servings > 0 ? d.servings : 4,
+          summary: d.summary ? str(d.summary) : undefined,
+          eaters: Array.isArray(d.eaters) ? d.eaters.map(str).filter(Boolean).map(parseEaterToken) : [],
+          ingredients: [],
+        })),
+    [dishes],
+  );
+
+  const lastSyncRef = useRef("");
+  useEffect(() => {
+    if (normalizedDishes.length === 0) return;
+    const sig = JSON.stringify({ title, dishes: normalizedDishes });
+    if (sig === lastSyncRef.current) return;
+    lastSyncRef.current = sig;
+    onSyncMealPlan?.(title || "Meal plan", normalizedDishes);
+  }, [title, normalizedDishes, onSyncMealPlan]);
+
+  return (
+    <div className="aisle-meal-plan aisle-reveal" data-testid="aisle-meal-plan">
+      <div className="aisle-meal-plan__bar" aria-hidden />
+      <h2 className="aisle-meal-plan__title">{title || "Meal plan"}</h2>
+      <div className="aisle-meal-plan__dishes">
+        {normalizedDishes.map((dish, idx) => (
+          <article key={`${dish.name}-${idx}`} className="aisle-meal-dish" data-testid="meal-dish-card">
+            <div className="aisle-meal-dish__head">
+              <h3 className="aisle-meal-dish__name">{dish.name}</h3>
+              <div className="aisle-meal-dish__meta">
+                <span className="aisle-tag">
+                  <Clock size={12} aria-hidden />
+                  <span>{dish.time}</span>
+                </span>
+                <span className="aisle-tag">
+                  <Users size={12} aria-hidden />
+                  <span>{dish.servings} servings</span>
+                </span>
+              </div>
+            </div>
+
+            {dish.summary && <p className="aisle-muted" style={{ margin: "4px 0 8px" }}>{dish.summary}</p>}
+
+            {dish.eaters.length > 0 && (
+              <div className="aisle-meal-dish__eaters" data-testid="meal-dish-eaters">
+                {dish.eaters.map((eater, eIdx) => (
+                  <span
+                    key={`${eater.name}-${eIdx}`}
+                    className={`aisle-eater-chip ${eater.ok ? "is-ok" : "is-fail"}`}
+                    data-testid="meal-eater-chip"
+                    title={eater.reason}
+                  >
+                    <span>{eater.ok ? "✓" : "✗"}</span>
+                    <span>{eater.name}</span>
+                    {eater.reason && <span className="aisle-eater-chip__reason">({eater.reason})</span>}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="aisle-meal-dish__foot">
+              <span className="aisle-meal-dish__disclaimer" data-testid="meal-dish-disclaimer">
+                {note?.trim() || t(lang, "mealDishNote")}
+              </span>
+              {onStartCookMode && (
+                <button
+                  type="button"
+                  className="aisle-btn-secondary"
+                  onClick={() => onStartCookMode(dish.name, dish.servings)}
+                  data-testid={`meal-cook-btn-${idx}`}
+                >
+                  <ChefHat size={15} aria-hidden />
+                  <span>{t(lang, "mealStartCooking")}</span>
+                </button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function IngredientListView({
+  dish,
+  servings,
+  items,
+}: {
+  dish: string;
+  servings: number;
+  items: Array<{ props?: IngredientItemInput } | IngredientItemInput>;
+}) {
+  const {
+    lang = "en",
+    history = [],
+    shoppingList = [],
+    activeMeal,
+    onAddMissingToList,
+    onSyncMealPlan,
+  } = useAisleRuntime();
+  const baseServings = servings > 0 ? servings : 4;
+  const [targetServings, setTargetServings] = useState(baseServings);
+  const [addedFeedback, setAddedFeedback] = useState(false);
+
+  const normalizedItems = useMemo(
+    () =>
+      items
+        .map((it) => ("props" in it && it.props ? it.props : (it as IngredientItemInput)))
+        .filter((it) => it && it.name)
+        .map((it, idx) => {
+          const parsedQty = typeof it.quantity === "number" ? it.quantity : Number(String(it.quantity).replace(/[^\d.]/g, "")) || 1;
+          return {
+            id: `${dish}-${idx}-${str(it.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+            name: str(it.name),
+            quantity: parsedQty,
+            unit: str(it.unit),
+            aisle: str(it.aisle || "Pantry & Bakery"),
+            category: it.category ? str(it.category) : undefined,
+          };
+        }),
+    [dish, items],
+  );
+
+  // Sync ingredients to active meal state for Store Mode tick-off & warnings
+  const lastIngSyncRef = useRef("");
+  useEffect(() => {
+    if (!dish || normalizedItems.length === 0) return;
+    const scaledList = normalizedItems.map((it) => ({
+      id: it.id,
+      name: it.name,
+      quantity: scaleIngredientQuantity(it.quantity, baseServings, targetServings),
+      unit: it.unit,
+      aisle: it.aisle,
+      category: it.category,
+    }));
+    const sig = JSON.stringify({ dish, targetServings, scaledList });
+    if (sig === lastIngSyncRef.current) return;
+    lastIngSyncRef.current = sig;
+    onSyncMealPlan?.(activeMeal?.title || "Meal plan", [
+      {
+        name: dish,
+        time: "25 min",
+        servings: targetServings,
+        eaters: [],
+        ingredients: scaledList,
+      },
+    ]);
+  }, [dish, normalizedItems, targetServings, baseServings, activeMeal?.title, onSyncMealPlan]);
+
+  const activeDish = useMemo(
+    () => activeMeal?.dishes.find((d) => d.name.toLowerCase() === dish.toLowerCase()),
+    [activeMeal, dish],
+  );
+
+  const enriched = useMemo(
+    () =>
+      normalizedItems.map((it) => {
+        const scaledQty = scaleIngredientQuantity(it.quantity, baseServings, targetServings);
+        const haveIt = isIngredientHaveIt(it.name, it.category ?? it.aisle, history, shoppingList);
+        const ticked = Boolean(
+          activeDish?.ingredients.find((ai) => ai.name.toLowerCase() === it.name.toLowerCase())?.ticked,
+        );
+        return { ...it, scaledQty, haveIt, ticked };
+      }),
+    [normalizedItems, baseServings, targetServings, history, shoppingList, activeDish],
+  );
+
+  const groupedByAisle = useMemo(() => {
+    const map = new Map<string, typeof enriched>();
+    for (const item of enriched) {
+      const bucket = map.get(item.aisle) ?? [];
+      bucket.push(item);
+      map.set(item.aisle, bucket);
+    }
+    return Array.from(map.entries());
+  }, [enriched]);
+
+  const missingItems = enriched.filter((it) => !it.haveIt);
+
+  const handleAddMissing = () => {
+    if (!onAddMissingToList || missingItems.length === 0) return;
+    onAddMissingToList(
+      dish,
+      missingItems.map((it) => ({
+        name: it.name,
+        quantity: formatScaledQuantity(it.scaledQty, it.unit),
+        aisle: it.aisle,
+        category: it.category || it.aisle,
+        dishName: dish,
+      })),
+    );
+    setAddedFeedback(true);
+    setTimeout(() => setAddedFeedback(false), 2000);
+  };
+
+  return (
+    <div className="aisle-ingredient-list aisle-reveal" data-testid="aisle-ingredient-list">
+      <div className="aisle-ingredient-list__head">
+        <div>
+          <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 2 }}>
+            {dish} — Ingredients
+          </div>
+          <span className="aisle-muted">
+            {missingItems.length} missing, {enriched.length - missingItems.length} {t(lang, "mealHaveIt")}
+          </span>
+        </div>
+
+        <div className="aisle-servings-ctrl" aria-label="Servings">
+          <button
+            type="button"
+            className="aisle-icon-btn"
+            onClick={() => setTargetServings((s) => Math.max(1, s - 1))}
+            aria-label="Decrease servings"
+            data-testid="servings-dec"
+          >
+            <Minus size={14} />
+          </button>
+          <span className="aisle-servings-ctrl__val" data-testid="servings-value">
+            {targetServings} srv
+          </span>
+          <button
+            type="button"
+            className="aisle-icon-btn"
+            onClick={() => setTargetServings((s) => Math.min(20, s + 1))}
+            aria-label="Increase servings"
+            data-testid="servings-inc"
+          >
+            <Plus size={14} />
+          </button>
+        </div>
+      </div>
+
+      <div className="aisle-ingredient-list__groups">
+        {groupedByAisle.map(([aisle, groupItems]) => (
+          <div key={aisle} className="aisle-ingredient-group">
+            <div className="aisle-ingredient-group__aisle">{aisle}</div>
+            {groupItems.map((item) => (
+              <div
+                key={item.id}
+                className={`aisle-ingredient-row${item.ticked ? " is-ticked" : ""}`}
+                data-testid="ingredient-row"
+              >
+                <span className="aisle-ingredient-row__qty" data-testid="ingredient-qty">
+                  {formatScaledQuantity(item.scaledQty, item.unit)}
+                </span>
+                <span className="aisle-ingredient-row__name">{item.name}</span>
+                {item.ticked && (
+                  <span className="aisle-ticked-tag" data-testid="ingredient-ticked">
+                    <Check size={12} aria-hidden />
+                    <span>ticked</span>
+                  </span>
+                )}
+                {item.haveIt && !item.ticked && (
+                  <span className="aisle-tag aisle-tag--have" data-testid="ingredient-have-it">
+                    {t(lang, "mealHaveIt")}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {onAddMissingToList && (
+        <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="aisle-btn-primary"
+            disabled={missingItems.length === 0}
+            onClick={handleAddMissing}
+            data-testid="add-missing-btn"
+          >
+            <ShoppingBag size={15} aria-hidden />
+            <span>
+              {addedFeedback
+                ? "Added!"
+                : missingItems.length === 0
+                  ? "All items covered"
+                  : `${t(lang, "mealAddMissing")} (${missingItems.length})`}
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CookStepsView({
+  dish,
+  servings,
+  steps,
+}: {
+  dish: string;
+  servings?: number;
+  steps: Array<{ props?: CookStepInput } | CookStepInput>;
+}) {
+  const { lang = "en", onStartCookMode } = useAisleRuntime();
+  const normalizedSteps: CookStepItem[] = useMemo(
+    () =>
+      steps
+        .map((s) => ("props" in s && s.props ? s.props : (s as CookStepInput)))
+        .filter((s) => s && s.instruction)
+        .map((s) => {
+          const instruction = str(s.instruction);
+          const parsedDur = parseDurationSeconds(instruction);
+          const durationSeconds =
+            typeof s.durationSeconds === "number" && s.durationSeconds > 0
+              ? s.durationSeconds
+              : parsedDur?.seconds;
+          const durationLabel = s.durationLabel ? str(s.durationLabel) : parsedDur?.label;
+          return { instruction, durationSeconds, durationLabel };
+        }),
+    [steps],
+  );
+
+  return (
+    <div className="aisle-cook-preview aisle-reveal" data-testid="aisle-cook-steps">
+      <div className="aisle-cook-preview__head">
+        <div>
+          <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 2 }}>
+            {dish || "Cook steps"}
+          </div>
+          <span className="aisle-muted">
+            {normalizedSteps.length} steps{servings ? ` · ${servings} servings` : ""}
+          </span>
+        </div>
+        {onStartCookMode && (
+          <button
+            type="button"
+            className="aisle-btn-primary"
+            onClick={() => onStartCookMode(dish || "Cook", servings ?? 4, normalizedSteps)}
+            data-testid="open-cook-mode-btn"
+          >
+            <ChefHat size={16} aria-hidden />
+            <span>{t(lang, "mealStartCooking")}</span>
+          </button>
+        )}
+      </div>
+
+      <ol className="aisle-cook-preview__list">
+        {normalizedSteps.map((step, idx) => (
+          <li key={idx} className="aisle-cook-preview__item">
+            <span>
+              {splitStepQuantities(step.instruction).map((seg, sIdx) =>
+                seg.isQty ? (
+                  <strong key={sIdx} className="aisle-qty-inline">
+                    {seg.text}
+                  </strong>
+                ) : (
+                  <React.Fragment key={sIdx}>{seg.text}</React.Fragment>
+                ),
+              )}
+            </span>
+            {step.durationLabel && (
+              <span className="aisle-tag" style={{ marginLeft: 8 }}>
+                <Clock size={12} aria-hidden />
+                <span>{step.durationLabel}</span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function SwapIdeaView({
+  currentName,
+  currentBrand,
+  currentSugar,
+  currentNova,
+  currentNutriscore,
+  swapName,
+  swapBrand,
+  swapSugar,
+  swapNova,
+  swapNutriscore,
+  reason,
+}: {
+  currentName: string;
+  currentBrand?: string;
+  currentSugar?: string;
+  currentNova?: number;
+  currentNutriscore?: string;
+  swapName: string;
+  swapBrand?: string;
+  swapSugar?: string;
+  swapNova?: number;
+  swapNutriscore?: string;
+  reason: string;
+}) {
+  const { products: activeProducts, profile = EMPTY_PROFILE, onAddToList } = useAisleRuntime();
+
+  const parseNum = (s?: string): number | null => {
+    if (!s) return null;
+    const m = s.match(/(\d+(?:\.\d+)?)/);
+    return m ? Number(m[1]) : null;
+  };
+  const parseNs = (s?: string): ProductSummary["nutriscore"] => {
+    const c = (s ?? "").trim().toLowerCase();
+    return c === "a" || c === "b" || c === "c" || c === "d" || c === "e" ? c : null;
+  };
+  const parseNova = (n?: number): ProductSummary["nova"] =>
+    n === 1 || n === 2 || n === 3 || n === 4 ? n : null;
+
+  const matchedCurrent = activeProducts?.find(
+    (p) => p.name.toLowerCase() === currentName.toLowerCase(),
+  );
+
+  const currentProd: ProductSummary = matchedCurrent ?? {
+    code: currentName,
+    name: currentName,
+    brand: currentBrand || "",
+    quantity: "",
+    imageUrl: null,
+    nutriscore: parseNs(currentNutriscore),
+    nova: parseNova(currentNova),
+    allergens: [],
+    traces: [],
+    ingredientsText: "",
+    additives: [],
+    categories: [],
+    primaryCategory: "foods",
+    palmOil: "unknown",
+    vegan: "unknown",
+    nutriments: {
+      energyKcal: null,
+      sugars: parseNum(currentSugar),
+      salt: null,
+      saturatedFat: null,
+      fat: null,
+      fiber: null,
+      proteins: null,
+    },
+  };
+
+  const swapProd: ProductSummary = {
+    code: `swap:${swapName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    name: swapName,
+    brand: swapBrand || "",
+    quantity: "",
+    imageUrl: null,
+    nutriscore: parseNs(swapNutriscore),
+    nova: parseNova(swapNova),
+    allergens: [],
+    traces: [],
+    ingredientsText: "",
+    additives: [],
+    categories: [],
+    primaryCategory: matchedCurrent?.primaryCategory || "foods",
+    palmOil: "unknown",
+    vegan: "unknown",
+    nutriments: {
+      energyKcal: null,
+      sugars: parseNum(swapSugar),
+      salt: null,
+      saturatedFat: null,
+      fat: null,
+      fiber: null,
+      proteins: null,
+    },
+  };
+
+  return (
+    <div className="aisle-swap-idea aisle-reveal" data-testid="aisle-swap-idea">
+      <SwapComparisonCard
+        current={currentProd}
+        candidate={swapProd}
+        profile={profile}
+        candidateLabel="Swap option"
+        reason={reason}
+      />
+      {onAddToList && (
+        <div style={{ marginTop: 10 }}>
+          <button
+            type="button"
+            className="aisle-btn-secondary"
+            onClick={() =>
+              onAddToList({
+                name: swapProd.name,
+                brand: swapProd.brand,
+                category: swapProd.primaryCategory,
+                product: swapProd,
+              })
+            }
+          >
+            <Plus size={15} aria-hidden />
+            <span>Add {swapProd.name} to list</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

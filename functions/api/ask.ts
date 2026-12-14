@@ -151,7 +151,13 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
     return jsonError(400, { error: "Expected a JSON object." });
   }
 
-  const record = parsed as { question?: unknown; products?: unknown; profile?: unknown };
+  const record = parsed as {
+    question?: unknown;
+    products?: unknown;
+    profile?: unknown;
+    lang?: unknown;
+    mode?: unknown;
+  };
   if (typeof record.question !== "string" || !record.question.trim()) {
     return jsonError(400, { error: "question is required." });
   }
@@ -162,7 +168,32 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
     });
   }
 
-  if (!Array.isArray(record.products) || record.products.length === 0 || record.products.length > 12) {
+  const mode =
+    record.mode === "meal" || record.mode === "weekly" || record.mode === "translate"
+      ? record.mode
+      : "ask";
+
+  const LANG_NAMES: Record<string, string> = {
+    en: "English",
+    tr: "Turkish",
+    de: "German",
+    fr: "French",
+    es: "Spanish",
+    hi: "Hindi",
+  };
+  const langCode = typeof record.lang === "string" && record.lang in LANG_NAMES ? record.lang : "en";
+  const langName = LANG_NAMES[langCode] ?? "English";
+
+  const productsArr = Array.isArray(record.products) ? record.products : [];
+  if (mode === "meal") {
+    if (productsArr.length > 12) {
+      return jsonError(400, { error: "products must contain at most 12 product objects." });
+    }
+  } else if (mode === "translate") {
+    if (productsArr.length > 12) {
+      return jsonError(400, { error: "products must contain at most 12 product objects." });
+    }
+  } else if (!Array.isArray(record.products) || productsArr.length === 0 || productsArr.length > 12) {
     return jsonError(400, { error: "products must contain 1 to 12 product objects." });
   }
 
@@ -238,7 +269,18 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
 
   const base = apiBase.replace(/\/$/, "");
   const upstreamUrl = base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
-  const userMessage = `Question: ${question}${profileContext}\n\nProducts JSON:\n${JSON.stringify(record.products)}`;
+  const langRule =
+    langCode === "en"
+      ? ""
+      : `\nLanguage requirement: Write all user-visible labels, titles, reasons, dish names, ingredients, steps, and notes in ${langName} (${langCode}). Keep openui-lang component names, enum keywords, and $variable identifiers in English.`;
+
+  const isTranslate = mode === "translate";
+  const systemContent = isTranslate
+    ? `You are a literal grocery-label translator. Translate the provided ingredients list accurately into ${langName} (${langCode}). Output ONLY the translated ingredients text with no commentary, no quotes, and no markdown.`
+    : getSystemPrompt();
+  const userMessage = isTranslate
+    ? `Translate into ${langName}:\n${question}`
+    : `Question: ${question}${profileContext}${langRule}\n\nProducts JSON:\n${JSON.stringify(productsArr)}`;
 
   let upstream: Response;
   try {
@@ -254,7 +296,7 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
         max_tokens: MAX_TOKENS,
         temperature: 0.1,
         messages: [
-          { role: "system", content: getSystemPrompt() },
+          { role: "system", content: systemContent },
           { role: "user", content: userMessage },
         ],
       }),

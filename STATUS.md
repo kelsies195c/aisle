@@ -1,24 +1,25 @@
 # Aisle Status
 
-Honest inventory of Phase 1 + Phase 2 + Phase 3 + Phase 4 + Phase 5 capabilities.
+Honest inventory of Phase 1 through Phase 6 capabilities.
 
 ## What works
 
-- **Barcode scan & shelf-label camera screen:** Camera barcode scanner (`BarcodeDetector` API with `@zxing/browser` fallback) framed like a shelf label (`3 px` ink border, yellow `"Point at the barcode"` corner tag, animated scan line with `prefers-reduced-motion` static fallback, flash on read, and printer reveal on the scanned card). Clear guidance with photo-label and demo fallbacks appears when no camera is present or permission is denied. Manual barcode entry and Open Food Facts name search (`cgi/search.pl`) also work, and trailing `"e"` / `"℮"` estimate marks are stripped from pack quantities (`"400 g e"` → `"400 g"`).
-- **Store mode (continuous scanning):** Dedicated `"Store mode"` view keeps the camera open continuously (and lets users tap demo shelf items without a camera). Scanned products drop into a bottom basket strip with red/amber/green household check indicators, short beep/vibration (`navigator.vibrate`, muted in automated tests), 3-second duplicate suppression, and automatic shopping list tick-off with a `"ticked off your list"` tag. `"Check my basket"` evaluates all basket items at once via `/api/ask` into an OpenUI `BasketTable` (product × concern with matched words).
-- **Household people & quick-add guests:** `localStorage`-persisted multi-person profile (automatically migrating legacy v1 single profiles to `"Me"`), 14 EU allergens, 7 diet preferences, custom avoid-words, temporary `"Guest"` quick-add with one allergen (cleared on demand), and a skippable 3-step first-run household setup sheet reachable later from Home or the Household modal. Every product shows per-person chips (`Name ✓` / `✗` / `!`) with tap-to-reveal reasons, the model receives `people[]`, and multi-person/guest questions render `PeopleMatrix(people[], products[], cells[])`.
-- **One-tap swap:** `"Swap for better"` on every product card and shopping list row queries the same Open Food Facts category with 0 model calls, excludes products failing the household check, ranks by Nutri-Score → sugar → NOVA, shows a side-by-side mini `NutrientCompare` + per-person chips, and replaces the item on `"Swap"`.
-- **Official-style Nutri-Score & NOVA SVGs:** Pure SVG 5-letter Nutri-Score A–E band (enlarged/outlined active letter) and 1–4 NOVA group badge used across product cards, search results, shopping list rows, `ProductList`, `NutrientCompare`, and Swap modal.
-- **Label stack & mobile scroll-into-view:** Answers for the current product stack behind the front label (`6 px` offset, up to 4 visible), switchable by tap, tab, or horizontal swipe (`200 ms` slide), with a `"N screens for this product"` counter and capped `localStorage` label history. On mobile (`< 1024 px`), the answer label scrolls into view when streaming starts.
-- **Product imagery & offline OCR:** Open Food Facts `ProductThumb` with zero-shift placeholders and lazy/eager loading, plus offline `tesseract.js` photo-to-ingredients OCR served from `/public/tesseract/` (zero CDN requests).
-- **Shopping list receipt & OpenUI workspace:** Aisle-grouped local shopping list receipt (`max 420 px` with zig-zag edge, copy/share, OpenUI `Mutation("addToList", ...)`), streamed OpenUI Lang into `@openuidev/react-lang` `Renderer` (`"Printing, N parts so far"` / `"Printed in X.X s"`, docked `360 px` JetBrains Mono OpenUI drawer on desktop), and `FilterChips` zero-model-call OFF re-query.
+- **Barcode scan & shelf-label camera screen:** Camera barcode scanner (`BarcodeDetector` API with `@zxing/browser` fallback) framed like a shelf label (`3 px` ink border, yellow `"Point at the barcode"` corner tag, animated scan line with `prefers-reduced-motion` static fallback, flash on read, and printer reveal on the scanned card). Manual barcode entry, Open Food Facts name search (`cgi/search.pl`), and offline `tesseract.js` label-photo OCR (`/public/tesseract/`, zero CDN requests) also work.
+- **Meal mode (plan → shop → cook):**
+  - **Plan:** Dedicated `"Meal"` tab with prompt input, voice mic, and quick-tap chips (guests, time, budget feel, cuisine). Outputs OpenUI `MealPlan` (1–3 dishes, per-person ✓/✗ row, time, servings, and `"Suggested recipe, check ingredients against your packs"` disclaimer) plus `IngredientList` per dish.
+  - **Ingredients to list:** Live servings scaler (`-` / `+`), aisle grouping, automatic `"have it"` badges from recent scans and the shopping list, and `"Add missing to list"` (`Mutation("addMissingToList", ...)`), tagging added items with the dish name.
+  - **Shop:** Store mode fuzzy-matches scanned products against recipe ingredients to tick them off, and displays a red alert naming the dish and person if a scanned item fails an eater of that dish.
+  - **Cook:** Full-screen `CookSteps` / Cook mode showing one step at a time at the `44/72` type scale with inline highlighted ingredient quantities, per-step duration timers (multiple concurrent countdown tags), large Back/Next buttons, Screen Wake Lock API when supported, and optional `"Hey, next"` Web Speech API control (off by default, with mic toggle).
+- **Weekly basket report (`This week`):** Computed locally from 7-day scan history and shopping list (0 model calls): items scanned, average sugar per 100 g, NOVA 4 share, and Nutri-Score A–E band chart. `"Ideas"` requests 3 factual label-based `SwapIdea` cards rendered with the shared `SwapComparisonCard` component.
+- **Languages & foreign-label translation:** Header language picker (`EN`, `TR`, `DE`, `FR`, `ES`, `HI`) auto-detected from `navigator.language`, UI dictionary with English fallback, language-aware `/api/ask` responses, and a `"Translate"` toggle on foreign `IngredientText` labels that runs allergen matching on the original text and highlights matched words in both original and translated text.
+- **Voice question:** Mic button next to the ask box (and meal prompt) using Web Speech API `SpeechRecognition` with live transcript and send-on-pause, hidden when unsupported.
+- **Store mode, household people, swaps & label stack:** Continuous scanning with 3 s duplicate suppression, `BasketTable`, multi-person & guest `PeopleMatrix`, 0-model-call `Swap for better`, Nutri-Score/NOVA SVGs, and swipeable label stack (`LabelStack`).
 - **Rate limits & secret safety:** Env-configurable caps via `AISLE_PER_IP_HOUR` (default `30`/hour per IP) and `AISLE_PER_DAY` (default `500`/day global), 400-char prompt limit, 16 KB body limit, API key kept server-side and redacted from streamed errors.
-- **PWA & verification:** `manifest.webmanifest`, PNG/SVG icons, `public/sw.js` caching, verified at `390 px` and `1280 px` in light and dark modes (14 screenshots under `docs/shots/`).
-- **Tests:** 41 Vitest unit/component tests, Playwright smoke test, Playwright recorded E2E (including swap → list replacement, Store mode 3-item basket → `BasketTable`, `PeopleMatrix`, label stack, Nutri-Score/NOVA SVGs, and offline Tesseract OCR), and Playwright live streaming E2E against `wrangler pages dev` (193 streamed chunks).
+- **Tests:** 46 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6 E2E (screenshots at `390 px` and `1280 px` light/dark under `docs/shots/`), and Playwright live streaming E2E against `wrangler pages dev`.
 
 ## What is recorded
 
-- `recordings/` contains 13 multi-chunk live-recorded OpenUI Lang streams captured from `qwen3-next-80b-instruct` via `wrangler pages dev` (each preserving `model` and `recordedAt`):
+- `recordings/` contains 16 multi-chunk live-recorded OpenUI Lang streams captured from `qwen3-next-80b-instruct` via `wrangler pages dev` (each preserving `model` and `recordedAt`):
   - `nutella-hazelnut.json`, `nutella-less-sugar.json`, `nutella-price-100g.json`
   - `cocacola-additives.json`
   - `weetabix-less-sugar.json`
@@ -27,10 +28,11 @@ Honest inventory of Phase 1 + Phase 2 + Phase 3 + Phase 4 + Phase 5 capabilities
   - `oatdrink-allergens.json`
   - `nutella-vs-biscoff.json`, `nutella-vs-oatdrink.json`
   - `basket-check.json`, `nutella-people-matrix.json`, `nutella-guest-question.json`
-- Arbitrary custom questions in offline/recorded mode fall back to deterministic template builders in `src/lib/recordings.ts` when no exact or fuzzy recording matches.
+  - `meal-mixed-household.json`, `meal-quick-weeknight.json`, `meal-cook-steps.json`
+- Arbitrary custom questions, weekly swap ideas, and non-English answers in offline/recorded mode fall back to deterministic template builders in `src/lib/recordings.ts`.
 
 ## What is partial
 
-- **OCR nutrition values:** Label photo OCR extracts ingredients text and E-number additives, not structured per-100 g nutrition tables (Nutri-Score/NOVA remain `—` on photographed products unless looked up by barcode).
-- **Camera barcode scanning in CI:** Headless Chromium has no physical camera, so live camera frame decoding is verified via error-handling tests and Store mode's demo-shelf tap-to-basket fallback.
+- **OCR nutrition values:** Label photo OCR extracts ingredients text and E-number additives, not structured per-100 g nutrition tables.
+- **Camera & Web Speech in headless CI:** Headless Chromium lacks physical camera/microphone input, so camera scanning uses demo-shelf fallbacks in E2E and Web Speech API behavior is verified via UI presence/toggle tests and unit tests.
 - **KV quota binding:** `wrangler.toml` keeps `AISLE_QUOTA` commented out until provisioned for production; local dev uses `InMemoryQuotaStore`.

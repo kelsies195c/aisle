@@ -73,12 +73,34 @@ export const AISLE_TOOLS: ToolSpec[] = [
       },
       required: ["name"],
     },
-    outputSchema: {
+      outputSchema: {
       type: "object",
       properties: {
         ok: { type: "boolean" },
         name: { type: "string" },
         aisle: { type: "string" },
+      },
+    },
+    annotations: { readOnlyHint: false },
+  },
+  {
+    name: "addMissingToList",
+    description:
+      "Add missing meal ingredients to the user's shopping list, grouped by aisle and tagged with the dish name (runs in browser, 0 model calls).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dish: { type: "string" },
+        items: { type: "array", items: { type: "object" } },
+      },
+      required: ["dish", "items"],
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        ok: { type: "boolean" },
+        dish: { type: "string" },
+        addedCount: { type: "number" },
       },
     },
     annotations: { readOnlyHint: false },
@@ -143,6 +165,33 @@ note = Text("Matched words come directly from declared ingredients and allergen 
 root = Stack([verdict, matrix])
 verdict = Verdict("contains", "NOT OK FOR MAYA OR GUEST", ["Nutella contains HAZELNUTS (tree nuts) and skimmed MILK powder"], "Check the pack; labels change.")
 matrix = PeopleMatrix(["Me", "Maya (milk)", "Guest (peanuts)"], ["Nutella", "Alpro Oat Drink"], ["ok", "ok", "contains: milk", "ok", "ok", "ok"])`,
+
+  `Example 8 — Meal plan ("Saturday dinner for 4, Ada has a nut allergy, Can is vegan"):
+root = Stack([plan, ing1, addMutBtn1])
+d1 = MealDish("Creamy Chickpea & Tomato Pasta", "25 min", 4, ["Ada: ✓", "Can: ✓"], "Nut-free, dairy-free pasta with oat cream and basil.")
+plan = MealPlan("Saturday Dinner for 4", [d1], "Suggested recipe, check ingredients against your packs")
+i1 = IngredientItem("Penne pasta", 400, "g", "Pantry & Bakery", "pasta")
+i2 = IngredientItem("Canned chickpeas", 400, "g", "Pantry & Bakery", "chickpeas")
+i3 = IngredientItem("Chopped tomatoes", 400, "g", "Pantry & Bakery", "tomatoes")
+i4 = IngredientItem("Oat drink", 200, "ml", "Dairy & Plant Milks", "oat milk")
+i5 = IngredientItem("Fresh basil", 20, "g", "Produce", "herbs")
+ing1 = IngredientList("Creamy Chickpea & Tomato Pasta", 4, [i1, i2, i3, i4, i5])
+addMut = Mutation("addMissingToList", {dish: "Creamy Chickpea & Tomato Pasta", items: [{name: "Penne pasta", quantity: 400, unit: "g", aisle: "Pantry & Bakery"}, {name: "Canned chickpeas", quantity: 400, unit: "g", aisle: "Pantry & Bakery"}, {name: "Chopped tomatoes", quantity: 400, unit: "g", aisle: "Pantry & Bakery"}, {name: "Oat drink", quantity: 200, unit: "ml", aisle: "Dairy & Plant Milks"}, {name: "Fresh basil", quantity: 20, unit: "g", aisle: "Produce"}]})
+addMutBtn1 = Button("Add missing to list", Action([@Run(addMut)]), "primary")`,
+
+  `Example 9 — Cook steps ("Cook steps for Creamy Chickpea & Tomato Pasta for 4"):
+root = Stack([cook])
+s1 = CookStep("Boil 400 g penne pasta in salted water for 10 min until al dente.", 600, "10 min")
+s2 = CookStep("Simmer 400 g chopped tomatoes and 400 g chickpeas with 200 ml oat drink for 8 min.", 480, "8 min")
+s3 = CookStep("Toss drained pasta into the sauce with 20 g fresh basil and serve warm.")
+cook = CookSteps("Creamy Chickpea & Tomato Pasta", 4, [s1, s2, s3])`,
+
+  `Example 10 — Weekly swap ideas ("Suggest 3 factual swaps for this week"):
+root = Stack([verdict, sw1, sw2, sw3])
+verdict = Verdict("info", "3 LABEL-BASED SWAP IDEAS", ["Based on declared sugar, Nutri-Score, and NOVA group on your scanned labels", "Factual label comparisons only; not dietary advice."])
+sw1 = SwapIdea("Nutella", "Ferrero", "56.3 g", 4, "e", "Pure peanut butter", "Jardin Bio étic", "5.1 g", 1, "b", "Declared sugar drops from 56.3 g to 5.1 g per 100 g; NOVA 4 to NOVA 1.")
+sw2 = SwapIdea("Coca-Cola Original", "Coca-Cola", "10.6 g", 4, "e", "Sparkling mineral water", "Any", "0 g", 1, "a", "0 g sugar per 100 ml and NOVA 1 instead of NOVA 4.")
+sw3 = SwapIdea("Pringles Original", "Pringles", "1.4 g", 4, "d", "Lightly salted corn cakes", "Wholegrain", "0.8 g", 3, "b", "Fewer additives and lower saturated fat per 100 g.")`,
 ];
 
 const GUIDE = [
@@ -150,6 +199,9 @@ const GUIDE = [
   "SAFETY & FACTUALITY: Never give medical, clinical, or personal health advice. Report ONLY declared label facts, ingredients, allergen/trace tags, Nutri-Score, and NOVA group as published in the product JSON. For allergy or household-profile questions, ALWAYS end the Verdict with the note \"Check the pack; labels change.\".",
   "HOUSEHOLD PEOPLE: If `Household profile JSON` (with `people[]`) is provided, check the product's declared allergens, traces, ingredients, and diet tags against each person's allergies, diets, and avoid-list words. When asked about multiple people, household members, or guests (e.g. \"Is this OK for Saturday's guests?\"), render `PeopleMatrix(people[], products[], cells[])` with cell values \"ok\", \"contains\", or \"may_contain\".",
   "BASKET CHECK: When checking multiple basket items at once (e.g. \"Check my basket\"), render `Verdict(...)` followed by `BasketTable(concerns[], rows[])` with one `BasketRow(product, cells[])` per product showing matched concern words.",
+  "MEAL MODE: When asked to plan a meal or dinner, output `MealPlan(title, [d1, ...], \"Suggested recipe, check ingredients against your packs\")` with 1–3 `MealDish` cards, plus one `IngredientList(dish, servings, [i1, ...])` per dish (with numeric `quantity`, `unit`, and supermarket `aisle`), and `Mutation(\"addMissingToList\", ...)` if appropriate. Never make health claims.",
+  "COOK STEPS: When asked for cooking steps or instructions for a dish, output `CookSteps(dish, servings, [s1, ...])` where each `CookStep` includes inline ingredient quantities (e.g. `400 g`, `200 ml`) and `durationSeconds` + `durationLabel` whenever a step has a timer duration.",
+  "WEEKLY SWAPS: When asked for weekly basket swap ideas, output `Verdict(\"info\", ...)` and 3 `SwapIdea(...)` statements comparing declared label facts (sugar, Nutri-Score, NOVA) with no health or medical advice.",
   "STREAMING ORDER: Write `root = Stack([...])` as the VERY FIRST line so the shell renders immediately, then `$selected = \"\"` (if using FilterChips), then `Query(...)` / `Mutation(...)` statements, then components top-to-bottom. Every statement sits on its own line (`name = Expression`).",
   "POSITIONS & REFERENCES: Arguments are strictly positional (never `key: value`). Sub-components like `CompareRow` must be assigned to their own statement (`r1 = CompareRow(...)`) and listed in `[r1, r2, ...]`. Every defined name except `root` MUST be referenced from `root` (or via `Button(..., Action([@Run(mutName)]))` for a Mutation).",
   "SHOPPING LIST MUTATION: When the user asks to add to list or when a quick save action helps on a product verdict, you can bind `addMut = Mutation(\"addToList\", {code: \"<code>\", name: \"<name>\", brand: \"<brand>\", category: \"<primaryCategory>\"})` and `addBtn = Button(\"Add to shopping list\", Action([@Run(addMut)]), \"secondary\")`.",

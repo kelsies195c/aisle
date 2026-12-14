@@ -1,0 +1,2154 @@
+{
+  "id": "meal-quick-weeknight",
+  "barcode": "meal",
+  "question": "Quick 20-minute weeknight dinner for 2",
+  "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
+  "chunks": [
+    {
+      "dt": 0,
+      "chunk": "root ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Stack"
+    },
+    {
+      "dt": 0,
+      "chunk": "(["
+    },
+    {
+      "dt": 0,
+      "chunk": "plan"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " ing"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 8,
+      "chunk": " add"
+    },
+    {
+      "dt": 0,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 0,
+      "chunk": "Btn"
+    },
+    {
+      "dt": 1,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "d"
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 7,
+      "chunk": " ="
+    },
+    {
+      "dt": 3,
+      "chunk": " Meal"
+    },
+    {
+      "dt": 6,
+      "chunk": "D"
+    },
+    {
+      "dt": 7,
+      "chunk": "ish"
+    },
+    {
+      "dt": 3,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Quick"
+    },
+    {
+      "dt": 5,
+      "chunk": " Veg"
+    },
+    {
+      "dt": 5,
+      "chunk": "gie"
+    },
+    {
+      "dt": 5,
+      "chunk": " Stir"
+    },
+    {
+      "dt": 5,
+      "chunk": "-F"
+    },
+    {
+      "dt": 5,
+      "chunk": "ry"
+    },
+    {
+      "dt": 6,
+      "chunk": " with"
+    },
+    {
+      "dt": 5,
+      "chunk": " Rice"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 7,
+      "chunk": "0"
+    },
+    {
+      "dt": 3,
+      "chunk": " min"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " "
+    },
+    {
+      "dt": 6,
+      "chunk": "2"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " [\""
+    },
+    {
+      "dt": 6,
+      "chunk": "Me"
+    },
+    {
+      "dt": 3,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " ✓"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Guest"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " ✓"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "St"
+    },
+    {
+      "dt": 5,
+      "chunk": "ir"
+    },
+    {
+      "dt": 5,
+      "chunk": "-f"
+    },
+    {
+      "dt": 5,
+      "chunk": "ried"
+    },
+    {
+      "dt": 5,
+      "chunk": " seasonal"
+    },
+    {
+      "dt": 4,
+      "chunk": " vegetables"
+    },
+    {
+      "dt": 6,
+      "chunk": " with"
+    },
+    {
+      "dt": 3,
+      "chunk": " soy"
+    },
+    {
+      "dt": 5,
+      "chunk": " sauce"
+    },
+    {
+      "dt": 5,
+      "chunk": " and"
+    },
+    {
+      "dt": 5,
+      "chunk": " brown"
+    },
+    {
+      "dt": 5,
+      "chunk": " rice"
+    },
+    {
+      "dt": 5,
+      "chunk": ".\")\n"
+    },
+    {
+      "dt": 6,
+      "chunk": "plan"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Meal"
+    },
+    {
+      "dt": 6,
+      "chunk": "Plan"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 7,
+      "chunk": "Quick"
+    },
+    {
+      "dt": 3,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 6,
+      "chunk": "-M"
+    },
+    {
+      "dt": 4,
+      "chunk": "in"
+    },
+    {
+      "dt": 6,
+      "chunk": " Week"
+    },
+    {
+      "dt": 4,
+      "chunk": "night"
+    },
+    {
+      "dt": 6,
+      "chunk": " Dinner"
+    },
+    {
+      "dt": 4,
+      "chunk": " for"
+    },
+    {
+      "dt": 6,
+      "chunk": " "
+    },
+    {
+      "dt": 4,
+      "chunk": "2"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " ["
+    },
+    {
+      "dt": 6,
+      "chunk": "d"
+    },
+    {
+      "dt": 6,
+      "chunk": "1"
+    },
+    {
+      "dt": 3,
+      "chunk": "],"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "S"
+    },
+    {
+      "dt": 6,
+      "chunk": "uggested"
+    },
+    {
+      "dt": 5,
+      "chunk": " recipe"
+    },
+    {
+      "dt": 6,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " check"
+    },
+    {
+      "dt": 7,
+      "chunk": " ingredients"
+    },
+    {
+      "dt": 5,
+      "chunk": " against"
+    },
+    {
+      "dt": 4,
+      "chunk": " your"
+    },
+    {
+      "dt": 5,
+      "chunk": " packs"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "i"
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 4,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 5,
+      "chunk": "Item"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 7,
+      "chunk": "Brown"
+    },
+    {
+      "dt": 3,
+      "chunk": " rice"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 6,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "g"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "P"
+    },
+    {
+      "dt": 5,
+      "chunk": "antry"
+    },
+    {
+      "dt": 5,
+      "chunk": " &"
+    },
+    {
+      "dt": 6,
+      "chunk": " Bakery"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "rice"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 4,
+      "chunk": "i"
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 5,
+      "chunk": "Item"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 7,
+      "chunk": "Bro"
+    },
+    {
+      "dt": 5,
+      "chunk": "ccoli"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 7,
+      "chunk": "5"
+    },
+    {
+      "dt": 4,
+      "chunk": "0"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "g"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 4,
+      "chunk": "duce"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "veget"
+    },
+    {
+      "dt": 6,
+      "chunk": "ables"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 6,
+      "chunk": "i"
+    },
+    {
+      "dt": 4,
+      "chunk": "3"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 5,
+      "chunk": "Item"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Bell"
+    },
+    {
+      "dt": 6,
+      "chunk": " pepper"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "g"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 3,
+      "chunk": "duce"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "veget"
+    },
+    {
+      "dt": 5,
+      "chunk": "ables"
+    },
+    {
+      "dt": 6,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "i"
+    },
+    {
+      "dt": 5,
+      "chunk": "4"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 5,
+      "chunk": "Item"
+    },
+    {
+      "dt": 6,
+      "chunk": "(\""
+    },
+    {
+      "dt": 6,
+      "chunk": "Car"
+    },
+    {
+      "dt": 5,
+      "chunk": "rot"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "g"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 4,
+      "chunk": "duce"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "veget"
+    },
+    {
+      "dt": 5,
+      "chunk": "ables"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "i"
+    },
+    {
+      "dt": 5,
+      "chunk": "5"
+    },
+    {
+      "dt": 6,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 6,
+      "chunk": "Item"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "S"
+    },
+    {
+      "dt": 6,
+      "chunk": "oy"
+    },
+    {
+      "dt": 5,
+      "chunk": " sauce"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "3"
+    },
+    {
+      "dt": 4,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "ml"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "P"
+    },
+    {
+      "dt": 5,
+      "chunk": "antry"
+    },
+    {
+      "dt": 5,
+      "chunk": " &"
+    },
+    {
+      "dt": 5,
+      "chunk": " Bakery"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "cond"
+    },
+    {
+      "dt": 5,
+      "chunk": "iments"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "i"
+    },
+    {
+      "dt": 5,
+      "chunk": "6"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 6,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 5,
+      "chunk": "Item"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Gar"
+    },
+    {
+      "dt": 5,
+      "chunk": "lic"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \"\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 5,
+      "chunk": "duce"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "ar"
+    },
+    {
+      "dt": 4,
+      "chunk": "omatic"
+    },
+    {
+      "dt": 5,
+      "chunk": "s"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 4,
+      "chunk": "i"
+    },
+    {
+      "dt": 5,
+      "chunk": "7"
+    },
+    {
+      "dt": 6,
+      "chunk": " ="
+    },
+    {
+      "dt": 4,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 5,
+      "chunk": "Item"
+    },
+    {
+      "dt": 8,
+      "chunk": "(\""
+    },
+    {
+      "dt": 3,
+      "chunk": "O"
+    },
+    {
+      "dt": 4,
+      "chunk": "live"
+    },
+    {
+      "dt": 5,
+      "chunk": " oil"
+    },
+    {
+      "dt": 8,
+      "chunk": "\","
+    },
+    {
+      "dt": 2,
+      "chunk": " "
+    },
+    {
+      "dt": 6,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "5"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "ml"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 7,
+      "chunk": "P"
+    },
+    {
+      "dt": 4,
+      "chunk": "antry"
+    },
+    {
+      "dt": 4,
+      "chunk": " &"
+    },
+    {
+      "dt": 5,
+      "chunk": " Bakery"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "o"
+    },
+    {
+      "dt": 6,
+      "chunk": "ils"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "ing"
+    },
+    {
+      "dt": 6,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 5,
+      "chunk": "List"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 7,
+      "chunk": "Quick"
+    },
+    {
+      "dt": 3,
+      "chunk": " Veg"
+    },
+    {
+      "dt": 5,
+      "chunk": "gie"
+    },
+    {
+      "dt": 5,
+      "chunk": " Stir"
+    },
+    {
+      "dt": 5,
+      "chunk": "-F"
+    },
+    {
+      "dt": 6,
+      "chunk": "ry"
+    },
+    {
+      "dt": 5,
+      "chunk": " with"
+    },
+    {
+      "dt": 6,
+      "chunk": " Rice"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " "
+    },
+    {
+      "dt": 3,
+      "chunk": "2"
+    },
+    {
+      "dt": 7,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " ["
+    },
+    {
+      "dt": 5,
+      "chunk": "i"
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 6,
+      "chunk": " i"
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " i"
+    },
+    {
+      "dt": 5,
+      "chunk": "3"
+    },
+    {
+      "dt": 6,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " i"
+    },
+    {
+      "dt": 5,
+      "chunk": "4"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 6,
+      "chunk": " i"
+    },
+    {
+      "dt": 5,
+      "chunk": "5"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " i"
+    },
+    {
+      "dt": 5,
+      "chunk": "6"
+    },
+    {
+      "dt": 6,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " i"
+    },
+    {
+      "dt": 5,
+      "chunk": "7"
+    },
+    {
+      "dt": 6,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 4,
+      "chunk": "add"
+    },
+    {
+      "dt": 5,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 4,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Mutation"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "add"
+    },
+    {
+      "dt": 5,
+      "chunk": "Missing"
+    },
+    {
+      "dt": 5,
+      "chunk": "ToList"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " {"
+    },
+    {
+      "dt": 5,
+      "chunk": "dish"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 7,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "Quick"
+    },
+    {
+      "dt": 5,
+      "chunk": " Veg"
+    },
+    {
+      "dt": 5,
+      "chunk": "gie"
+    },
+    {
+      "dt": 5,
+      "chunk": " Stir"
+    },
+    {
+      "dt": 5,
+      "chunk": "-F"
+    },
+    {
+      "dt": 5,
+      "chunk": "ry"
+    },
+    {
+      "dt": 7,
+      "chunk": " with"
+    },
+    {
+      "dt": 3,
+      "chunk": " Rice"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 3,
+      "chunk": " items"
+    },
+    {
+      "dt": 6,
+      "chunk": ":"
+    },
+    {
+      "dt": 4,
+      "chunk": " [{"
+    },
+    {
+      "dt": 5,
+      "chunk": "name"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Brown"
+    },
+    {
+      "dt": 5,
+      "chunk": " rice"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " quantity"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 6,
+      "chunk": " "
+    },
+    {
+      "dt": 4,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " unit"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "g"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "P"
+    },
+    {
+      "dt": 5,
+      "chunk": "antry"
+    },
+    {
+      "dt": 5,
+      "chunk": " &"
+    },
+    {
+      "dt": 5,
+      "chunk": " Bakery"
+    },
+    {
+      "dt": 6,
+      "chunk": "\"},"
+    },
+    {
+      "dt": 3,
+      "chunk": " {"
+    },
+    {
+      "dt": 5,
+      "chunk": "name"
+    },
+    {
+      "dt": 4,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "Bro"
+    },
+    {
+      "dt": 4,
+      "chunk": "ccoli"
+    },
+    {
+      "dt": 14,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " quantity"
+    },
+    {
+      "dt": 1,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "5"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 6,
+      "chunk": ","
+    },
+    {
+      "dt": 6,
+      "chunk": " unit"
+    },
+    {
+      "dt": 3,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "g"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 5,
+      "chunk": "duce"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"},"
+    },
+    {
+      "dt": 5,
+      "chunk": " {"
+    },
+    {
+      "dt": 6,
+      "chunk": "name"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "Bell"
+    },
+    {
+      "dt": 5,
+      "chunk": " pepper"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " quantity"
+    },
+    {
+      "dt": 4,
+      "chunk": ":"
+    },
+    {
+      "dt": 6,
+      "chunk": " "
+    },
+    {
+      "dt": 4,
+      "chunk": "1"
+    },
+    {
+      "dt": 6,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " unit"
+    },
+    {
+      "dt": 6,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "g"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 5,
+      "chunk": "duce"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"},"
+    },
+    {
+      "dt": 5,
+      "chunk": " {"
+    },
+    {
+      "dt": 6,
+      "chunk": "name"
+    },
+    {
+      "dt": 4,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "Car"
+    },
+    {
+      "dt": 5,
+      "chunk": "rot"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 8,
+      "chunk": " quantity"
+    },
+    {
+      "dt": 1,
+      "chunk": ":"
+    },
+    {
+      "dt": 6,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " unit"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "g"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 3,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 7,
+      "chunk": " \""
+    },
+    {
+      "dt": 3,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 6,
+      "chunk": "duce"
+    },
+    {
+      "dt": 7,
+      "chunk": "\"},"
+    },
+    {
+      "dt": 3,
+      "chunk": " {"
+    },
+    {
+      "dt": 5,
+      "chunk": "name"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "S"
+    },
+    {
+      "dt": 5,
+      "chunk": "oy"
+    },
+    {
+      "dt": 8,
+      "chunk": " sauce"
+    },
+    {
+      "dt": 1,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " quantity"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "3"
+    },
+    {
+      "dt": 6,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 7,
+      "chunk": " unit"
+    },
+    {
+      "dt": 4,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "ml"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "P"
+    },
+    {
+      "dt": 4,
+      "chunk": "antry"
+    },
+    {
+      "dt": 5,
+      "chunk": " &"
+    },
+    {
+      "dt": 5,
+      "chunk": " Bakery"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"},"
+    },
+    {
+      "dt": 5,
+      "chunk": " {"
+    },
+    {
+      "dt": 5,
+      "chunk": "name"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Gar"
+    },
+    {
+      "dt": 4,
+      "chunk": "lic"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " quantity"
+    },
+    {
+      "dt": 4,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " unit"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \"\","
+    },
+    {
+      "dt": 6,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 5,
+      "chunk": "duce"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"},"
+    },
+    {
+      "dt": 5,
+      "chunk": " {"
+    },
+    {
+      "dt": 5,
+      "chunk": "name"
+    },
+    {
+      "dt": 6,
+      "chunk": ":"
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "O"
+    },
+    {
+      "dt": 7,
+      "chunk": "live"
+    },
+    {
+      "dt": 3,
+      "chunk": " oil"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " quantity"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": "5"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 6,
+      "chunk": " unit"
+    },
+    {
+      "dt": 5,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "ml"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 6,
+      "chunk": ":"
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 9,
+      "chunk": "P"
+    },
+    {
+      "dt": 5,
+      "chunk": "antry"
+    },
+    {
+      "dt": 4,
+      "chunk": " &"
+    },
+    {
+      "dt": 2,
+      "chunk": " Bakery"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"}"
+    },
+    {
+      "dt": 5,
+      "chunk": "]})\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "add"
+    },
+    {
+      "dt": 7,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 5,
+      "chunk": "Btn"
+    },
+    {
+      "dt": 6,
+      "chunk": "1"
+    },
+    {
+      "dt": 6,
+      "chunk": " ="
+    },
+    {
+      "dt": 2,
+      "chunk": " Button"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Add"
+    },
+    {
+      "dt": 7,
+      "chunk": " missing"
+    },
+    {
+      "dt": 3,
+      "chunk": " to"
+    },
+    {
+      "dt": 6,
+      "chunk": " list"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " Action"
+    },
+    {
+      "dt": 8,
+      "chunk": "(["
+    },
+    {
+      "dt": 1,
+      "chunk": "@"
+    },
+    {
+      "dt": 5,
+      "chunk": "Run"
+    },
+    {
+      "dt": 6,
+      "chunk": "(add"
+    },
+    {
+      "dt": 5,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 5,
+      "chunk": ")]"
+    },
+    {
+      "dt": 4,
+      "chunk": "),"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "primary"
+    },
+    {
+      "dt": 6,
+      "chunk": "\")"
+    }
+  ]
+}

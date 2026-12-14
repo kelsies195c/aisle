@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import { Renderer } from "@openuidev/react-lang";
 import type { ParseResult } from "@openuidev/lang-core";
-import { ArrowLeft, Check, Loader2, ShoppingBasket, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Loader2, ShieldAlert, ShoppingBasket, Sparkles, Trash2, X } from "lucide-react";
 import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-context";
 import { askAisle } from "../lib/ask-client";
 import { playScanFeedback, processBasketScan, type BasketItem } from "../lib/basket";
 import { library } from "../lib/library";
+import { tickMealAndCheckEaters, type ActiveMealPlan, type MealScanWarning } from "../lib/meal";
 import { DEMO_PRODUCTS, fetchProductByBarcode, type ProductSummary } from "../lib/off";
 import { trimProfileForModel, type HouseholdProfile } from "../lib/profile";
 import type { ShoppingListItem } from "../lib/shopping-list";
@@ -20,6 +21,8 @@ export function StoreModeScreen({
   setBasket,
   shoppingList,
   setShoppingList,
+  activeMeal,
+  onUpdateMeal,
   profile,
   liveEnabled,
   modelName,
@@ -34,6 +37,8 @@ export function StoreModeScreen({
   setBasket: React.Dispatch<React.SetStateAction<BasketItem[]>>;
   shoppingList: ShoppingListItem[];
   setShoppingList: (next: ShoppingListItem[]) => void;
+  activeMeal?: ActiveMealPlan | null;
+  onUpdateMeal?: (next: ActiveMealPlan | null) => void;
   profile: HouseholdProfile;
   liveEnabled: boolean;
   modelName?: string;
@@ -47,6 +52,8 @@ export function StoreModeScreen({
   const lastScanAtRef = useRef<Record<string, number>>({});
   const [loadingCode, setLoadingCode] = useState<string | null>(null);
   const [latestItem, setLatestItem] = useState<BasketItem | null>(basket[0] ?? null);
+  const [mealWarnings, setMealWarnings] = useState<MealScanWarning[]>([]);
+  const [latestMealTick, setLatestMealTick] = useState<string | null>(null);
 
   const [checkingBasket, setCheckingBasket] = useState(false);
   const [basketProgram, setBasketProgram] = useState("");
@@ -89,6 +96,22 @@ export function StoreModeScreen({
           setShoppingList(outcome.shoppingList);
           onToast(`${product.name} — ticked off your list`);
         }
+
+        const mealOutcome = tickMealAndCheckEaters(activeMeal ?? null, product, profile);
+        if (mealOutcome.updatedMeal && mealOutcome.updatedMeal !== activeMeal) {
+          onUpdateMeal?.(mealOutcome.updatedMeal);
+        }
+        if (mealOutcome.tickedIngredients.length > 0) {
+          const first = mealOutcome.tickedIngredients[0];
+          setLatestMealTick(`${first.ingredientName} (${first.dishName})`);
+          if (!outcome.tickedOffList) {
+            onToast(`${product.name} — ticked ${first.ingredientName} for ${first.dishName}`);
+          }
+        } else {
+          setLatestMealTick(null);
+        }
+        setMealWarnings(mealOutcome.warnings);
+
         if (outcome.entry) {
           setLatestItem(outcome.entry);
         }
@@ -99,7 +122,7 @@ export function StoreModeScreen({
         setLoadingCode(null);
       }
     },
-    [basket, onToast, profile, setBasket, setShoppingList, shoppingList],
+    [activeMeal, basket, onToast, onUpdateMeal, profile, setBasket, setShoppingList, shoppingList],
   );
 
   const handleCheckBasket = async () => {
@@ -211,6 +234,22 @@ export function StoreModeScreen({
         </div>
 
         <div className="aisle-store-mode__right">
+          {mealWarnings.length > 0 && (
+            <div className="aisle-meal-warning" role="alert" data-testid="meal-person-warning">
+              <ShieldAlert size={18} aria-hidden />
+              <div>
+                {mealWarnings.map((w, idx) => (
+                  <div key={`${w.dishName}-${w.personName}-${idx}`}>
+                    <strong>
+                      {w.dishName} — {w.personName}:
+                    </strong>{" "}
+                    {w.headline}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {latestItem && (
             <div
               key={`${latestItem.id}-${latestItem.scannedAt}`}
@@ -242,6 +281,12 @@ export function StoreModeScreen({
                 <div className="aisle-ticked-tag" data-testid="store-latest-ticked">
                   <Check size={13} aria-hidden />
                   <span>Ticked off your list</span>
+                </div>
+              )}
+              {latestMealTick && (
+                <div className="aisle-ticked-tag" data-testid="store-latest-meal-ticked">
+                  <Check size={13} aria-hidden />
+                  <span>Recipe ingredient ticked: {latestMealTick}</span>
                 </div>
               )}
               <div className="aisle-store-latest__status">{latestItem.headline}</div>

@@ -12,15 +12,22 @@ import {
   AdditiveCardView,
   AisleTextView,
   BasketTableView,
+  CookStepsView,
   FilterChipsView,
+  IngredientListView,
   IngredientTextView,
+  MealPlanView,
   NutrientCompareView,
   PeopleMatrixView,
   PricePer100gView,
   ProductListView,
+  SwapIdeaView,
   VerdictView,
   type BasketRowInput,
   type CompareRowInput,
+  type CookStepInput,
+  type IngredientItemInput,
+  type MealDishInput,
 } from "../components/openui/AisleComponents";
 
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
@@ -203,6 +210,134 @@ export const PeopleMatrix = defineComponent({
   ),
 });
 
+export const MealDish = defineComponent({
+  name: "MealDish",
+  description:
+    'One dish inside MealPlan: name, time (e.g. "25 min"), servings (number), eaters (per-person array like ["Ada: ok", "Can: ✗ (dairy)"]), and optional factual summary.',
+  props: z.object({
+    name: z.string(),
+    time: z.string(),
+    servings: z.number(),
+    eaters: z.array(z.string()),
+    summary: z.string().optional(),
+  }),
+  component: () => null,
+});
+
+export const MealPlan = defineComponent({
+  name: "MealPlan",
+  description:
+    'Meal planner card with 1–3 dishes, each showing time, servings, per-person ✓/✗ status, and "Suggested recipe, check ingredients against your packs".',
+  props: z.object({
+    title: z.string(),
+    dishes: z.array(MealDish.ref),
+    note: z.string().optional(),
+  }),
+  component: ({ props }) => (
+    <MealPlanView
+      title={str(props.title)}
+      dishes={(Array.isArray(props.dishes) ? props.dishes : []) as Array<{ props?: MealDishInput } | MealDishInput>}
+      note={props.note == null ? undefined : str(props.note)}
+    />
+  ),
+});
+
+export const IngredientItem = defineComponent({
+  name: "IngredientItem",
+  description:
+    'One ingredient inside IngredientList: name, numeric quantity (for servings scaling), unit (e.g. "g", "ml", "tbsp", ""), aisle group (e.g. "Produce", "Pantry & Bakery", "Dairy & Plant Milks"), and optional category.',
+  props: z.object({
+    name: z.string(),
+    quantity: z.union([z.number(), z.string()]),
+    unit: z.string(),
+    aisle: z.string(),
+    category: z.string().optional(),
+  }),
+  component: () => null,
+});
+
+export const IngredientList = defineComponent({
+  name: "IngredientList",
+  description:
+    "Scalable ingredient list for a dish, grouped by aisle with automatic 'have it' status and 'Add missing to list' action.",
+  props: z.object({
+    dish: z.string(),
+    servings: z.number(),
+    items: z.array(IngredientItem.ref),
+  }),
+  component: ({ props }) => (
+    <IngredientListView
+      dish={str(props.dish)}
+      servings={typeof props.servings === "number" ? props.servings : 4}
+      items={(Array.isArray(props.items) ? props.items : []) as Array<{ props?: IngredientItemInput } | IngredientItemInput>}
+    />
+  ),
+});
+
+export const CookStep = defineComponent({
+  name: "CookStep",
+  description:
+    'One cooking step inside CookSteps: instruction (with inline ingredient quantities like "400 g pasta"), optional durationSeconds (e.g. 600), and optional durationLabel (e.g. "10 min").',
+  props: z.object({
+    instruction: z.string(),
+    durationSeconds: z.number().optional(),
+    durationLabel: z.string().optional(),
+  }),
+  component: () => null,
+});
+
+export const CookSteps = defineComponent({
+  name: "CookSteps",
+  description:
+    "Step-by-step cooking screen with inline ingredient quantities, step timers, and full-screen cook mode launcher.",
+  props: z.object({
+    dish: z.string(),
+    servings: z.number().optional(),
+    steps: z.array(CookStep.ref),
+  }),
+  component: ({ props }) => (
+    <CookStepsView
+      dish={str(props.dish)}
+      servings={typeof props.servings === "number" ? props.servings : undefined}
+      steps={(Array.isArray(props.steps) ? props.steps : []) as Array<{ props?: CookStepInput } | CookStepInput>}
+    />
+  ),
+});
+
+export const SwapIdea = defineComponent({
+  name: "SwapIdea",
+  description:
+    "Factual swap comparison card between a current scanned product and a lower-sugar/fewer-additives alternative based on label facts.",
+  props: z.object({
+    currentName: z.string(),
+    currentBrand: z.string().optional(),
+    currentSugar: z.string().optional(),
+    currentNova: z.number().optional(),
+    currentNutriscore: z.string().optional(),
+    swapName: z.string(),
+    swapBrand: z.string().optional(),
+    swapSugar: z.string().optional(),
+    swapNova: z.number().optional(),
+    swapNutriscore: z.string().optional(),
+    reason: z.string(),
+  }),
+  component: ({ props }) => (
+    <SwapIdeaView
+      currentName={str(props.currentName)}
+      currentBrand={props.currentBrand == null ? undefined : str(props.currentBrand)}
+      currentSugar={props.currentSugar == null ? undefined : str(props.currentSugar)}
+      currentNova={typeof props.currentNova === "number" ? props.currentNova : undefined}
+      currentNutriscore={props.currentNutriscore == null ? undefined : str(props.currentNutriscore)}
+      swapName={str(props.swapName)}
+      swapBrand={props.swapBrand == null ? undefined : str(props.swapBrand)}
+      swapSugar={props.swapSugar == null ? undefined : str(props.swapSugar)}
+      swapNova={typeof props.swapNova === "number" ? props.swapNova : undefined}
+      swapNutriscore={props.swapNutriscore == null ? undefined : str(props.swapNutriscore)}
+      reason={str(props.reason)}
+    />
+  ),
+});
+
 // ── Standard primitives (rendered with @openuidev/react-ui) ──
 
 export const Text = defineComponent({
@@ -282,6 +417,10 @@ const blockRefs = [
   ProductList.ref,
   AdditiveCard.ref,
   PricePer100g.ref,
+  MealPlan.ref,
+  IngredientList.ref,
+  CookSteps.ref,
+  SwapIdea.ref,
   Text.ref,
   Tag.ref,
   Button.ref,
@@ -355,6 +494,13 @@ export const library = createLibrary({
     ProductList,
     AdditiveCard,
     PricePer100g,
+    MealPlan,
+    MealDish,
+    IngredientList,
+    IngredientItem,
+    CookSteps,
+    CookStep,
+    SwapIdea,
     Text,
     Tag,
     Button,
@@ -368,10 +514,20 @@ export const library = createLibrary({
     },
     {
       name: "Comparison & Basket",
-      components: ["NutrientCompare", "CompareRow", "BasketTable", "BasketRow"],
+      components: ["NutrientCompare", "CompareRow", "BasketTable", "BasketRow", "SwapIdea"],
       notes: [
         "- Put each CompareRow as its own statement before or after NutrientCompare.",
         "- Put each BasketRow as its own statement and list them in BasketTable.",
+      ],
+    },
+    {
+      name: "Meal Mode (Plan, Ingredients, Cook)",
+      components: ["MealPlan", "MealDish", "IngredientList", "IngredientItem", "CookSteps", "CookStep"],
+      notes: [
+        '- Put each MealDish as its own statement and pass them in MealPlan(title, [d1, ...]).',
+        '- Put each IngredientItem as its own statement and pass them in IngredientList(dish, servings, [i1, ...]).',
+        '- Put each CookStep as its own statement and pass them in CookSteps(dish, servings, [s1, ...]).',
+        '- Always include "Suggested recipe, check ingredients against your packs" on MealPlan.',
       ],
     },
     {
