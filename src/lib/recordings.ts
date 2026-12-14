@@ -19,7 +19,15 @@ import { lookupAdditive } from "./additives";
 import type { AskMode } from "./ask-client";
 import type { SupportedLang } from "./i18n";
 import type { ProductSummary } from "./off";
-import { isPersonConfigured, personDisplayName, personMidName, type HouseholdProfile, type TrimmedProfile } from "./profile";
+import {
+  isPersonConfigured,
+  personDisplayName,
+  personMidName,
+  trimProfileForModel,
+  type HouseholdProfile,
+  type TrimmedPerson,
+  type TrimmedProfile,
+} from "./profile";
 import { lookupSubstitutes } from "./substitutes";
 
 export interface RecordingChunk {
@@ -734,7 +742,36 @@ export function suggestedQuestionsFor(
   return [q1, q2, q3];
 }
 
-/** Question of the recorded "Is this OK for everyone?" answer for a product, if one exists. */
-export function householdRecordingQuestion(barcode: string): string | null {
+/** The household the bundled "people-matrix" answer was recorded for (see scripts/record.mjs). */
+export const RECORDED_HOUSEHOLD: TrimmedPerson[] = [
+  { name: "You", allergies: ["Tree nuts"], diets: [], avoidWords: [] },
+  { name: "Maya", allergies: ["Milk"], diets: [], avoidWords: [] },
+  { name: "Guest (Peanuts)", allergies: ["Peanuts"], diets: [], avoidWords: [], isGuest: true },
+];
+
+/** True only when the current household has exactly the recorded people (names and constraints). */
+export function householdMatchesRecording(profile: HouseholdProfile, recorded: TrimmedPerson[] = RECORDED_HOUSEHOLD): boolean {
+  const current = trimProfileForModel(profile)?.people ?? [];
+  if (current.length !== recorded.length) return false;
+  const norm = (xs: string[]) => [...xs].map((x) => x.trim().toLowerCase()).sort().join("|");
+  return current.every((p, i) => {
+    const r = recorded[i];
+    return (
+      p.name === r.name &&
+      norm(p.allergies) === norm(r.allergies) &&
+      norm(p.diets) === norm(r.diets) &&
+      norm(p.avoidWords) === norm(r.avoidWords) &&
+      Boolean(p.isGuest) === Boolean(r.isGuest)
+    );
+  });
+}
+
+/**
+ * Question of the recorded "Is this OK for everyone?" answer for a product, if one exists
+ * AND the current household is exactly the household it was recorded for. Otherwise null,
+ * so the app never auto-plays an answer that names people who are not in the household.
+ */
+export function householdRecordingQuestion(barcode: string, profile: HouseholdProfile): string | null {
+  if (!householdMatchesRecording(profile)) return null;
   return RECORDINGS.find((r) => r.id.includes("people-matrix") && r.barcode === barcode)?.question ?? null;
 }

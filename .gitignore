@@ -6,3 +6,8 @@ dist/
 test-results/
 playwright-report/
 /public/tesseract/
+/video/out/
+/video/takes/
+/video/work/
+/video/film/node_modules
+/video/film/public/clips/

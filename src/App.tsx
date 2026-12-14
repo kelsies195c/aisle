@@ -978,7 +978,7 @@ export function App() {
   useEffect(() => {
     if (products.length !== 1 || pendingAsk || comparePickerOpen) return;
     if (!isProfileConfigured(profile)) return;
-    const question = householdRecordingQuestion(products[0].code);
+    const question = householdRecordingQuestion(products[0].code, profile);
     if (!question) return;
     const key = productKeyFor(products);
     if (labelsForProductKey(labelHistory, key).length > 0) return;
