@@ -1,0 +1,11 @@
+{
+  "id": "oatdrink-allergens",
+  "barcode": "5411188124689",
+  "question": "Can my kid with a hazelnut allergy eat this?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([verdict, ingredients])\n" },
+    { "dt": 35, "chunk": "verdict = Verdict(\"clear\", \"NO HAZELNUT LISTED\", [\"No nuts or hazelnut traces are declared on Open Food Facts\", \"Declared allergen tag: gluten (from oats 8.7%)\"], \"Check the pack; labels change.\")\n" },
+    { "dt": 30, "chunk": "ingredients = IngredientText(\"Oat base (water, oats 8.7%), chicory root fiber, sunflower oil, calcium carbonate, sea salt, stabilizer (gellan gum), vitamins (B2 [riboflavin], B12 [cyanocobalamin], D [ergocalciferol]).\", [\"oats\"])" }
+  ]
+}

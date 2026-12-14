@@ -1,0 +1,15 @@
+{
+  "id": "weetabix-less-sugar",
+  "barcode": "5010029229110",
+  "question": "Is there one with less sugar?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([verdict, card])\n" },
+    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"17 g SUGAR PER 100 g\", [\"Weetabix Crispy Minis Chocolate Chip has Nutri-Score B, 10 g fibre, and 10 g protein per 100 g\", \"Tap filters below to search breakfast cereals directly on Open Food Facts\"])\n" },
+    { "dt": 30, "chunk": "$selected = \"\"\n" },
+    { "dt": 30, "chunk": "q = Query(\"similar\", {category: \"breakfast-cereals\", sortBy: \"sugars_asc\", filters: $selected}, {products: [], category: \"breakfast-cereals\", totalFetched: 0})\n" },
+    { "dt": 30, "chunk": "filters = FilterChips([\"no_palm_oil\", \"vegan\", \"nutriscore_ab\", \"low_sugar\"], $selected)\n" },
+    { "dt": 30, "chunk": "list = ProductList(q)\n" },
+    { "dt": 25, "chunk": "card = Card([filters, list])" }
+  ]
+}

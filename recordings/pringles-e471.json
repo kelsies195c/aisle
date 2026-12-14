@@ -1,0 +1,12 @@
+{
+  "id": "pringles-e471",
+  "barcode": "5053990156009",
+  "question": "What is E471?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([verdict, additive, ingredients])\n" },
+    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"E471 IS AN EMULSIFIER\", [\"Declared in Pringles Original ingredients as émulsifiant (E471)\", \"Helps blend potato starch, oil, and water evenly\"])\n" },
+    { "dt": 35, "chunk": "additive = AdditiveCard(\"E471\", \"Mono- and diglycerides of fatty acids\", \"Emulsifier / stabilizer\", \"Synthetic fats made from glycerol and fatty acids (often plant oils like palm or rapeseed, occasionally animal fat; check vegan label).\")\n" },
+    { "dt": 30, "chunk": "ingredients = IngredientText(\"Pommes de terre déshydratées, huiles végétales (tournesol, palme, mais) en proportion variable, farine de blé, farine de mais, farine de riz, maltodextrine, émulsifiant (E471), sel, colorant (norbixine de rocou).\", [\"E471\", \"émulsifiant\"])" }
+  ]
+}

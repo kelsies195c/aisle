@@ -1,0 +1,17 @@
+{
+  "id": "nutella-hazelnut",
+  "barcode": "3017620422003",
+  "question": "Can my kid with a hazelnut allergy eat this?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([verdict, ingredients, altCard])\n" },
+    { "dt": 35, "chunk": "verdict = Verdict(\"contains\", \"CONTAINS HAZELNUT\", [\"Ingredients declare HAZELNUTS (13%)\", \"Allergens list nuts, milk, and soybeans\"], \"Check the pack; labels change.\")\n" },
+    { "dt": 35, "chunk": "ingredients = IngredientText(\"sugar, palm oil, HAZELNUTS (13%), skimmed MILK powder (8.7%), low-fat cocoa (7.4%), emulsifiers: lecithins (SOYA), vanillin.\", [\"HAZELNUTS\", \"MILK\", \"SOYA\"])\n" },
+    { "dt": 30, "chunk": "$selected = \"\"\n" },
+    { "dt": 30, "chunk": "q = Query(\"similar\", {category: \"sweet-spreads\", sortBy: \"sugars_asc\", filters: $selected}, {products: [], category: \"sweet-spreads\", totalFetched: 0})\n" },
+    { "dt": 30, "chunk": "altTitle = Text(\"Browse spreads on Open Food Facts (tap filters to refine):\", \"lead\")\n" },
+    { "dt": 30, "chunk": "filters = FilterChips([\"no_palm_oil\", \"vegan\", \"nutriscore_ab\"], $selected)\n" },
+    { "dt": 30, "chunk": "list = ProductList(q)\n" },
+    { "dt": 25, "chunk": "altCard = Card([altTitle, filters, list])" }
+  ]
+}

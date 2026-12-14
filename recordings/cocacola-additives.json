@@ -1,0 +1,12 @@
+{
+  "id": "cocacola-additives",
+  "barcode": "5449000000996",
+  "question": "What is E150d and how much sugar is in this?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([verdict, additive, ingredients])\n" },
+    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"10.9 g SUGAR / 100 ml · E150d COLOUR\", [\"Nutri-Score E and NOVA 4 as declared\", \"Contains caramel colour E150d and phosphoric acid\"])\n" },
+    { "dt": 35, "chunk": "additive = AdditiveCard(\"E150d\", \"Sulfite ammonia caramel\", \"Colour (dark brown)\", \"Caramel colouring made with sulfite and ammonium compounds; commonly used in colas.\")\n" },
+    { "dt": 30, "chunk": "ingredients = IngredientText(\"Agua carbonatada, azúcar, colorante (E-150d), acidulante (ácido fosfórico), aromas naturales (contiene cafeína).\", [\"E-150d\", \"azúcar\", \"cafeína\"])" }
+  ]
+}

@@ -1,0 +1,331 @@
+import {
+  createLibrary,
+  defineComponent,
+  reactive,
+  useFormName,
+  useIsStreaming,
+  useTriggerAction,
+  type ActionPlan,
+} from "@openuidev/react-lang";
+import { z } from "zod/v4";
+import {
+  AdditiveCardView,
+  AisleTextView,
+  FilterChipsView,
+  IngredientTextView,
+  NutrientCompareView,
+  OpenUIButton,
+  OpenUICard,
+  OpenUITag,
+  PricePer100gView,
+  ProductListView,
+  VerdictView,
+  type CompareRowInput,
+} from "../components/openui/AisleComponents";
+
+const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
+const strs = (v: unknown) => (Array.isArray(v) ? v.map(str) : []);
+
+// ── Domain components ──
+
+export const Verdict = defineComponent({
+  name: "Verdict",
+  description:
+    'Big verdict banner at the top of the screen. status: "contains" (allergen present) | "clear" (none listed) | "may_contain" (traces) | "info" (neutral summary). reasons: 1-4 factual bullet points from the product label. note: short reminder (e.g. "Check the pack; labels change.").',
+  props: z.object({
+    status: z.enum(["contains", "clear", "may_contain", "info"]),
+    title: z.string(),
+    reasons: z.array(z.string()),
+    note: z.string().optional(),
+  }),
+  component: ({ props }) => (
+    <VerdictView
+      status={str(props.status)}
+      title={str(props.title)}
+      reasons={strs(props.reasons)}
+      note={props.note == null ? undefined : str(props.note)}
+    />
+  ),
+});
+
+export const IngredientText = defineComponent({
+  name: "IngredientText",
+  description:
+    "Shows the declared ingredients text with risky or queried words highlighted. highlight is an array of exact substrings to highlight (e.g. [\"HAZELNUTS\", \"MILK\"]).",
+  props: z.object({
+    text: z.string(),
+    highlight: z.array(z.string()),
+  }),
+  component: ({ props }) => (
+    <IngredientTextView text={str(props.text)} highlight={strs(props.highlight)} />
+  ),
+});
+
+export const CompareRow = defineComponent({
+  name: "CompareRow",
+  description:
+    "One row in NutrientCompare: nutrient name, string values per product (with units), and optional 0-based winner index (omit or -1 on a tie).",
+  props: z.object({
+    nutrient: z.string(),
+    values: z.array(z.string()),
+    winner: z.number().optional(),
+  }),
+  component: () => null,
+});
+
+export const NutrientCompare = defineComponent({
+  name: "NutrientCompare",
+  description:
+    "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked.",
+  props: z.object({
+    products: z.array(z.string()),
+    rows: z.array(CompareRow.ref),
+  }),
+  component: ({ props }) => (
+    <NutrientCompareView
+      products={strs(props.products)}
+      rows={(Array.isArray(props.rows) ? props.rows : []) as Array<{ props?: CompareRowInput } | CompareRowInput>}
+    />
+  ),
+});
+
+export const FilterChips = defineComponent({
+  name: "FilterChips",
+  description:
+    'Interactive filter chips bound to a reactive $selected string (e.g. $selected = ""). Supported option values: "no_palm_oil", "vegan", "nutriscore_ab", "low_sugar". Tapping a chip updates $selected and re-runs the Query with 0 model calls.',
+  props: z.object({
+    options: z.array(z.string()),
+    selected: reactive(z.string()),
+  }),
+  component: ({ props }) => (
+    <FilterChipsView options={strs(props.options)} selectedProp={props.selected} />
+  ),
+});
+
+export const ProductList = defineComponent({
+  name: "ProductList",
+  description:
+    'Ranked list of similar products bound directly to a Query("similar", ...) result. Pass the Query variable directly (e.g. ProductList(q)).',
+  props: z.object({
+    query: z.any(),
+  }),
+  component: ({ props }) => <ProductListView query={props.query} />,
+});
+
+export const AdditiveCard = defineComponent({
+  name: "AdditiveCard",
+  description:
+    "Explains a food additive (E-number): code (e.g. \"E471\"), common name, technological function, and factual label/dietary notes.",
+  props: z.object({
+    code: z.string(),
+    name: z.string(),
+    function: z.string(),
+    notes: z.string(),
+  }),
+  component: ({ props }) => (
+    <AdditiveCardView
+      code={str(props.code)}
+      name={str(props.name)}
+      role={str(props["function"])}
+      notes={str(props.notes)}
+    />
+  ),
+});
+
+export const PricePer100g = defineComponent({
+  name: "PricePer100g",
+  description:
+    "Interactive unit-price calculator where the user types shelf prices to compute cost per 100 g / 100 ml for one or two products.",
+  props: z.object({
+    title: z.string(),
+    productName: z.string(),
+    weightGrams: z.number(),
+    packPrice: z.number().optional(),
+    compareName: z.string().optional(),
+    compareWeightGrams: z.number().optional(),
+    comparePrice: z.number().optional(),
+  }),
+  component: ({ props }) => (
+    <PricePer100gView
+      title={str(props.title)}
+      productName={str(props.productName)}
+      weightGrams={typeof props.weightGrams === "number" ? props.weightGrams : 100}
+      packPrice={typeof props.packPrice === "number" ? props.packPrice : undefined}
+      compareName={props.compareName == null ? undefined : str(props.compareName)}
+      compareWeightGrams={typeof props.compareWeightGrams === "number" ? props.compareWeightGrams : undefined}
+      comparePrice={typeof props.comparePrice === "number" ? props.comparePrice : undefined}
+    />
+  ),
+});
+
+// ── Standard primitives (rendered with @openuidev/react-ui) ──
+
+export const Text = defineComponent({
+  name: "Text",
+  description: 'Short factual text line or explanation. tone: "body" | "muted" | "lead" | "note".',
+  props: z.object({
+    content: z.string(),
+    tone: z.enum(["body", "muted", "lead", "note"]).optional(),
+  }),
+  component: ({ props }) => <AisleTextView content={str(props.content)} tone={props.tone} />,
+});
+
+export const Tag = defineComponent({
+  name: "Tag",
+  description: 'Compact label chip. variant: "neutral" | "info" | "success" | "warning" | "danger".',
+  props: z.object({
+    text: z.string(),
+    variant: z.enum(["neutral", "info", "success", "warning", "danger"]).optional(),
+    size: z.enum(["sm", "md", "lg"]).optional(),
+  }),
+  component: ({ props }) => (
+    <OpenUITag
+      text={str(props.text)}
+      variant={props.variant ?? "neutral"}
+      size={props.size ?? "sm"}
+    />
+  ),
+});
+
+export const Button = defineComponent({
+  name: "Button",
+  description:
+    'Action button. Supports ActionExpression like @Set($var, "val") or @Run(query) or @ToAssistant("question").',
+  props: z.object({
+    label: z.string(),
+    action: z.any().optional(),
+    variant: z.enum(["primary", "secondary", "tertiary"]).optional(),
+  }),
+  component: ({ props }) => {
+    const triggerAction = useTriggerAction();
+    const formName = useFormName();
+    const isStreaming = useIsStreaming();
+    const label = str(props.label);
+    return (
+      <OpenUIButton
+        variant={props.variant ?? "secondary"}
+        size="medium"
+        disabled={isStreaming}
+        onClick={() => triggerAction(label, formName, props.action as ActionPlan | undefined)}
+      >
+        {label}
+      </OpenUIButton>
+    );
+  },
+});
+
+const gapMap: Record<string, string> = {
+  none: "0px",
+  xs: "4px",
+  s: "8px",
+  m: "14px",
+  l: "20px",
+  xl: "28px",
+};
+
+const blockRefs = [
+  Verdict.ref,
+  IngredientText.ref,
+  NutrientCompare.ref,
+  FilterChips.ref,
+  ProductList.ref,
+  AdditiveCard.ref,
+  PricePer100g.ref,
+  Text.ref,
+  Tag.ref,
+  Button.ref,
+] as const;
+
+export const Card = defineComponent({
+  name: "Card",
+  description: 'Grouped card container. variant: "card" | "sunk" | "clear". direction: "column" | "row".',
+  props: z.object({
+    children: z.array(z.any()),
+    variant: z.enum(["card", "sunk", "clear"]).optional(),
+    direction: z.enum(["column", "row"]).optional(),
+    gap: z.enum(["none", "xs", "s", "m", "l", "xl"]).optional(),
+  }),
+  component: ({ props, renderNode }) => (
+    <OpenUICard
+      variant={props.variant ?? "card"}
+      width="full"
+      style={{
+        display: "flex",
+        flexDirection: props.direction ?? "column",
+        flexWrap: props.direction === "row" ? "wrap" : "nowrap",
+        gap: gapMap[props.gap ?? "m"] ?? gapMap.m,
+      }}
+    >
+      {renderNode(props.children)}
+    </OpenUICard>
+  ),
+});
+
+export const Stack = defineComponent({
+  name: "Stack",
+  description:
+    'Root or flex layout container. direction: "column" | "row" (default "column"). gap: "none"|"xs"|"s"|"m"|"l"|"xl". wrap: boolean.',
+  props: z.object({
+    children: z.array(z.union([...blockRefs, Card.ref, z.any()])),
+    direction: z.enum(["column", "row"]).optional(),
+    gap: z.enum(["none", "xs", "s", "m", "l", "xl"]).optional(),
+    wrap: z.boolean().optional(),
+  }),
+  component: ({ props, renderNode }) => (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: props.direction ?? "column",
+        gap: gapMap[props.gap ?? "m"] ?? gapMap.m,
+        flexWrap: props.wrap ? "wrap" : undefined,
+        width: "100%",
+      }}
+    >
+      {renderNode(props.children)}
+    </div>
+  ),
+});
+
+export const library = createLibrary({
+  root: "Stack",
+  id: "aisle",
+  components: [
+    Stack,
+    Card,
+    Verdict,
+    IngredientText,
+    NutrientCompare,
+    CompareRow,
+    FilterChips,
+    ProductList,
+    AdditiveCard,
+    PricePer100g,
+    Text,
+    Tag,
+    Button,
+  ],
+  componentGroups: [
+    { name: "Layout", components: ["Stack", "Card", "Text", "Tag", "Button"] },
+    {
+      name: "Allergens & Verdict",
+      components: ["Verdict", "IngredientText"],
+      notes: ['- Always include "Check the pack; labels change." on allergy verdicts.'],
+    },
+    {
+      name: "Comparison",
+      components: ["NutrientCompare", "CompareRow"],
+      notes: ["- Put each CompareRow as its own statement before or after NutrientCompare."],
+    },
+    {
+      name: "Live Alternatives (0 model calls on filter)",
+      components: ["FilterChips", "ProductList"],
+      notes: [
+        '- Declare `$selected = ""`, pass `$selected` to both `FilterChips(..., $selected)` and `Query("similar", {..., filters: $selected}, {products: []})`.',
+      ],
+    },
+    {
+      name: "Additives & Price",
+      components: ["AdditiveCard", "PricePer100g"],
+    },
+  ],
+});

@@ -1,0 +1,126 @@
+import type { QuotaSnapshot } from "../../functions/lib/quota";
+import { trimProductForModel, type ProductSummary } from "./off";
+import { findRecording, type RecordingFile } from "./recordings";
+
+export interface AskResult {
+  source: "live" | "recorded";
+  reason?: string;
+  program: string;
+  hourLeft?: number;
+}
+
+export async function fetchQuota(fetchImpl: typeof fetch = fetch): Promise<QuotaSnapshot | null> {
+  try {
+    const res = await fetchImpl("/api/quota", { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as QuotaSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+export function stripMarkdownFences(raw: string): string {
+  return raw
+    .replace(/^```(?:openui-lang|openui)?\s*\n?/i, "")
+    .replace(/\n?```\s*$/i, "")
+    .trimStart();
+}
+
+async function playRecording(
+  recording: RecordingFile,
+  onPartial: (program: string) => void,
+  signal?: AbortSignal,
+): Promise<string> {
+  let acc = "";
+  for (const step of recording.chunks) {
+    if (signal?.aborted) break;
+    if (step.dt > 0) {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, Math.min(step.dt, 120));
+        signal?.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+    }
+    if (signal?.aborted) break;
+    acc += step.chunk;
+    onPartial(stripMarkdownFences(acc));
+  }
+  return stripMarkdownFences(acc);
+}
+
+export async function askAisle(opts: {
+  question: string;
+  products: ProductSummary[];
+  liveEnabled: boolean;
+  onPartial: (program: string) => void;
+  onQuotaLeft?: (left: number) => void;
+  signal?: AbortSignal;
+}): Promise<AskResult> {
+  const { question, products, liveEnabled, onPartial, onQuotaLeft, signal } = opts;
+
+  const fallbackToRecording = async (reason?: string): Promise<AskResult> => {
+    const rec = findRecording(products, question);
+    const program = await playRecording(rec, onPartial, signal);
+    return { source: "recorded", reason, program };
+  };
+
+  if (!liveEnabled) {
+    return fallbackToRecording("AISLE_LIVE=0");
+  }
+
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: question.trim().slice(0, 400),
+        products: products.slice(0, 2).map(trimProductForModel),
+      }),
+      signal,
+    });
+
+    const leftHeader = res.headers.get("x-aisle-left");
+    if (leftHeader != null && leftHeader !== "") {
+      const n = Number(leftHeader);
+      if (Number.isFinite(n)) onQuotaLeft?.(n);
+    }
+
+    if (!res.ok || !res.body) {
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      return fallbackToRecording(payload?.error || `Live model unavailable (${res.status})`);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let raw = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      raw += decoder.decode(value, { stream: true });
+      onPartial(stripMarkdownFences(raw));
+    }
+    raw += decoder.decode();
+    const finalProgram = stripMarkdownFences(raw);
+    if (!finalProgram.trim()) {
+      return fallbackToRecording("Empty response from live model");
+    }
+    onPartial(finalProgram);
+    return {
+      source: "live",
+      program: finalProgram,
+      hourLeft: leftHeader != null ? Number(leftHeader) : undefined,
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      return { source: "live", program: "" };
+    }
+    const msg = err instanceof Error ? err.message : "Network error";
+    return fallbackToRecording(msg);
+  }
+}

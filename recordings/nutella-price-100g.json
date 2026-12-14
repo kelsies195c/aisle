@@ -1,0 +1,11 @@
+{
+  "id": "nutella-price-100g",
+  "barcode": "3017620422003",
+  "question": "What is the price per 100 g?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([calc, note])\n" },
+    { "dt": 35, "chunk": "calc = PricePer100g(\"Price per 100 g\", \"Nutella (400 g)\", 400)\n" },
+    { "dt": 25, "chunk": "note = Text(\"Type the shelf price you see in the aisle to calculate the cost per 100 g.\", \"muted\")" }
+  ]
+}

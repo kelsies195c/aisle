@@ -1,0 +1,545 @@
+{
+  "root": "Stack",
+  "components": {
+    "Stack": {
+      "signature": "Stack(children: (Verdict | IngredientText | NutrientCompare | FilterChips | ProductList | AdditiveCard | PricePer100g | Text | Tag | Button | Card | any)[], direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\", wrap?: boolean)",
+      "description": "Root or flex layout container. direction: \"column\" | \"row\" (default \"column\"). gap: \"none\"|\"xs\"|\"s\"|\"m\"|\"l\"|\"xl\". wrap: boolean."
+    },
+    "Card": {
+      "signature": "Card(children: any[], variant?: \"card\" | \"sunk\" | \"clear\", direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\")",
+      "description": "Grouped card container. variant: \"card\" | \"sunk\" | \"clear\". direction: \"column\" | \"row\"."
+    },
+    "Verdict": {
+      "signature": "Verdict(status: \"contains\" | \"clear\" | \"may_contain\" | \"info\", title: string, reasons: string[], note?: string)",
+      "description": "Big verdict banner at the top of the screen. status: \"contains\" (allergen present) | \"clear\" (none listed) | \"may_contain\" (traces) | \"info\" (neutral summary). reasons: 1-4 factual bullet points from the product label. note: short reminder (e.g. \"Check the pack; labels change.\")."
+    },
+    "IngredientText": {
+      "signature": "IngredientText(text: string, highlight: string[])",
+      "description": "Shows the declared ingredients text with risky or queried words highlighted. highlight is an array of exact substrings to highlight (e.g. [\"HAZELNUTS\", \"MILK\"])."
+    },
+    "NutrientCompare": {
+      "signature": "NutrientCompare(products: string[], rows: CompareRow[])",
+      "description": "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked."
+    },
+    "CompareRow": {
+      "signature": "CompareRow(nutrient: string, values: string[], winner?: number)",
+      "description": "One row in NutrientCompare: nutrient name, string values per product (with units), and optional 0-based winner index (omit or -1 on a tie)."
+    },
+    "FilterChips": {
+      "signature": "FilterChips(options: string[], selected: $binding<string>)",
+      "description": "Interactive filter chips bound to a reactive $selected string (e.g. $selected = \"\"). Supported option values: \"no_palm_oil\", \"vegan\", \"nutriscore_ab\", \"low_sugar\". Tapping a chip updates $selected and re-runs the Query with 0 model calls."
+    },
+    "ProductList": {
+      "signature": "ProductList(query: any)",
+      "description": "Ranked list of similar products bound directly to a Query(\"similar\", ...) result. Pass the Query variable directly (e.g. ProductList(q))."
+    },
+    "AdditiveCard": {
+      "signature": "AdditiveCard(code: string, name: string, function: string, notes: string)",
+      "description": "Explains a food additive (E-number): code (e.g. \"E471\"), common name, technological function, and factual label/dietary notes."
+    },
+    "PricePer100g": {
+      "signature": "PricePer100g(title: string, productName: string, weightGrams: number, packPrice?: number, compareName?: string, compareWeightGrams?: number, comparePrice?: number)",
+      "description": "Interactive unit-price calculator where the user types shelf prices to compute cost per 100 g / 100 ml for one or two products."
+    },
+    "Text": {
+      "signature": "Text(content: string, tone?: \"body\" | \"muted\" | \"lead\" | \"note\")",
+      "description": "Short factual text line or explanation. tone: \"body\" | \"muted\" | \"lead\" | \"note\"."
+    },
+    "Tag": {
+      "signature": "Tag(text: string, variant?: \"neutral\" | \"info\" | \"success\" | \"warning\" | \"danger\", size?: \"sm\" | \"md\" | \"lg\")",
+      "description": "Compact label chip. variant: \"neutral\" | \"info\" | \"success\" | \"warning\" | \"danger\"."
+    },
+    "Button": {
+      "signature": "Button(label: string, action?: any, variant?: \"primary\" | \"secondary\" | \"tertiary\")",
+      "description": "Action button. Supports ActionExpression like @Set($var, \"val\") or @Run(query) or @ToAssistant(\"question\")."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Layout",
+      "components": [
+        "Stack",
+        "Card",
+        "Text",
+        "Tag",
+        "Button"
+      ]
+    },
+    {
+      "name": "Allergens & Verdict",
+      "components": [
+        "Verdict",
+        "IngredientText"
+      ],
+      "notes": [
+        "- Always include \"Check the pack; labels change.\" on allergy verdicts."
+      ]
+    },
+    {
+      "name": "Comparison",
+      "components": [
+        "NutrientCompare",
+        "CompareRow"
+      ],
+      "notes": [
+        "- Put each CompareRow as its own statement before or after NutrientCompare."
+      ]
+    },
+    {
+      "name": "Live Alternatives (0 model calls on filter)",
+      "components": [
+        "FilterChips",
+        "ProductList"
+      ],
+      "notes": [
+        "- Declare `$selected = \"\"`, pass `$selected` to both `FilterChips(..., $selected)` and `Query(\"similar\", {..., filters: $selected}, {products: []})`."
+      ]
+    },
+    {
+      "name": "Additives & Price",
+      "components": [
+        "AdditiveCard",
+        "PricePer100g"
+      ]
+    }
+  ],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Stack": {
+        "$ref": "#/$defs/Stack"
+      },
+      "Card": {
+        "$ref": "#/$defs/Card"
+      },
+      "Verdict": {
+        "$ref": "#/$defs/Verdict"
+      },
+      "IngredientText": {
+        "$ref": "#/$defs/IngredientText"
+      },
+      "NutrientCompare": {
+        "$ref": "#/$defs/NutrientCompare"
+      },
+      "CompareRow": {
+        "$ref": "#/$defs/CompareRow"
+      },
+      "FilterChips": {
+        "$ref": "#/$defs/FilterChips"
+      },
+      "ProductList": {
+        "$ref": "#/$defs/ProductList"
+      },
+      "AdditiveCard": {
+        "$ref": "#/$defs/AdditiveCard"
+      },
+      "PricePer100g": {
+        "$ref": "#/$defs/PricePer100g"
+      },
+      "Text": {
+        "$ref": "#/$defs/Text"
+      },
+      "Tag": {
+        "$ref": "#/$defs/Tag"
+      },
+      "Button": {
+        "$ref": "#/$defs/Button"
+      }
+    },
+    "required": [
+      "Stack",
+      "Card",
+      "Verdict",
+      "IngredientText",
+      "NutrientCompare",
+      "CompareRow",
+      "FilterChips",
+      "ProductList",
+      "AdditiveCard",
+      "PricePer100g",
+      "Text",
+      "Tag",
+      "Button"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Stack": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Verdict"
+                },
+                {
+                  "$ref": "#/$defs/IngredientText"
+                },
+                {
+                  "$ref": "#/$defs/NutrientCompare"
+                },
+                {
+                  "$ref": "#/$defs/FilterChips"
+                },
+                {
+                  "$ref": "#/$defs/ProductList"
+                },
+                {
+                  "$ref": "#/$defs/AdditiveCard"
+                },
+                {
+                  "$ref": "#/$defs/PricePer100g"
+                },
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "$ref": "#/$defs/Tag"
+                },
+                {
+                  "$ref": "#/$defs/Button"
+                },
+                {
+                  "$ref": "#/$defs/Card"
+                },
+                {}
+              ]
+            }
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "column",
+              "row"
+            ]
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "xs",
+              "s",
+              "m",
+              "l",
+              "xl"
+            ]
+          },
+          "wrap": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Root or flex layout container. direction: \"column\" | \"row\" (default \"column\"). gap: \"none\"|\"xs\"|\"s\"|\"m\"|\"l\"|\"xl\". wrap: boolean."
+      },
+      "Verdict": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "contains",
+              "clear",
+              "may_contain",
+              "info"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "title",
+          "reasons"
+        ],
+        "additionalProperties": false,
+        "description": "Big verdict banner at the top of the screen. status: \"contains\" (allergen present) | \"clear\" (none listed) | \"may_contain\" (traces) | \"info\" (neutral summary). reasons: 1-4 factual bullet points from the product label. note: short reminder (e.g. \"Check the pack; labels change.\")."
+      },
+      "IngredientText": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "highlight": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "text",
+          "highlight"
+        ],
+        "additionalProperties": false,
+        "description": "Shows the declared ingredients text with risky or queried words highlighted. highlight is an array of exact substrings to highlight (e.g. [\"HAZELNUTS\", \"MILK\"])."
+      },
+      "NutrientCompare": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/CompareRow"
+            }
+          }
+        },
+        "required": [
+          "products",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked."
+      },
+      "CompareRow": {
+        "type": "object",
+        "properties": {
+          "nutrient": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "winner": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nutrient",
+          "values"
+        ],
+        "additionalProperties": false,
+        "description": "One row in NutrientCompare: nutrient name, string values per product (with units), and optional 0-based winner index (omit or -1 on a tie)."
+      },
+      "FilterChips": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selected": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "options",
+          "selected"
+        ],
+        "additionalProperties": false,
+        "description": "Interactive filter chips bound to a reactive $selected string (e.g. $selected = \"\"). Supported option values: \"no_palm_oil\", \"vegan\", \"nutriscore_ab\", \"low_sugar\". Tapping a chip updates $selected and re-runs the Query with 0 model calls."
+      },
+      "ProductList": {
+        "type": "object",
+        "properties": {
+          "query": {}
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false,
+        "description": "Ranked list of similar products bound directly to a Query(\"similar\", ...) result. Pass the Query variable directly (e.g. ProductList(q))."
+      },
+      "AdditiveCard": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "function": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "function",
+          "notes"
+        ],
+        "additionalProperties": false,
+        "description": "Explains a food additive (E-number): code (e.g. \"E471\"), common name, technological function, and factual label/dietary notes."
+      },
+      "PricePer100g": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "weightGrams": {
+            "type": "number"
+          },
+          "packPrice": {
+            "type": "number"
+          },
+          "compareName": {
+            "type": "string"
+          },
+          "compareWeightGrams": {
+            "type": "number"
+          },
+          "comparePrice": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "title",
+          "productName",
+          "weightGrams"
+        ],
+        "additionalProperties": false,
+        "description": "Interactive unit-price calculator where the user types shelf prices to compute cost per 100 g / 100 ml for one or two products."
+      },
+      "Text": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "body",
+              "muted",
+              "lead",
+              "note"
+            ]
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false,
+        "description": "Short factual text line or explanation. tone: \"body\" | \"muted\" | \"lead\" | \"note\"."
+      },
+      "Tag": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "Compact label chip. variant: \"neutral\" | \"info\" | \"success\" | \"warning\" | \"danger\"."
+      },
+      "Button": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "action": {},
+          "variant": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "tertiary"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false,
+        "description": "Action button. Supports ActionExpression like @Set($var, \"val\") or @Run(query) or @ToAssistant(\"question\")."
+      },
+      "Card": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {}
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "card",
+              "sunk",
+              "clear"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "column",
+              "row"
+            ]
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "xs",
+              "s",
+              "m",
+              "l",
+              "xl"
+            ]
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Grouped card container. variant: \"card\" | \"sunk\" | \"clear\". direction: \"column\" | \"row\"."
+      }
+    }
+  },
+  "id": "aisle"
+}

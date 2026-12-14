@@ -1,0 +1,15 @@
+{
+  "id": "nutella-less-sugar",
+  "barcode": "3017620422003",
+  "question": "Is there one with less sugar?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([verdict, card])\n" },
+    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"56.3 g SUGAR PER 100 g\", [\"Nutella declares 56.3 g sugar and 10.6 g saturated fat per 100 g\", \"Ranked sweet spreads from Open Food Facts sorted by lowest sugar below\"])\n" },
+    { "dt": 30, "chunk": "$selected = \"\"\n" },
+    { "dt": 30, "chunk": "q = Query(\"similar\", {category: \"sweet-spreads\", sortBy: \"sugars_asc\", filters: $selected}, {products: [], category: \"sweet-spreads\", totalFetched: 0})\n" },
+    { "dt": 30, "chunk": "filters = FilterChips([\"no_palm_oil\", \"vegan\", \"nutriscore_ab\", \"low_sugar\"], $selected)\n" },
+    { "dt": 30, "chunk": "list = ProductList(q)\n" },
+    { "dt": 25, "chunk": "card = Card([filters, list])" }
+  ]
+}

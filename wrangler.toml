@@ -1,0 +1,9 @@
+name = "aisle"
+compatibility_date = "2025-04-01"
+pages_build_output_dir = "dist"
+
+# Optional KV namespace for shared hourly/daily rate limiting across isolates.
+# Create with: npx wrangler kv namespace create AISLE_QUOTA
+# [[kv_namespaces]]
+# binding = "AISLE_QUOTA"
+# id = "YOUR_KV_NAMESPACE_ID"

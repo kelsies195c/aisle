@@ -1,0 +1,19 @@
+{
+  "id": "nutella-vs-biscoff",
+  "barcode": "3017620422003",
+  "compareBarcode": "5410126116953",
+  "question": "Which is healthier?",
+  "recorded": true,
+  "chunks": [
+    { "dt": 20, "chunk": "root = Stack([verdict, table, note])\n" },
+    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"NUTRITION LABEL COMPARISON\", [\"Both spreads are Nutri-Score E and NOVA 4\", \"Biscoff Smooth has less sugar (36.8 g vs 56.3 g) and less saturated fat (7.6 g vs 10.6 g)\", \"Nutella has less salt (0.11 g vs 0.54 g) and more protein (6.3 g vs 2.9 g)\"])\n" },
+    { "dt": 35, "chunk": "table = NutrientCompare([\"Nutella\", \"Biscoff Smooth\"], [r1, r2, r3, r4, r5, r6])\n" },
+    { "dt": 25, "chunk": "r1 = CompareRow(\"Sugar\", [\"56.3 g\", \"36.8 g\"], 1)\n" },
+    { "dt": 25, "chunk": "r2 = CompareRow(\"Salt\", [\"0.11 g\", \"0.54 g\"], 0)\n" },
+    { "dt": 25, "chunk": "r3 = CompareRow(\"Saturated fat\", [\"10.6 g\", \"7.6 g\"], 1)\n" },
+    { "dt": 25, "chunk": "r4 = CompareRow(\"Fibre\", [\"0 g\", \"0.8 g\"], 1)\n" },
+    { "dt": 25, "chunk": "r5 = CompareRow(\"Protein\", [\"6.3 g\", \"2.9 g\"], 0)\n" },
+    { "dt": 25, "chunk": "r6 = CompareRow(\"Nutri-Score\", [\"E\", \"E\"])\n" },
+    { "dt": 20, "chunk": "note = Text(\"Label facts per 100 g as published on Open Food Facts; not medical or dietary advice.\", \"muted\")" }
+  ]
+}
