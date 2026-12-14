@@ -1,8 +1,14 @@
 # Aisle Status
 
-Honest inventory of Phase 1 through Phase 12 capabilities.
+Honest inventory of Phase 1 through Phase 13 capabilities.
 
 ## What works
+
+- **Phase 13 (compare side by side, also on phones):** compact left-to-right product comparison across mobile (`390 px`) and desktop (`1280 px`).
+  - **Side-by-side compare header (`src/components/CompareHeader.tsx`):** replaces stacked product cards when a second product is added with two compact columns separated by a `"vs"` divider: `~96 px` photo on phones, 2-line max name, brand and quantity, Nutri-Score letter badge, dot + short household verdict (`formatShortVerdictLine`: `"Not for Ada"` / `"OK for everyone"`), `×` on column B to leave compare, compact `List` and `Swap` buttons under each column, and horizontal pointer swipe to swap A and B.
+  - **Combined At a glance (`CompareAtAGlance` in `src/components/AtAGlance.tsx`, `compareGlanceRows` in `src/lib/glance.ts`):** replaces the two separate panels with a single side-by-side table (`Fat`, `Saturated fat`, `Sugars`, `Salt`), UK FSA traffic-light tints per cell, subtle checkmarks on the better (lower) value, one shared portion slider rescaling both columns live, and a two-column `"Ingredients and details"` disclosure.
+  - **Mobile NutrientCompare fit (`src/components/openui/AisleComponents.tsx`):** fixed-width columns at `<= 560 px`, product thumbnails + wrapping product names in column headers, shortened nutrient labels (`Sat. fat`), and zero horizontal scroll at `390 px` (`docs/shots/p13-compare-390.png`, `docs/shots/p13-compare-1280.png`).
+  - **Desktop layout:** left column holds the compare header and questions; right column holds the compare answer and combined At a glance.
 
 - **Phase 12 ("I don't have this": swap an ingredient while cooking):** mid-cooking and pre-shopping ingredient substitutions with instant table lookup, household safety filtering, kitchen matching, OpenUI `Substitutes` + edit-mode step updates, deterministic offline replacement, and 10-second undo.
   - **Bundled substitutes table (`src/lib/substitutes.ts`):** 43 common ingredients (`butter`, `egg`, `eggs for baking`, `milk`, `cream`, `sour cream`, `yoghurt`, `buttermilk`, `cheese`, `onion`, `garlic`, `shallot`, `lemon`, `lime`, `vinegar`, `white wine`, `red wine`, `stock`, `sugar`, `honey`, `brown sugar`, `flour`, `cornstarch`, `breadcrumbs`, `baking powder`, `baking soda`, `olive oil`, `vegetable oil`, `soy sauce`, `tomato paste`, `canned tomatoes`, `fresh herbs`, `basil`, `parsley`, `rice`, `pasta`, `chickpeas`, `lentils`, `coconut milk`, `chicken`, `beef`, `mince`, `tofu`), each with 2–3 substitutes, ratio, diet tags (`vegan`, `dairy-free`, `gluten-free`, `nut-free`), and taste/texture note (0 model calls).
@@ -49,7 +55,7 @@ Honest inventory of Phase 1 through Phase 12 capabilities.
 - **Voice question:** Mic button next to the ask box (and meal prompt) using Web Speech API `SpeechRecognition` with live transcript and send-on-pause, hidden when unsupported.
 - **Store mode, household people, swaps & label stack:** Continuous scanning with 3 s duplicate suppression, `BasketTable`, multi-person & guest `PeopleMatrix`, 0-model-call `Swap for better`, Nutri-Score/NOVA SVGs, and swipeable label stack (`LabelStack`).
 - **Rate limits & secret safety:** Env-configurable caps via `AISLE_PER_IP_HOUR` (default `30`/hour per IP) and `AISLE_PER_DAY` (default `500`/day global), 400-char prompt limit, 16 KB body limit, API key kept server-side and redacted from streamed errors.
-- **Tests:** 97 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6/11 E2E, Playwright Phase 12 E2E (`tests/phase12-e2e.mjs`, screenshots `docs/shots/p12-swap-*.png` at `390 px` and `1280 px`), and Playwright live streaming E2E against `wrangler pages dev`.
+- **Tests:** 101 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E (including Phase 13 side-by-side compare checks), Playwright Phase 6/11 E2E, Playwright Phase 9 touch E2E, Playwright Phase 12 E2E (`tests/phase12-e2e.mjs`, screenshots `docs/shots/p12-swap-*.png` at `390 px` and `1280 px`), and Playwright live streaming E2E against `wrangler pages dev`.
 
 ## What is recorded
 

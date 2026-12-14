@@ -2,6 +2,8 @@ import { Renderer } from "@openuidev/react-lang";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProductThumb } from "../src/components/ProductThumb";
+import { CompareAtAGlance } from "../src/components/AtAGlance";
+import { CompareHeader } from "../src/components/CompareHeader";
 import { NovaBadgeSvg, NutriScoreSvg } from "../src/components/NutriNovaBadges";
 import { PersonCheckChips } from "../src/components/PersonCheckChips";
 import { OpenUiSourcePanel, tokenizeOpenUiLine } from "../src/components/openui/OpenUiSourcePanel";
@@ -187,5 +189,80 @@ describe("Phase 3 & 7 UI components", () => {
     const short = formatAnswerHeadline("56.3 g SUGAR PER 100 g");
     expect(short.headline).toBe("56.3 g sugar per 100 g");
     expect(short.subtitle).toBeNull();
+  });
+
+  it("renders CompareHeader side-by-side and CompareAtAGlance with shared slider and two-column details", () => {
+    const nutella = {
+      code: "3017620422003",
+      name: "Nutella",
+      brand: "Ferrero",
+      quantity: "400 g",
+      imageUrl: null,
+      nutriscore: "e" as const,
+      nova: 4 as const,
+      allergens: ["nuts", "milk"],
+      traces: [],
+      ingredientsText: "Sugar, palm oil, hazelnuts (13%).",
+      additives: ["E322"],
+      categories: [],
+      primaryCategory: "spreads",
+      palmOil: "yes" as const,
+      vegan: "no" as const,
+      source: "off" as const,
+      nutriments: { energyKcal: 539, fat: 30.9, saturatedFat: 10.6, sugars: 56.3, salt: 0.107, fiber: 0, proteins: 6.3 },
+    };
+    const biscoff = {
+      code: "5410126116953",
+      name: "Biscoff Smooth",
+      brand: "Lotus",
+      quantity: "400 g",
+      imageUrl: null,
+      nutriscore: "e" as const,
+      nova: 4 as const,
+      allergens: ["gluten"],
+      traces: [],
+      ingredientsText: "Wheat flour, sugar, vegetable oils.",
+      additives: ["E322", "E500"],
+      categories: [],
+      primaryCategory: "spreads",
+      palmOil: "yes" as const,
+      vegan: "yes" as const,
+      source: "off" as const,
+      nutriments: { energyKcal: 584, fat: 38.1, saturatedFat: 7.6, sugars: 36.8, salt: 0.54, fiber: 0.8, proteins: 2.9 },
+    };
+    const profile = { people: [createPerson({ id: "ada", name: "Ada", allergies: ["nuts"] })] };
+    const onRemoveSecond = vi.fn();
+
+    render(
+      <div>
+        <CompareHeader
+          products={[nutella, biscoff]}
+          profile={profile}
+          inList={[true, false]}
+          highlightIdx={null}
+          onAddToList={vi.fn()}
+          onSwap={vi.fn()}
+          onNutriScore={vi.fn()}
+          onViewPerson={vi.fn()}
+          onOpenProfile={vi.fn()}
+          onRemoveSecond={onRemoveSecond}
+        />
+        <CompareAtAGlance products={[nutella, biscoff]} profile={profile} onTouch={vi.fn()} />
+      </div>,
+    );
+
+    expect(screen.getByTestId("compare-verdict-A").textContent).toContain("Not for Ada");
+    expect(screen.getByTestId("compare-verdict-B").textContent).toContain("OK for everyone");
+    expect(screen.getByTestId("compare-glance-better-0-fat")).toBeTruthy();
+    expect(screen.getByTestId("compare-glance-better-1-sugars")).toBeTruthy();
+    expect(screen.getByTestId("compare-details-cols").children.length).toBe(2);
+
+    fireEvent.change(screen.getByTestId("portion-slider"), { target: { value: "15" } });
+    expect(screen.getByTestId("glance-portion-label").textContent).toBe("Per 15 g");
+    expect(screen.getByTestId("compare-glance-val-0-sugars").textContent).toBe("8.4 g");
+    expect(screen.getByTestId("compare-glance-val-1-sugars").textContent).toBe("5.5 g");
+
+    fireEvent.click(screen.getByTestId("compare-close-btn"));
+    expect(onRemoveSecond).toHaveBeenCalledTimes(1);
   });
 });

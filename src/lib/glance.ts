@@ -1,4 +1,5 @@
 import type { NutrientValues, ProductSummary } from "./off";
+import { scaleNutrient } from "./touch";
 
 export type TrafficLevel = "low" | "medium" | "high";
 export type TrafficKey = "fat" | "saturatedFat" | "sugars" | "salt";
@@ -34,6 +35,54 @@ export function trafficLights(n: NutrientValues): TrafficLight[] {
       label: TRAFFIC_THRESHOLDS[key].label,
       value: ok ? value : null,
       level: ok ? trafficLevel(key, value as number) : null,
+    };
+  });
+}
+
+export interface CompareGlanceCell {
+  raw: number | null;
+  value: number | null;
+  level: TrafficLevel | null;
+}
+
+export interface CompareGlanceRow {
+  key: TrafficKey;
+  label: string;
+  cells: [CompareGlanceCell, CompareGlanceCell];
+  /** Column index (0 or 1) of the lower/better value, or null on tie or missing data. */
+  better: 0 | 1 | null;
+}
+
+/** Builds side-by-side At-a-glance rows with per-100 g traffic levels, portion scaling, and better-value winner. */
+export function compareGlanceRows(
+  a: NutrientValues,
+  b: NutrientValues,
+  grams = 100,
+): CompareGlanceRow[] {
+  return (Object.keys(TRAFFIC_THRESHOLDS) as TrafficKey[]).map((key) => {
+    const rawA = a[key];
+    const rawB = b[key];
+    const okA = typeof rawA === "number" && Number.isFinite(rawA);
+    const okB = typeof rawB === "number" && Number.isFinite(rawB);
+    const cellA: CompareGlanceCell = {
+      raw: okA ? (rawA as number) : null,
+      value: okA ? scaleNutrient(rawA as number, grams) : null,
+      level: okA ? trafficLevel(key, rawA as number) : null,
+    };
+    const cellB: CompareGlanceCell = {
+      raw: okB ? (rawB as number) : null,
+      value: okB ? scaleNutrient(rawB as number, grams) : null,
+      level: okB ? trafficLevel(key, rawB as number) : null,
+    };
+    let better: 0 | 1 | null = null;
+    if (cellA.value != null && cellB.value != null && cellA.value !== cellB.value) {
+      better = cellA.value < cellB.value ? 0 : 1;
+    }
+    return {
+      key,
+      label: TRAFFIC_THRESHOLDS[key].label,
+      cells: [cellA, cellB],
+      better,
     };
   });
 }

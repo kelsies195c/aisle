@@ -1,28 +1,39 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeftRight, Camera, Check, ChevronRight, Columns2, Plus, X } from "lucide-react";
 import type { ProductSummary } from "../lib/off";
 import { formatSingleVerdictLine, matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
 import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
 
-function HeroProductPhoto({
+export function HeroProductPhoto({
   src,
   fallbackSrc,
   alt,
   isOcr,
+  imgClassName = "aisle-product-card__hero-img",
+  placeholderClassName = "aisle-product-card__hero-placeholder",
+  iconSize = 32,
 }: {
   src: string | null | undefined;
   fallbackSrc?: string | null;
   alt: string;
   isOcr: boolean;
+  imgClassName?: string;
+  placeholderClassName?: string;
+  iconSize?: number;
 }) {
   const [activeSrc, setActiveSrc] = useState<string | null>(src || fallbackSrc || null);
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setActiveSrc(src || fallbackSrc || null);
+    setFailed(false);
+  }, [src, fallbackSrc]);
+
   if (!activeSrc || failed) {
     return (
-      <div className="aisle-product-card__hero-placeholder" aria-hidden>
+      <div className={placeholderClassName} aria-hidden>
         {isOcr ? (
-          <Camera size={32} strokeWidth={1.7} />
+          <Camera size={iconSize} strokeWidth={1.7} />
         ) : (
           <span>
             {alt
@@ -41,7 +52,7 @@ function HeroProductPhoto({
     <img
       src={activeSrc}
       alt={alt}
-      className="aisle-product-card__hero-img"
+      className={imgClassName}
       loading="eager"
       decoding="async"
       onError={() => {

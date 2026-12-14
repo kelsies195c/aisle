@@ -213,13 +213,19 @@ try {
   await page.getByTestId("product-card-A").getByRole("button", { name: "Compare" }).click();
   await page.getByTestId("demo-5410126116953").click();
   await page.getByTestId("product-card-B").waitFor({ state: "visible" });
+  const [cmpBoxA, cmpBoxB] = await Promise.all([
+    page.getByTestId("product-card-A").boundingBox(),
+    page.getByTestId("product-card-B").boundingBox(),
+  ]);
+  assert(cmpBoxA && cmpBoxB && Math.abs(cmpBoxA.y - cmpBoxB.y) <= 4 && cmpBoxB.x > cmpBoxA.x, "compare columns side by side at 390px");
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no horizontal overflow in compare at 390px");
   await page.getByTestId("question-chips").getByText("Which is healthier?").click();
   await page.getByTestId("aisle-compare").waitFor({ state: "visible", timeout: 10000 });
   await page.locator('[data-testid="aisle-compare"] [data-testid="compare-row"]').filter({ hasText: "Sugar" }).click();
-  await page.waitForFunction(() => document.querySelectorAll(".aisle-product-card.is-win").length === 1 && document.querySelectorAll(".aisle-product-card.is-dim").length === 1);
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid^="product-card-"].is-win').length === 1 && document.querySelectorAll('[data-testid^="product-card-"].is-dim').length === 1);
   await shot(page, "5b-compare-row-highlight");
   await page.locator('[data-testid="aisle-compare"] [data-testid="compare-row"]').filter({ hasText: "Sugar" }).click();
-  await page.waitForFunction(() => document.querySelectorAll(".aisle-product-card.is-win, .aisle-product-card.is-dim").length === 0);
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid^="product-card-"].is-win, [data-testid^="product-card-"].is-dim').length === 0);
 
   assert(askCalls === askBefore, `no model calls during touch (${askCalls - askBefore})`);
 

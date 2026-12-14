@@ -1108,6 +1108,30 @@ export function formatSingleVerdictLine(match: HouseholdMatchResult): {
   };
 }
 
+/** Compact household verdict label for side-by-side compare columns. */
+export function formatShortVerdictLine(match: HouseholdMatchResult): {
+  text: string;
+  targetPersonId: string | null;
+} {
+  if (!match.configured) {
+    return { text: "Set household", targetPersonId: null };
+  }
+  if (match.status === "red") {
+    const redPeople = match.personResults.filter((r) => r.match.status === "red");
+    const who = redPeople.map((r) => personMidName(r.person)).join(", ");
+    return { text: `Not for ${who}`, targetPersonId: redPeople[0]?.person.id ?? null };
+  }
+  if (match.status === "amber") {
+    const amberPeople = match.personResults.filter((r) => r.match.status === "amber");
+    const who = amberPeople.map((r) => personMidName(r.person)).join(", ");
+    return { text: `Check for ${who}`, targetPersonId: amberPeople[0]?.person.id ?? null };
+  }
+  return {
+    text: "OK for everyone",
+    targetPersonId: match.personResults[0]?.person.id ?? null,
+  };
+}
+
 /** Deterministic household profile check against a scanned or OCR product (0 model calls). */
 export function matchProductAgainstProfile(
   product: MatchableProduct,

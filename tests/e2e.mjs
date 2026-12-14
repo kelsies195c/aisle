@@ -488,19 +488,48 @@ try {
     throw new Error(`Expected red verdict line for OCR hazelnuts label, got: ${ocrStripStatus}`);
   }
 
-  // Also capture Compare screen at 1280px light theme
-  await page.setViewportSize({ width: 1280, height: 860 });
+  // Also capture Compare screen at 390px and 1280px light theme
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Back to home" }).click();
   await page.getByTestId("demo-3017620422003").click();
   await page.getByTestId("product-card-A").getByRole("button", { name: "Compare" }).click();
   await page.getByTestId("demo-5410126116953").click();
+  await page.getByTestId("compare-header").waitFor({ state: "visible" });
+  await page.getByTestId("product-card-A").waitFor({ state: "visible" });
   await page.getByTestId("product-card-B").waitFor({ state: "visible" });
+
+  // Verify both compare columns sit side by side at 390px (same top offset) and only one combined At a glance
+  const [boxA, boxB] = await Promise.all([
+    page.getByTestId("product-card-A").boundingBox(),
+    page.getByTestId("product-card-B").boundingBox(),
+  ]);
+  if (!boxA || !boxB || Math.abs(boxA.y - boxB.y) > 4 || boxB.x <= boxA.x) {
+    throw new Error(`Expected compare columns side by side at 390px, got A=${JSON.stringify(boxA)} B=${JSON.stringify(boxB)}`);
+  }
+  const glanceCount = await page.getByTestId("at-a-glance").count();
+  if (glanceCount !== 1) {
+    throw new Error(`Expected 1 combined At a glance panel in compare mode, got: ${glanceCount}`);
+  }
+
   await page.getByTestId("question-chips").getByText("Which is healthier?").click();
   await page.getByTestId("aisle-compare").waitFor({ state: "visible", timeout: 10000 });
   await page.getByTestId("recorded-badge").waitFor({ state: "visible", timeout: 10000 });
+  const compareOverflowMobile = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  if (compareOverflowMobile) {
+    throw new Error("Horizontal overflow detected on Compare screen at 390px");
+  }
+  const compareTableOverflow = await page.locator(".aisle-compare__scroll").evaluate(
+    (el) => el.scrollWidth > el.clientWidth + 1,
+  );
+  if (compareTableOverflow) {
+    throw new Error("Horizontal scroll inside NutrientCompare table at 390px");
+  }
+
   await waitForVisibleImages(page);
-  await page.screenshot({ path: resolve(SHOTS_DIR, "08-compare-desktop-light.png"), fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p13-compare-390.png"), fullPage: true });
+
   await page.getByTestId("more-menu-btn").click();
   await page.getByTestId("theme-toggle-btn").click();
   await page.getByTestId("more-sheet-close").click();
@@ -509,7 +538,12 @@ try {
   await page.getByTestId("more-menu-btn").click();
   await page.getByTestId("theme-toggle-btn").click();
   await page.getByTestId("more-sheet-close").click();
+
   await page.setViewportSize({ width: 1280, height: 860 });
+  await page.waitForTimeout(160);
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "p13-compare-1280.png"), fullPage: true });
+  await page.screenshot({ path: resolve(SHOTS_DIR, "08-compare-desktop-light.png"), fullPage: true });
 
   // Capture mid-stream OpenUI shot at 1280px light with "Building your screen…" and "View OpenUI" open
   await page.getByRole("button", { name: "Back to home" }).click();

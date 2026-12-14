@@ -376,17 +376,36 @@ export interface CompareRowInput {
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
 
+const SHORT_NUTRIENT_LABELS: Record<string, string> = {
+  "saturated fat": "Sat. fat",
+  "saturated fats": "Sat. fat",
+  carbohydrates: "Carbs",
+};
+
+function shortNutrientLabel(nutrient: string): string | null {
+  return SHORT_NUTRIENT_LABELS[nutrient.trim().toLowerCase()] ?? null;
+}
+
+export interface CompareColThumb {
+  name: string;
+  imageUrl?: string | null;
+  primaryCategory?: string;
+  source?: "off" | "ocr";
+}
+
 export function NutrientCompareView({
   products,
   rows,
   selectedProp,
   local = false,
+  colProducts,
 }: {
   products: string[];
   rows: Array<{ props?: CompareRowInput } | CompareRowInput>;
   selectedProp?: unknown;
   /** Locally built compare inside a list: does not dim the page's product cards. */
   local?: boolean;
+  colProducts?: CompareColThumb[];
 }) {
   const { products: activeProducts, onHighlightProduct: runtimeHighlight } = useAisleRuntime();
   const onHighlightProduct = local ? undefined : runtimeHighlight;
@@ -398,13 +417,11 @@ export function NutrientCompareView({
     .map((r) => ("props" in r && r.props ? r.props : (r as CompareRowInput)))
     .filter((r) => r && r.nutrient);
 
-  const findProductForCol = (name: string, idx: number) => {
-    if (!activeProducts?.length) return undefined;
+  const findProductForCol = (name: string, idx: number): CompareColThumb | undefined => {
+    const pool: CompareColThumb[] = colProducts?.length ? colProducts : activeProducts ?? [];
+    if (!pool.length) return undefined;
     const lower = name.trim().toLowerCase();
-    return (
-      activeProducts.find((p) => p.name.trim().toLowerCase() === lower) ??
-      activeProducts[idx]
-    );
+    return pool.find((p) => p.name.trim().toLowerCase() === lower) ?? pool[idx];
   };
 
   const pickedWinner = normalizedRows.find((r) => r.nutrient === pickedRow)?.winner;
@@ -429,13 +446,16 @@ export function NutrientCompareView({
           <table className="aisle-compare__table">
             <thead>
               <tr>
-                <th>Nutrient</th>
+                <th className="aisle-compare__th-nutrient">Nutrient</th>
                 {cols.map((name, idx) => {
                   const matched = findProductForCol(name, idx);
                   return (
                     <th
                       key={idx}
-                      className={hasPick ? (pickedWinner === idx ? "is-picked" : "is-dim") : undefined}
+                      className={
+                        "aisle-compare__th-prod" +
+                        (hasPick ? (pickedWinner === idx ? " is-picked" : " is-dim") : "")
+                      }
                       data-testid={`compare-col-${idx}`}
                     >
                       <div className="aisle-compare__col-head">
@@ -458,6 +478,7 @@ export function NutrientCompareView({
             <tbody>
               {normalizedRows.map((row, rIdx) => {
                 const isNutriScoreRow = /nutri[-\s]?score/i.test(row.nutrient);
+                const shortLabel = shortNutrientLabel(row.nutrient);
                 return (
                   <tr
                     key={rIdx}
@@ -474,7 +495,16 @@ export function NutrientCompareView({
                       }
                     }}
                   >
-                    <td className="aisle-compare__label">{row.nutrient}</td>
+                    <td className="aisle-compare__label">
+                      {shortLabel ? (
+                        <>
+                          <span className="aisle-compare__label-full">{row.nutrient}</span>
+                          <span className="aisle-compare__label-short">{shortLabel}</span>
+                        </>
+                      ) : (
+                        row.nutrient
+                      )}
+                    </td>
                     {cols.map((_, cIdx) => {
                       const val = strs(row.values)[cIdx] ?? "—";
                       const isWinner = typeof row.winner === "number" && row.winner === cIdx;
@@ -613,7 +643,15 @@ function InlineCompare({ a, b }: { a: SimilarProductItem; b: SimilarProductItem 
           0 model calls, from Open Food Facts
         </span>
       </div>
-      <NutrientCompareView products={data.names} rows={data.rows} local />
+      <NutrientCompareView
+        products={data.names}
+        rows={data.rows}
+        local
+        colProducts={[
+          { name: a.name, imageUrl: a.imageUrl, primaryCategory: a.primaryCategory },
+          { name: b.name, imageUrl: b.imageUrl, primaryCategory: b.primaryCategory },
+        ]}
+      />
     </div>
   );
 }

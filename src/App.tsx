@@ -24,8 +24,9 @@ import {
   X,
 } from "lucide-react";
 import type { QuotaSnapshot } from "../functions/lib/quota";
-import { AtAGlance } from "./components/AtAGlance";
+import { AtAGlance, CompareAtAGlance } from "./components/AtAGlance";
 import { BarcodeScannerModal } from "./components/BarcodeScanner";
+import { CompareHeader } from "./components/CompareHeader";
 import { CookModeScreen } from "./components/CookModeScreen";
 import { HouseholdSetupSheet } from "./components/HouseholdSetupSheet";
 import { IngredientSwapSheet } from "./components/IngredientSwapSheet";
@@ -1706,63 +1707,67 @@ export function App() {
               {products.length > 0 && (
                 <div className={showSourceDock ? "aisle-workspace has-openui-dock" : "aisle-workspace"}>
                   <div className="aisle-workspace__left">
-                    <div className="aisle-cards-pair">
-                      <ProductCard
-                        key={`${products[0].code}-${productRevealNonce}`}
-                        product={products[0]}
-                        role={products.length > 1 ? "A" : undefined}
+                    {products.length >= 2 ? (
+                      <CompareHeader
+                        products={[products[0], products[1]]}
                         profile={profile}
-                        reveal={productRevealNonce > 0}
-                        inList={isInShoppingList(products[0].code)}
-                        comparingActive={products.length > 1}
-                        onCompare={() => setComparePickerOpen((v) => !v)}
-                        onSwap={() => setSwapTarget({ product: products[0], source: "card", cardIndex: 0 })}
-                        onNutriScore={() => handleTouch({ kind: "nutriscore", product: products[0] })}
-                        viewPersonId={viewPersonId}
-                        onViewPerson={(id) => handleTouch({ kind: "person", personId: id, product: products[0] })}
-                        highlight={highlightIdx == null ? null : highlightIdx === 0 ? "win" : "dim"}
-                        onOpenProfile={() => setProfileOpen(true)}
-                        onAddToList={() =>
+                        inList={[isInShoppingList(products[0].code), isInShoppingList(products[1].code)]}
+                        highlightIdx={highlightIdx}
+                        onAddToList={(idx) => {
+                          const p = products[idx];
                           handleAddToList({
-                            code: products[0].code,
-                            name: products[0].name,
-                            brand: products[0].brand,
-                            quantity: products[0].quantity,
-                            category: products[0].primaryCategory,
-                            product: products[0],
-                          })
-                        }
+                            code: p.code,
+                            name: p.name,
+                            brand: p.brand,
+                            quantity: p.quantity,
+                            category: p.primaryCategory,
+                            product: p,
+                          });
+                        }}
+                        onSwap={(idx) => setSwapTarget({ product: products[idx], source: "card", cardIndex: idx })}
+                        onNutriScore={(idx) => handleTouch({ kind: "nutriscore", product: products[idx] })}
+                        onViewPerson={(idx, id) => handleTouch({ kind: "person", personId: id, product: products[idx] })}
+                        onOpenProfile={() => setProfileOpen(true)}
+                        onRemoveSecond={() => {
+                          clearAnswer();
+                          setHighlightIdx(null);
+                          setProducts([products[0]]);
+                        }}
+                        onSwapOrder={() => {
+                          clearAnswer();
+                          setHighlightIdx(null);
+                          setProducts((prev) => (prev.length >= 2 ? [prev[1], prev[0], ...prev.slice(2)] : prev));
+                          showToast("Swapped A and B");
+                        }}
                       />
-                      {products[1] && (
+                    ) : (
+                      <div className="aisle-cards-pair">
                         <ProductCard
-                          key={`${products[1].code}-${productRevealNonce}`}
-                          product={products[1]}
-                          role="B"
+                          key={`${products[0].code}-${productRevealNonce}`}
+                          product={products[0]}
                           profile={profile}
                           reveal={productRevealNonce > 0}
-                          inList={isInShoppingList(products[1].code)}
-                          comparingActive
-                          onSwap={() => setSwapTarget({ product: products[1], source: "card", cardIndex: 1 })}
-                          onNutriScore={() => handleTouch({ kind: "nutriscore", product: products[1] })}
-                          highlight={highlightIdx == null ? null : highlightIdx === 1 ? "win" : "dim"}
+                          inList={isInShoppingList(products[0].code)}
+                          onCompare={() => setComparePickerOpen((v) => !v)}
+                          onSwap={() => setSwapTarget({ product: products[0], source: "card", cardIndex: 0 })}
+                          onNutriScore={() => handleTouch({ kind: "nutriscore", product: products[0] })}
+                          viewPersonId={viewPersonId}
+                          onViewPerson={(id) => handleTouch({ kind: "person", personId: id, product: products[0] })}
+                          highlight={highlightIdx == null ? null : highlightIdx === 0 ? "win" : "dim"}
                           onOpenProfile={() => setProfileOpen(true)}
                           onAddToList={() =>
                             handleAddToList({
-                              code: products[1].code,
-                              name: products[1].name,
-                              brand: products[1].brand,
-                              quantity: products[1].quantity,
-                              category: products[1].primaryCategory,
-                              product: products[1],
+                              code: products[0].code,
+                              name: products[0].name,
+                              brand: products[0].brand,
+                              quantity: products[0].quantity,
+                              category: products[0].primaryCategory,
+                              product: products[0],
                             })
                           }
-                          onRemove={() => {
-                            clearAnswer();
-                            setProducts([products[0]]);
-                          }}
                         />
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     <section className="aisle-ask-section" aria-label="Ask about this product">
                       <div className="aisle-question-rows" data-testid="question-chips">
@@ -1839,15 +1844,23 @@ export function App() {
                       />
                     ) : null}
 
-                    {products.map((p) => (
-                      <AtAGlance
-                        key={p.code}
-                        product={p}
+                    {products.length >= 2 ? (
+                      <CompareAtAGlance
+                        key={`${products[0].code}-${products[1].code}`}
+                        products={[products[0], products[1]]}
                         profile={profile}
                         onTouch={handleTouch}
                         onInstant={bumpInstant}
                       />
-                    ))}
+                    ) : (
+                      <AtAGlance
+                        key={products[0].code}
+                        product={products[0]}
+                        profile={profile}
+                        onTouch={handleTouch}
+                        onInstant={bumpInstant}
+                      />
+                    )}
                   </div>
 
                   {displayedLabelProgram && (
