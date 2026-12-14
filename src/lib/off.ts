@@ -29,6 +29,7 @@ export interface ProductSummary {
   brand: string;
   quantity: string;
   imageUrl: string | null;
+  imageFullUrl?: string | null;
   nutriscore: "a" | "b" | "c" | "d" | "e" | null;
   nova: 1 | 2 | 3 | 4 | null;
   allergens: string[];
@@ -66,6 +67,7 @@ export interface SimilarProductItem {
   brand: string;
   quantity: string;
   imageUrl: string | null;
+  primaryCategory?: string;
   nutriscore: string | null;
   nova: number | null;
   sugars: number | null;
@@ -232,6 +234,12 @@ export function parseOffProduct(raw: any): ProductSummary | null {
         : typeof raw.image_front_url === "string" && raw.image_front_url
           ? raw.image_front_url
           : null,
+    imageFullUrl:
+      typeof raw.image_front_url === "string" && raw.image_front_url
+        ? raw.image_front_url
+        : typeof raw.image_front_small_url === "string" && raw.image_front_small_url
+          ? raw.image_front_small_url
+          : null,
     nutriscore: parseNutriscore(raw.nutriscore_grade),
     nova: parseNova(raw.nova_group),
     allergens: cleanTags(raw.allergens_tags),
@@ -371,6 +379,7 @@ export function filterAndSortSimilar(
     brand: p.brand,
     quantity: p.quantity,
     imageUrl: p.imageUrl,
+    primaryCategory: p.primaryCategory,
     nutriscore: p.nutriscore,
     nova: p.nova,
     sugars: p.nutriments.sugars,

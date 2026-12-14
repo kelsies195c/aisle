@@ -71,6 +71,39 @@ async function generateOcrFixtureIfNeeded(browser) {
   await page.close();
 }
 
+async function waitForVisibleImages(page) {
+  await page.evaluate(async () => {
+    const imgs = Array.from(document.querySelectorAll("img")).filter(
+      (img) => img.loading !== "lazy" || img.getBoundingClientRect().top < window.innerHeight + 200,
+    );
+    await Promise.all(
+      imgs.map((img) => {
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+        return new Promise((res) => {
+          const t = setTimeout(res, 5000);
+          img.addEventListener(
+            "load",
+            () => {
+              clearTimeout(t);
+              res();
+            },
+            { once: true },
+          );
+          img.addEventListener(
+            "error",
+            () => {
+              clearTimeout(t);
+              res();
+            },
+            { once: true },
+          );
+        });
+      }),
+    );
+  });
+  await page.waitForTimeout(220);
+}
+
 const executablePath =
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
   ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
@@ -157,6 +190,11 @@ try {
 
   // 1. Load Home (390px light)
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
+  const statusPillText = await page.getByTestId("quota-status").innerText();
+  if (/AISLE_LIVE/i.test(statusPillText) || !statusPillText.includes("Demo answers (live model resting)")) {
+    throw new Error(`Expected friendly resting status pill, got: ${statusPillText}`);
+  }
+  await page.getByTestId("how-it-works-line").waitFor({ state: "visible" });
   await page.screenshot({ path: resolve(SHOTS_DIR, "01-home-mobile-light.png"), fullPage: true });
 
   // Verify camera error state in headless browser offers photo & demo fallbacks
@@ -193,6 +231,10 @@ try {
   const verdict = page.getByTestId("aisle-verdict");
   await verdict.waitFor({ state: "visible", timeout: 10000 });
   await page.getByTestId("recorded-badge").waitFor({ state: "visible" });
+  const openUiExpanded = await page.getByTestId("view-openui-toggle").getAttribute("aria-expanded");
+  if (openUiExpanded !== "false") {
+    throw new Error(`Expected View OpenUI toggle to be closed by default, got: ${openUiExpanded}`);
+  }
 
   const cardTopAfter = await page.getByTestId("product-card-A").evaluate((el) => el.getBoundingClientRect().top);
   if (Math.abs(cardTopAfter - cardTopBefore) > 2) {
@@ -200,17 +242,20 @@ try {
   }
 
   // Screenshot Product + Red Strip + Verdict (mobile light)
+  await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "03-verdict-profile-mobile-light.png"), fullPage: true });
 
   // Add Nutella to shopping list via plain card button
   await page.getByTestId("card-add-to-list").click();
   await page.getByTestId("aisle-toast").waitFor({ state: "visible" });
 
-  // Also test FilterChips + ProductList at 1280px dark theme
+  // Also test FilterChips + ProductList at 1280px dark theme (two-column layout)
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.getByTestId("aisle-filter-chips").locator("button").first().click();
   await page.getByTestId("zero-model-calls").waitFor({ state: "visible", timeout: 5000 });
   await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+  await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "04-filters-desktop-dark.png"), fullPage: true });
 
   // Navigate to Shopping List screen -> verify Nutella + red profile strip are shown
@@ -231,8 +276,16 @@ try {
   await page.getByRole("button", { name: "Back to scanner" }).click();
   await page.getByRole("button", { name: "Back to home" }).click();
 
-  // Verify History strip has Nutella
+  // Verify History strip & Your household chip row on Home
   await page.getByTestId("history-3017620422003").waitFor({ state: "visible" });
+  await page.getByTestId("home-household-row").waitFor({ state: "visible" });
+  await waitForVisibleImages(page);
+
+  // Capture dark mobile home with Recent scans + Your household
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "10-home-mobile-dark.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
 
   // Open Pringles -> What is E471? -> click OpenUI Mutation Button ("Add to shopping list")
   await page.getByTestId("demo-5053990156009").click();
@@ -293,7 +346,82 @@ try {
   await page.getByTestId("question-chips").getByText("Which is healthier?").click();
   await page.getByTestId("aisle-compare").waitFor({ state: "visible", timeout: 10000 });
   await page.getByTestId("recorded-badge").waitFor({ state: "visible", timeout: 10000 });
+  await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "08-compare-desktop-light.png"), fullPage: true });
+
+  // Capture mid-stream OpenUI shot at 1280px light with "Building your screen…" and "View OpenUI" open
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await page.unroute("**/api/quota");
+  await page.route("**/api/quota", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        live: true,
+        model: "qwen3-next-80b-instruct",
+        hourLeft: 11,
+        hourCap: 12,
+        dayLeft: 299,
+        dayCap: 300,
+      }),
+    });
+  });
+
+  await page.reload({ waitUntil: "networkidle" });
+  // Intercept fetch("/api/ask") in page so we can hold the stream mid-flight after emitting partial lines
+  await page.evaluate(() => {
+    window.__releaseStream = null;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      if (!url.includes("/api/ask")) return origFetch(input, init);
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            encoder.encode(
+              [
+                "root = Stack([verdict, ingredients, altCard])",
+                'verdict = Verdict("contains", "CONTAINS HAZELNUT", ["Ingredients list HAZELNUTS (13%)", "Allergens tag declares nuts"], "Check the pack; labels change.")',
+                'ingredients = IngredientText("sugar, palm oil, HAZELNUTS (13%), skimmed MILK powder (8.7%), low-fat cocoa (7.4%), emulsifiers: lecithins (SOYA), vanillin.", ["HAZELNUTS", "nuts"])',
+                '$selected = ""',
+                'q = Query("similar", {category: "cocoa-and-hazelnuts-spreads", sortBy: "sugars_asc", filters: $selected}, {products: [], category: "cocoa-and-hazelnuts-spreads", totalFetched: 0})',
+              ].join("\n") + "\n",
+            ),
+          );
+          window.__releaseStream = () => {
+            controller.enqueue(
+              encoder.encode(
+                'filters = FilterChips(["no_palm_oil", "vegan", "nutriscore_ab", "low_sugar"], $selected)\nlist = ProductList(q)\naltCard = Card([filters, list])\n',
+              ),
+            );
+            controller.close();
+          };
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "x-aisle-left": "11" },
+      });
+    };
+  });
+
+  await page.getByTestId("demo-3017620422003").click();
+  await page.getByTestId("product-card-A").waitFor({ state: "visible" });
+  await page.getByTestId("question-chips").locator("button").first().click();
+  await page.getByTestId("building-screen-label").waitFor({ state: "visible", timeout: 5000 });
+  await page.getByTestId("aisle-verdict").waitFor({ state: "visible", timeout: 5000 });
+  await page.getByTestId("view-openui-toggle").click();
+  await page.waitForTimeout(260);
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "09-openui-stream-desktop-light.png"), fullPage: true });
+  await page.evaluate(() => window.__releaseStream?.());
+  await page.getByTestId("live-badge").waitFor({ state: "visible", timeout: 5000 });
+
+  const hasDevEnvText = await page.evaluate(() => document.body.innerText.includes("AISLE_LIVE"));
+  if (hasDevEnvText) {
+    throw new Error("Developer env name AISLE_LIVE appeared in the UI");
+  }
 
   // Verify no horizontal overflow at 390px and 1280px
   for (const vp of [
@@ -317,7 +445,7 @@ try {
   }
 
   console.log(
-    "Playwright E2E PASSED: profile red strip -> Verdict -> addToList (plain + Mutation) -> Shopping List -> History -> Not Found -> offline Tesseract OCR -> 7 screenshots saved",
+    "Playwright E2E PASSED: profile red strip -> Verdict -> addToList (plain + Mutation) -> Shopping List -> History -> Not Found -> offline Tesseract OCR -> OpenUI live drawer -> 10 screenshots saved",
   );
 } finally {
   await browser.close();

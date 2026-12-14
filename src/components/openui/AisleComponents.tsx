@@ -4,6 +4,7 @@ import { Button as OpenUIButton, Card as OpenUICard, Tag as OpenUITag, TextConte
 import { AlertTriangle, Check, CheckCircle2, Info, Plus, ShieldAlert, Sparkles } from "lucide-react";
 import { useAisleRuntime } from "../../lib/aisle-context";
 import type { SimilarProductItem } from "../../lib/off";
+import { ProductThumb } from "../ProductThumb";
 
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
@@ -50,31 +51,28 @@ export function VerdictView({
 
   return (
     <div
-      className={`aisle-verdict aisle-verdict--${cfg.tone}`}
+      className={`aisle-verdict aisle-verdict--${cfg.tone} aisle-reveal`}
       data-testid="aisle-verdict"
       data-status={key}
     >
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-        <Icon size={28} className="aisle-verdict__icon" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ marginBottom: 6 }}>
-            <OpenUITag text={cfg.label} variant={cfg.badge} size="sm" />
-          </div>
-          <h2 className="aisle-verdict__title">{title}</h2>
-          {reasons.length > 0 && (
-            <ul className="aisle-verdict__reasons">
-              {reasons.map((r, i) => (
-                <li key={i}>{r}</li>
-              ))}
-            </ul>
-          )}
-          {displayNote && (
-            <p className="aisle-verdict__note" data-testid="verdict-note">
-              {displayNote}
-            </p>
-          )}
-        </div>
+      <div className="aisle-verdict__head">
+        <span className="aisle-verdict__icon-wrap" aria-hidden>
+          <Icon size={28} className="aisle-verdict__icon" />
+        </span>
+        <h2 className="aisle-verdict__title">{title}</h2>
       </div>
+      {reasons.length > 0 && (
+        <ul className="aisle-verdict__reasons">
+          {reasons.map((r, i) => (
+            <li key={i}>{r}</li>
+          ))}
+        </ul>
+      )}
+      {displayNote && (
+        <p className="aisle-verdict__note" data-testid="verdict-note">
+          {displayNote}
+        </p>
+      )}
     </div>
   );
 }
@@ -108,26 +106,28 @@ export function IngredientTextView({ text, highlight }: { text: string; highligh
   }, [text, terms]);
 
   return (
-    <OpenUICard variant="sunk" width="full">
-      <div className="aisle-ingredients" data-testid="aisle-ingredients">
-        <div className="aisle-section-kicker">Declared ingredients</div>
-        <p className="aisle-ingredients__body">
-          {parts.length ? (
-            parts.map((part, i) =>
-              part.match ? (
-                <mark key={i} className="aisle-ingredients__mark">
-                  {part.text}
-                </mark>
-              ) : (
-                <React.Fragment key={i}>{part.text}</React.Fragment>
-              ),
-            )
-          ) : (
-            <span className="aisle-muted">No ingredients text listed on Open Food Facts.</span>
-          )}
-        </p>
-      </div>
-    </OpenUICard>
+    <div className="aisle-reveal">
+      <OpenUICard variant="sunk" width="full">
+        <div className="aisle-ingredients" data-testid="aisle-ingredients">
+          <div className="aisle-section-kicker">Declared ingredients</div>
+          <p className="aisle-ingredients__body">
+            {parts.length ? (
+              parts.map((part, i) =>
+                part.match ? (
+                  <mark key={i} className="aisle-ingredients__mark">
+                    {part.text}
+                  </mark>
+                ) : (
+                  <React.Fragment key={i}>{part.text}</React.Fragment>
+                ),
+              )
+            ) : (
+              <span className="aisle-muted">No ingredients text listed on Open Food Facts.</span>
+            )}
+          </p>
+        </div>
+      </OpenUICard>
+    </div>
   );
 }
 
@@ -152,8 +152,9 @@ export function NutrientCompareView({
     .filter((r) => r && r.nutrient);
 
   return (
-    <OpenUICard variant="card" width="full">
-      <div className="aisle-compare" data-testid="aisle-compare">
+    <div className="aisle-reveal">
+      <OpenUICard variant="card" width="full">
+        <div className="aisle-compare" data-testid="aisle-compare">
         <div className="aisle-section-kicker">Per 100 g / 100 ml comparison</div>
         <div className="aisle-compare__scroll">
           <table className="aisle-compare__table">
@@ -193,6 +194,7 @@ export function NutrientCompareView({
         </div>
       </div>
     </OpenUICard>
+    </div>
   );
 }
 
@@ -243,7 +245,7 @@ export function FilterChipsView({
   };
 
   return (
-    <div className="aisle-filter-chips" data-testid="aisle-filter-chips" role="group" aria-label="Filter alternatives">
+    <div className="aisle-filter-chips aisle-reveal" data-testid="aisle-filter-chips" role="group" aria-label="Filter alternatives">
       {parsedOptions.map((opt) => {
         const active = activeSet.has(opt.value);
         return (
@@ -288,23 +290,34 @@ export function ProductListView({ query }: { query: unknown }) {
       : "foods";
 
   return (
-    <div className="aisle-product-list" data-testid="aisle-product-list">
+    <div className="aisle-product-list aisle-reveal" data-testid="aisle-product-list">
       <div className="aisle-product-list__header">
         <span className="aisle-section-kicker">
           {category ? `Category: ${category}` : "Similar products"}
         </span>
         {(filterUsed || filterRefetchCount > 0) && (
-          <span className="aisle-zero-calls" data-testid="zero-model-calls">
+          <span
+            key={filterUsed ? `pulse-${filterRefetchCount}` : "init"}
+            className={filterUsed ? "aisle-zero-calls is-pulsing" : "aisle-zero-calls"}
+            data-testid="zero-model-calls"
+          >
             <Sparkles size={13} aria-hidden /> 0 model calls · Open Food Facts
           </span>
         )}
       </div>
 
       {isQueryLoading && items.length === 0 ? (
-        <div className="aisle-skeleton" aria-label="Loading products from Open Food Facts">
-          <div className="aisle-skeleton__bar is-lg" />
-          <div className="aisle-skeleton__bar is-md" />
-          <div className="aisle-skeleton__bar is-sm" />
+        <div className="aisle-skeleton-list" aria-label="Loading products from Open Food Facts">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="aisle-skeleton-row">
+              <div className="aisle-skeleton-row__thumb" />
+              <div className="aisle-skeleton-row__lines">
+                <div className="aisle-skeleton__bar is-lg" />
+                <div className="aisle-skeleton__bar is-sm" />
+              </div>
+              <div className="aisle-skeleton-row__end" />
+            </div>
+          ))}
         </div>
       ) : items.length === 0 ? (
         <OpenUICard variant="sunk" width="full">
@@ -323,26 +336,36 @@ export function ProductListView({ query }: { query: unknown }) {
                   className="aisle-product-row"
                   onClick={() => onOpenBarcode?.(item.code)}
                 >
-                  {item.imageUrl ? (
-                    <img src={item.imageUrl} alt="" className="aisle-product-row__img" loading="lazy" />
-                  ) : (
-                    <div className="aisle-product-row__img aisle-product-row__img--empty" aria-hidden>
-                      🛒
-                    </div>
-                  )}
+                  <ProductThumb
+                    src={item.imageUrl}
+                    name={item.name}
+                    category={item.primaryCategory || rawCategory}
+                    size="md"
+                  />
                   <div className="aisle-product-row__info">
                     <div className="aisle-product-row__name">{item.name}</div>
                     <div className="aisle-product-row__meta">
                       <span>{item.brand}</span>
-                      {item.quantity && <span>· {item.quantity}</span>}
+                      {item.quantity && <span> · {item.quantity}</span>}
                     </div>
                   </div>
                   <div className="aisle-product-row__metrics">
-                    {item.sugars != null && (
-                      <span className="aisle-metric-pill">{item.sugars} g sugar</span>
-                    )}
+                    {item.sugars != null ? (
+                      <div className="aisle-metric-hero" aria-label={`${item.sugars} grams sugar per 100 g`}>
+                        <span className="aisle-metric-hero__val">{item.sugars} g</span>
+                        <span className="aisle-metric-hero__lbl">sugar</span>
+                      </div>
+                    ) : item.salt != null ? (
+                      <div className="aisle-metric-hero" aria-label={`${item.salt} grams salt per 100 g`}>
+                        <span className="aisle-metric-hero__val">{item.salt} g</span>
+                        <span className="aisle-metric-hero__lbl">salt</span>
+                      </div>
+                    ) : null}
                     {item.nutriscore && (
-                      <span className={`aisle-ns aisle-ns--${item.nutriscore}`}>
+                      <span
+                        className={`aisle-ns aisle-ns--badge aisle-ns--${item.nutriscore}`}
+                        title={`Nutri-Score ${item.nutriscore.toUpperCase()}`}
+                      >
                         {item.nutriscore.toUpperCase()}
                       </span>
                     )}
@@ -390,16 +413,18 @@ export function AdditiveCardView({
   notes: string;
 }) {
   return (
-    <OpenUICard variant="card" width="full">
-      <div className="aisle-additive" data-testid="aisle-additive">
-        <div className="aisle-additive__top">
-          <span className="aisle-additive__code">{code}</span>
-          <OpenUITag text={role} variant="info" size="sm" />
+    <div className="aisle-reveal">
+      <OpenUICard variant="card" width="full">
+        <div className="aisle-additive" data-testid="aisle-additive">
+          <div className="aisle-additive__top">
+            <span className="aisle-additive__code">{code}</span>
+            <OpenUITag text={role} variant="info" size="sm" />
+          </div>
+          <h3 className="aisle-additive__name">{name}</h3>
+          <p className="aisle-additive__notes">{notes}</p>
         </div>
-        <h3 className="aisle-additive__name">{name}</h3>
-        <p className="aisle-additive__notes">{notes}</p>
-      </div>
-    </OpenUICard>
+      </OpenUICard>
+    </div>
   );
 }
 
@@ -441,8 +466,9 @@ export function PricePer100gView({
   const per100B = compareName ? calc(priceB, gramsB) : null;
 
   return (
-    <OpenUICard variant="card" width="full">
-      <div className="aisle-price-calc" data-testid="aisle-price-calc">
+    <div className="aisle-reveal">
+      <OpenUICard variant="card" width="full">
+        <div className="aisle-price-calc" data-testid="aisle-price-calc">
         <div className="aisle-price-calc__head">
           <div>
             <div className="aisle-section-kicker">Unit price calculator</div>
@@ -569,6 +595,7 @@ export function PricePer100gView({
         )}
       </div>
     </OpenUICard>
+    </div>
   );
 }
 
@@ -576,13 +603,13 @@ export function PricePer100gView({
 
 export function AisleTextView({ content, tone }: { content: string; tone?: string }) {
   if (tone === "muted" || tone === "note") {
-    return <p className="aisle-text aisle-text--muted">{content}</p>;
+    return <p className="aisle-text aisle-text--muted aisle-reveal">{content}</p>;
   }
   if (tone === "lead") {
-    return <p className="aisle-text aisle-text--lead">{content}</p>;
+    return <p className="aisle-text aisle-text--lead aisle-reveal">{content}</p>;
   }
   return (
-    <div className="aisle-text">
+    <div className="aisle-text aisle-reveal">
       <TextContentWrapper textMarkdown={content} />
     </div>
   );

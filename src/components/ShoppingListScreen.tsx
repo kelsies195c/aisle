@@ -6,6 +6,7 @@ import {
   groupShoppingListByAisle,
   type ShoppingListItem,
 } from "../lib/shopping-list";
+import { ProductThumb } from "./ProductThumb";
 import { ProfileStrip } from "./ProfileStrip";
 
 export function ShoppingListScreen({
@@ -153,6 +154,14 @@ export function ShoppingListScreen({
                       >
                         {item.checked && <Check size={16} aria-hidden />}
                       </button>
+
+                      <ProductThumb
+                        src={item.product?.imageUrl}
+                        name={item.name}
+                        category={item.category}
+                        source={item.product?.source}
+                        size="sm"
+                      />
 
                       <div className="aisle-list-item__body">
                         <div className="aisle-list-item__top">

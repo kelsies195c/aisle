@@ -125,7 +125,7 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
     const snap = await getQuotaSnapshot(ip, env, memoryStore, now);
     return jsonError(
       503,
-      { error: "Live model is turned off (AISLE_LIVE=0). Playing recorded answers.", live: false },
+      { error: "Live model is resting. Playing demo answers.", live: false },
       { "x-aisle-left": leftHeaderValue(snap) },
     );
   }

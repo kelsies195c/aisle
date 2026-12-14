@@ -1,6 +1,7 @@
-import { ArrowLeftRight, Camera, Check, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Check, Plus, X } from "lucide-react";
 import type { ProductSummary } from "../lib/off";
 import { matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
+import { ProductThumb } from "./ProductThumb";
 import { ProfileStrip } from "./ProfileStrip";
 
 export function ProductCard({
@@ -29,13 +30,16 @@ export function ProductCard({
   return (
     <section className="aisle-product-card" aria-label={product.name} data-testid={`product-card-${role ?? "A"}`}>
       <div className="aisle-product-card__main">
-        {product.imageUrl ? (
-          <img src={product.imageUrl} alt={product.name} className="aisle-product-card__photo" />
-        ) : (
-          <div className="aisle-product-card__photo aisle-product-card__photo--empty" aria-hidden>
-            {product.source === "ocr" ? <Camera size={24} /> : "🛒"}
-          </div>
-        )}
+        <ProductThumb
+          src={product.imageFullUrl || product.imageUrl}
+          fallbackSrc={product.imageUrl}
+          name={product.name}
+          category={product.primaryCategory}
+          source={product.source}
+          size="lg"
+          eager
+          alt={product.name}
+        />
 
         <div className="aisle-product-card__info">
           <div className="aisle-product-card__top-row">

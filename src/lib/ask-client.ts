@@ -76,7 +76,7 @@ export async function askAisle(opts: {
   };
 
   if (!liveEnabled) {
-    return fallbackToRecording("AISLE_LIVE=0", "live_off");
+    return fallbackToRecording("Demo answers (live model resting)", "live_off");
   }
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -102,9 +102,9 @@ export async function askAisle(opts: {
     }
 
     if (!res.ok || !res.body) {
-      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      const payload = (await res.json().catch(() => null)) as { error?: string; live?: boolean } | null;
       const kind: AskFallbackKind =
-        res.status === 429 ? "quota" : res.status === 503 && payload?.error?.includes("AISLE_LIVE=0") ? "live_off" : "model";
+        res.status === 429 ? "quota" : res.status === 503 && payload?.live === false ? "live_off" : "model";
       return fallbackToRecording(payload?.error || `Live model unavailable (${res.status})`, kind);
     }
 
