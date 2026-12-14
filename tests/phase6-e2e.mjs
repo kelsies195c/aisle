@@ -223,7 +223,7 @@ try {
   if (miseCount < 3) {
     throw new Error(`Expected ingredient checklist items in mise en place, got: ${miseCount}`);
   }
-  await page.getByTestId("cook-mise-item").first().click();
+  await page.getByTestId("cook-mise-check").first().click();
   await page.screenshot({ path: resolve(SHOTS_DIR, "p11-cook-mise-390.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.waitForTimeout(120);

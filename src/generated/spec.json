@@ -2,7 +2,7 @@
   "root": "Stack",
   "components": {
     "Stack": {
-      "signature": "Stack(children: (Verdict | IngredientText | NutrientCompare | BasketTable | PeopleMatrix | FilterChips | ProductList | AdditiveCard | PricePer100g | MealPlan | IngredientList | CookSteps | SwapIdea | Text | Tag | Button | Card | any)[], direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\", wrap?: boolean)",
+      "signature": "Stack(children: (Verdict | IngredientText | NutrientCompare | BasketTable | PeopleMatrix | FilterChips | ProductList | AdditiveCard | PricePer100g | MealPlan | IngredientList | CookSteps | Substitutes | SwapIdea | Text | Tag | Button | Card | any)[], direction?: \"column\" | \"row\", gap?: \"none\" | \"xs\" | \"s\" | \"m\" | \"l\" | \"xl\", wrap?: boolean)",
       "description": "Root or flex layout container. direction: \"column\" | \"row\" (default \"column\"). gap: \"none\"|\"xs\"|\"s\"|\"m\"|\"l\"|\"xl\". wrap: boolean."
     },
     "Card": {
@@ -77,6 +77,14 @@
       "signature": "CookStep(instruction: string, durationSeconds?: number, durationLabel?: string, scene?: \"boil\" | \"chop\" | \"fry\" | \"stir\" | \"bake\" | \"serve\" | \"simmer\" | \"grill\" | \"whisk\" | \"knead\" | \"blend\" | \"drain\" | \"season\" | \"pour\" | \"peel\" | \"grate\" | \"crack-egg\" | \"rest\")",
       "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600, or null if untimed), optional durationLabel (e.g. \"10 min\", or null if untimed), and optional scene enum (\"boil\" | \"chop\" | \"fry\" | \"stir\" | \"bake\" | \"serve\" | \"simmer\" | \"grill\" | \"whisk\" | \"knead\" | \"blend\" | \"drain\" | \"season\" | \"pour\" | \"peel\" | \"grate\" | \"crack-egg\" | \"rest\")."
     },
+    "Substitutes": {
+      "signature": "Substitutes(ingredient: string, quantity?: string, options: SubstituteOption[])",
+      "description": "Up to 3 ingredient substitution options when an ingredient is missing while cooking: ingredient name, optional quantity (e.g. \"200 ml\"), and options array of SubstituteOption statements."
+    },
+    "SubstituteOption": {
+      "signature": "SubstituteOption(name: string, ratio: string, tags: string[], note: string)",
+      "description": "One substitute option inside Substitutes: name (e.g. \"Oat drink + olive oil\"), ratio (e.g. \"1 cup cream → ¾ cup oat drink + ¼ cup olive oil\"), tags (diet tags like [\"vegan\", \"dairy-free\", \"gluten-free\", \"nut-free\"]), and note (one honest line on how taste or texture changes)."
+    },
     "SwapIdea": {
       "signature": "SwapIdea(currentName: string, currentBrand?: string, currentSugar?: string, currentNova?: number, currentNutriscore?: string, swapName: string, swapBrand?: string, swapSugar?: string, swapNova?: number, swapNutriscore?: string, reason: string)",
       "description": "Factual swap comparison card between a current scanned product and a lower-sugar/fewer-additives alternative based on label facts."
@@ -138,12 +146,15 @@
         "IngredientList",
         "IngredientItem",
         "CookSteps",
-        "CookStep"
+        "CookStep",
+        "Substitutes",
+        "SubstituteOption"
       ],
       "notes": [
         "- Put each MealDish as its own statement and pass them in MealPlan(title, [d1, ...]).",
         "- Put each IngredientItem as its own statement and pass them in IngredientList(dish, servings, [i1, ...]).",
         "- Put each CookStep as its own statement and pass them in CookSteps(dish, servings, [s1, ...]).",
+        "- Put each SubstituteOption as its own statement and pass up to 3 in Substitutes(ingredient, quantity, [o1, ...]).",
         "- Always include \"Suggested recipe, check ingredients against your packs\" on MealPlan."
       ]
     },
@@ -226,6 +237,12 @@
       "CookStep": {
         "$ref": "#/$defs/CookStep"
       },
+      "Substitutes": {
+        "$ref": "#/$defs/Substitutes"
+      },
+      "SubstituteOption": {
+        "$ref": "#/$defs/SubstituteOption"
+      },
       "SwapIdea": {
         "$ref": "#/$defs/SwapIdea"
       },
@@ -259,6 +276,8 @@
       "IngredientItem",
       "CookSteps",
       "CookStep",
+      "Substitutes",
+      "SubstituteOption",
       "SwapIdea",
       "Text",
       "Tag",
@@ -308,6 +327,9 @@
                 },
                 {
                   "$ref": "#/$defs/CookSteps"
+                },
+                {
+                  "$ref": "#/$defs/Substitutes"
                 },
                 {
                   "$ref": "#/$defs/SwapIdea"
@@ -810,6 +832,57 @@
         ],
         "additionalProperties": false,
         "description": "One cooking step inside CookSteps: instruction (with inline ingredient quantities like \"400 g pasta\"), optional durationSeconds (e.g. 600, or null if untimed), optional durationLabel (e.g. \"10 min\", or null if untimed), and optional scene enum (\"boil\" | \"chop\" | \"fry\" | \"stir\" | \"bake\" | \"serve\" | \"simmer\" | \"grill\" | \"whisk\" | \"knead\" | \"blend\" | \"drain\" | \"season\" | \"pour\" | \"peel\" | \"grate\" | \"crack-egg\" | \"rest\")."
+      },
+      "Substitutes": {
+        "type": "object",
+        "properties": {
+          "ingredient": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/SubstituteOption"
+            }
+          }
+        },
+        "required": [
+          "ingredient",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "Up to 3 ingredient substitution options when an ingredient is missing while cooking: ingredient name, optional quantity (e.g. \"200 ml\"), and options array of SubstituteOption statements."
+      },
+      "SubstituteOption": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ratio": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "ratio",
+          "tags",
+          "note"
+        ],
+        "additionalProperties": false,
+        "description": "One substitute option inside Substitutes: name (e.g. \"Oat drink + olive oil\"), ratio (e.g. \"1 cup cream → ¾ cup oat drink + ¼ cup olive oil\"), tags (diet tags like [\"vegan\", \"dairy-free\", \"gluten-free\", \"nut-free\"]), and note (one honest line on how taste or texture changes)."
       },
       "SwapIdea": {
         "type": "object",

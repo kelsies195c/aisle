@@ -307,4 +307,64 @@ describe("Pages Function /api/ask & /api/quota", () => {
     expect(capturedUserMessage).toContain("Guest (Milk)");
     expect(capturedUserMessage).toContain("Oat Drink");
   });
+
+  it("supports substitute and cook_edit modes with cookContext and edit-mode system prompt", async () => {
+    const store = new InMemoryQuotaStore();
+    const captured: Array<{ system: string; user: string }> = [];
+    const captureFetch: typeof fetch = async (_url, init) => {
+      const payload = JSON.parse(String(init?.body)) as { messages: Array<{ role: string; content: string }> };
+      captured.push({
+        system: payload.messages.find((m) => m.role === "system")?.content ?? "",
+        user: payload.messages.find((m) => m.role === "user")?.content ?? "",
+      });
+      return new Response('data: {"choices":[{"delta":{"content":"root = Stack([])"}}]}\n\n', { status: 200 });
+    };
+
+    const subRes = await handleAsk(
+      makeAskRequest({
+        question: "Substitutes for 2 tbsp tamarind paste in Pad Thai",
+        products: [],
+        mode: "substitute",
+        cookContext: {
+          dish: "Pad Thai",
+          ingredient: "tamarind paste",
+          quantity: "2 tbsp",
+          step: "Stir in 2 tbsp tamarind paste.",
+          remainingSteps: ["Stir in 2 tbsp tamarind paste.", "Serve with lime."],
+        },
+        profile: {
+          people: [{ name: "Ada", allergies: ["Tree nuts"], diets: [], avoidWords: [] }],
+        },
+      }),
+      makeEnv(),
+      { fetchImpl: captureFetch, memoryStore: store },
+    );
+    expect(subRes.status).toBe(200);
+    expect(captured[0].system).toContain("Substitutes(");
+    expect(captured[0].user).toContain("Pad Thai");
+    expect(captured[0].user).toContain("tamarind paste");
+    expect(captured[0].user).toContain("Ada");
+
+    const editRes = await handleAsk(
+      makeAskRequest({
+        question: "Swap 200 ml cream for oat drink + olive oil",
+        products: [],
+        mode: "cook_edit",
+        cookContext: {
+          dish: "Creamy Mushroom Pasta",
+          ingredient: "cream",
+          substitute: "oat drink + olive oil",
+          ratio: "1 cup cream → ¾ cup oat drink + ¼ cup olive oil",
+          fromStepIndex: 2,
+          currentProgram: 'root = Stack([cook])\ns1 = CookStep("Boil pasta", 600, "10 min", "boil")\ncook = CookSteps("Creamy Mushroom Pasta", 4, [s1])',
+        },
+      }),
+      makeEnv(),
+      { fetchImpl: captureFetch, memoryStore: store },
+    );
+    expect(editRes.status).toBe(200);
+    expect(captured[1].system).toContain("## Edit Mode");
+    expect(captured[1].user).toContain("Current CookSteps program:");
+    expect(captured[1].user).toContain("oat drink + olive oil");
+  });
 });

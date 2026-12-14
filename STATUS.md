@@ -1,8 +1,14 @@
 # Aisle Status
 
-Honest inventory of Phase 1 through Phase 11 capabilities.
+Honest inventory of Phase 1 through Phase 12 capabilities.
 
 ## What works
+
+- **Phase 12 ("I don't have this": swap an ingredient while cooking):** mid-cooking and pre-shopping ingredient substitutions with instant table lookup, household safety filtering, kitchen matching, OpenUI `Substitutes` + edit-mode step updates, deterministic offline replacement, and 10-second undo.
+  - **Bundled substitutes table (`src/lib/substitutes.ts`):** 43 common ingredients (`butter`, `egg`, `eggs for baking`, `milk`, `cream`, `sour cream`, `yoghurt`, `buttermilk`, `cheese`, `onion`, `garlic`, `shallot`, `lemon`, `lime`, `vinegar`, `white wine`, `red wine`, `stock`, `sugar`, `honey`, `brown sugar`, `flour`, `cornstarch`, `breadcrumbs`, `baking powder`, `baking soda`, `olive oil`, `vegetable oil`, `soy sauce`, `tomato paste`, `canned tomatoes`, `fresh herbs`, `basil`, `parsley`, `rice`, `pasta`, `chickpeas`, `lentils`, `coconut milk`, `chicken`, `beef`, `mince`, `tofu`), each with 2–3 substitutes, ratio, diet tags (`vegan`, `dairy-free`, `gluten-free`, `nut-free`), and taste/texture note (0 model calls).
+  - **Household filtering & "you have this" first:** reuses `matchProductAgainstPerson` on dish eaters (`getDishEaters`) to flag conflicts (`"Not for Ada · contains nuts"`), and fuzzy-matches recent scans and the shopping list (`checkSubstituteInKitchen`) to sort `"you have this"` matches to the top.
+  - **Cook mode & Plan screen entry points:** every ingredient pill in Cook mode step text (`splitStepIngredients`) and every row in mise en place opens `IngredientSwapSheet` with `"I don't have this"`; `MealPlan` / `IngredientList` rows also expose `"I don't have this"` so swaps can happen before shopping. Swaps are recorded on the active meal (`"Cream → oat drink + olive oil"`) and missing substitutes offer `"Add to list"`.
+  - **OpenUI `Substitutes` fallback & edit-mode step updates:** uncommon ingredients or `"More ideas"` call `/api/ask` (`mode: "substitute"`) returning `Substitutes(ingredient, quantity, [SubstituteOption(...)])`. Tapping `"Use this"` calls `/api/ask` (`mode: "cook_edit"`) with `buildAisleEditSystemPrompt()` (`editMode: true`) and merges changed `CookStep` statements via `mergeStatements`, or falls back offline/without model to `applyDeterministicStepSwap` (`"Updated without the model"`). Changed steps highlight, a swap banner reports updated step numbers, and `"Undo"` reverts steps, ingredients, and active meal for 10 seconds.
 
 - **Phase 11 (animated cook-mode scenes):** 18-scene inline SVG library (`src/components/cook/scenes/`), OpenUI `CookStep` `scene` selection with keyword fallback, mise en place checklist, ring timer, and confetti finish.
   - **18 animated scenes:** kept the 6 approved scenes (`boil`, `chop`, `fry`, `stir`, `bake`, `serve`) and added 12 new scenes (`simmer`, `grill`, `whisk`, `knead`, `blend`, `drain`, `season`, `pour`, `peel`, `grate`, `crack-egg`, `rest`) with CSS keyframe animations and `prefers-reduced-motion` static/no-confetti fallback (`docs/design/cook/all-18.png`).
@@ -43,11 +49,11 @@ Honest inventory of Phase 1 through Phase 11 capabilities.
 - **Voice question:** Mic button next to the ask box (and meal prompt) using Web Speech API `SpeechRecognition` with live transcript and send-on-pause, hidden when unsupported.
 - **Store mode, household people, swaps & label stack:** Continuous scanning with 3 s duplicate suppression, `BasketTable`, multi-person & guest `PeopleMatrix`, 0-model-call `Swap for better`, Nutri-Score/NOVA SVGs, and swipeable label stack (`LabelStack`).
 - **Rate limits & secret safety:** Env-configurable caps via `AISLE_PER_IP_HOUR` (default `30`/hour per IP) and `AISLE_PER_DAY` (default `500`/day global), 400-char prompt limit, 16 KB body limit, API key kept server-side and redacted from streamed errors.
-- **Tests:** 86 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6/11 E2E (screenshots at `390 px` and `1280 px` under `docs/shots/`), and Playwright live streaming E2E against `wrangler pages dev`.
+- **Tests:** 97 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6/11 E2E, Playwright Phase 12 E2E (`tests/phase12-e2e.mjs`, screenshots `docs/shots/p12-swap-*.png` at `390 px` and `1280 px`), and Playwright live streaming E2E against `wrangler pages dev`.
 
 ## What is recorded
 
-- `recordings/` contains 16 multi-chunk live-recorded OpenUI Lang streams captured from `qwen3-next-80b-instruct` via `wrangler pages dev` (each preserving `model` and `recordedAt`):
+- `recordings/` contains 18 multi-chunk live-recorded OpenUI Lang streams captured from `qwen3-next-80b-instruct` via `wrangler pages dev` (each preserving `model` and `recordedAt`):
   - `nutella-hazelnut.json`, `nutella-less-sugar.json`, `nutella-price-100g.json`
   - `cocacola-additives.json`
   - `weetabix-less-sugar.json`
@@ -57,6 +63,7 @@ Honest inventory of Phase 1 through Phase 11 capabilities.
   - `nutella-vs-biscoff.json`, `nutella-vs-oatdrink.json`
   - `basket-check.json`, `nutella-people-matrix.json`, `nutella-guest-question.json`
   - `meal-mixed-household.json`, `meal-quick-weeknight.json`, `meal-cook-steps.json`
+  - `substitute-tamarind.json`, `cook-edit-cream-swap.json`
 - Arbitrary custom questions, weekly swap ideas, and non-English answers in offline/recorded mode fall back to deterministic template builders in `src/lib/recordings.ts`.
 
 ## What is partial

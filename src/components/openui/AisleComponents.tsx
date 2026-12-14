@@ -35,6 +35,11 @@ import {
   type CookStepItem,
   type MealDish,
 } from "../../lib/meal";
+import {
+  prepareSubstituteOptions,
+  type EnrichedSubstitute,
+  type SubstituteSpec,
+} from "../../lib/substitutes";
 import type { ProductSummary, SimilarProductItem } from "../../lib/off";
 import { EMPTY_PROFILE, EU_ALLERGENS } from "../../lib/profile";
 import { NutriScoreSvg } from "../NutriNovaBadges";
@@ -1465,6 +1470,7 @@ export function IngredientListView({
     activeMeal,
     onAddMissingToList,
     onSyncMealPlan,
+    onOpenIngredientSwap,
   } = useAisleRuntime();
   const baseServings = servings > 0 ? servings : 4;
   const [targetServings, setTargetServings] = useState(baseServings);
@@ -1524,11 +1530,18 @@ export function IngredientListView({
     () =>
       normalizedItems.map((it) => {
         const scaledQty = scaleIngredientQuantity(it.quantity, baseServings, targetServings);
-        const haveIt = isIngredientHaveIt(it.name, it.category ?? it.aisle, history, shoppingList);
-        const ticked = Boolean(
-          activeDish?.ingredients.find((ai) => ai.name.toLowerCase() === it.name.toLowerCase())?.ticked,
+        const activeIng = activeDish?.ingredients.find(
+          (ai) =>
+            ai.id === it.id ||
+            ai.name.toLowerCase() === it.name.toLowerCase() ||
+            ai.swappedFrom?.toLowerCase() === it.name.toLowerCase(),
         );
-        return { ...it, scaledQty, haveIt, ticked };
+        const displayName = activeIng?.name || it.name;
+        const swappedFrom = activeIng?.swappedFrom;
+        const swappedTo = activeIng?.swappedTo;
+        const haveIt = isIngredientHaveIt(displayName, it.category ?? it.aisle, history, shoppingList);
+        const ticked = Boolean(activeIng?.ticked);
+        return { ...it, displayName, swappedFrom, swappedTo, scaledQty, haveIt, ticked };
       }),
     [normalizedItems, baseServings, targetServings, history, shoppingList, activeDish],
   );
@@ -1550,7 +1563,7 @@ export function IngredientListView({
     onAddMissingToList(
       dish,
       missingItems.map((it) => ({
-        name: it.name,
+        name: it.displayName,
         quantity: formatScaledQuantity(it.scaledQty, it.unit),
         aisle: it.aisle,
         category: it.category || it.aisle,
@@ -1605,13 +1618,24 @@ export function IngredientListView({
             {groupItems.map((item) => (
               <div
                 key={item.id}
-                className={`aisle-ingredient-row${item.ticked ? " is-ticked" : ""}`}
+                className={`aisle-ingredient-row${item.ticked ? " is-ticked" : ""}${item.swappedTo ? " is-swapped" : ""}`}
                 data-testid="ingredient-row"
               >
                 <span className="aisle-ingredient-row__qty" data-testid="ingredient-qty">
                   {formatScaledQuantity(item.scaledQty, item.unit)}
                 </span>
-                <span className="aisle-ingredient-row__name">{item.name}</span>
+                <span className="aisle-ingredient-row__name">
+                  {item.swappedFrom && item.swappedTo ? (
+                    <>
+                      <span>{item.displayName}</span>
+                      <span className="aisle-swap-inline-tag" data-testid="ingredient-swapped-tag">
+                        {item.swappedFrom} → {item.swappedTo}
+                      </span>
+                    </>
+                  ) : (
+                    item.displayName
+                  )}
+                </span>
                 {item.ticked && (
                   <span className="aisle-ticked-tag" data-testid="ingredient-ticked">
                     <Check size={12} aria-hidden />
@@ -1622,6 +1646,27 @@ export function IngredientListView({
                   <span className="aisle-tag aisle-tag--have" data-testid="ingredient-have-it">
                     {t(lang, "mealHaveIt")}
                   </span>
+                )}
+                {onOpenIngredientSwap && (
+                  <button
+                    type="button"
+                    className="aisle-ingredient-swap-btn"
+                    onClick={() =>
+                      onOpenIngredientSwap(dish, {
+                        id: item.id,
+                        name: item.displayName,
+                        quantity: item.scaledQty,
+                        unit: item.unit,
+                        aisle: item.aisle,
+                        category: item.category,
+                        swappedFrom: item.swappedFrom,
+                        swappedTo: item.swappedTo,
+                      })
+                    }
+                    data-testid="ingredient-swap-btn"
+                  >
+                    I don&apos;t have this
+                  </button>
                 )}
               </div>
             ))}
@@ -1855,6 +1900,170 @@ export function SwapIdeaView({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ─── Substitutes (Phase 12) ──────────────────────────────────────────────────
+
+export interface SubstituteOptionInput {
+  name: string;
+  ratio: string;
+  tags: string[];
+  note: string;
+}
+
+export function SubstituteOptionCardList({
+  options,
+  onUse,
+  onAddToList,
+  isInList,
+  busy = false,
+}: {
+  options: EnrichedSubstitute[];
+  onUse?: (opt: EnrichedSubstitute) => void;
+  onAddToList?: (opt: EnrichedSubstitute) => void;
+  isInList?: (name: string) => boolean;
+  busy?: boolean;
+}) {
+  return (
+    <div className="aisle-sub-options" data-testid="substitute-options-list">
+      {options.map((opt, idx) => {
+        const flagged = opt.conflicts.length > 0;
+        const alreadyInList = isInList ? isInList(opt.name) : false;
+        return (
+          <article
+            key={`${opt.name}-${idx}`}
+            className={`aisle-sub-card${flagged ? " is-flagged" : ""}${opt.haveIt ? " is-have" : ""}`}
+            data-testid="substitute-option-card"
+            data-flagged={flagged ? "true" : "false"}
+          >
+            <div className="aisle-sub-card__top">
+              <div className="aisle-sub-card__title-row">
+                <strong className="aisle-sub-card__name">{opt.name}</strong>
+                {opt.haveIt && (
+                  <span className="aisle-tag aisle-tag--have" data-testid="substitute-have-tag">
+                    you have this
+                  </span>
+                )}
+              </div>
+              <div className="aisle-sub-card__ratio">{opt.ratio}</div>
+            </div>
+
+            {opt.tags.length > 0 && (
+              <div className="aisle-sub-card__tags">
+                {opt.tags.map((tag) => (
+                  <span key={tag} className="aisle-sub-tag">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <p className="aisle-sub-card__note">{opt.note}</p>
+
+            {flagged && (
+              <div className="aisle-sub-card__conflict" role="alert" data-testid="substitute-conflict-note">
+                <AlertTriangle size={14} aria-hidden />
+                <span>{opt.conflicts.join(" · ")}</span>
+              </div>
+            )}
+
+            <div className="aisle-sub-card__actions">
+              {onUse && (
+                <button
+                  type="button"
+                  className={flagged ? "aisle-btn-secondary" : "aisle-btn-primary"}
+                  disabled={busy}
+                  onClick={() => onUse(opt)}
+                  data-testid="substitute-use-btn"
+                >
+                  Use this
+                </button>
+              )}
+              {!opt.haveIt && onAddToList && (
+                <button
+                  type="button"
+                  className="aisle-btn-ghost"
+                  disabled={alreadyInList}
+                  onClick={() => onAddToList(opt)}
+                  data-testid="substitute-add-list-btn"
+                >
+                  {alreadyInList ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
+                  <span>{alreadyInList ? "On list" : "Add to list"}</span>
+                </button>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SubstitutesView({
+  ingredient,
+  quantity,
+  options,
+}: {
+  ingredient: string;
+  quantity?: string;
+  options: Array<{ props?: SubstituteOptionInput } | SubstituteOptionInput>;
+}) {
+  const {
+    profile = EMPTY_PROFILE,
+    substituteEaters,
+    history = [],
+    shoppingList = [],
+    onSelectSubstitute,
+    onAddToList,
+    isInShoppingList,
+  } = useAisleRuntime();
+
+  const rawOptions: SubstituteSpec[] = useMemo(
+    () =>
+      options
+        .map((o) => ("props" in o && o.props ? o.props : (o as SubstituteOptionInput)))
+        .filter((o) => o && o.name)
+        .slice(0, 3)
+        .map((o) => ({
+          name: str(o.name),
+          ratio: str(o.ratio),
+          tags: Array.isArray(o.tags) ? o.tags.map(str).filter(Boolean) : [],
+          note: str(o.note),
+        })),
+    [options],
+  );
+
+  const eaters = substituteEaters ?? profile.people;
+  const enriched = useMemo(
+    () => prepareSubstituteOptions(rawOptions, { eaters, history, shoppingList }),
+    [rawOptions, eaters, history, shoppingList],
+  );
+
+  return (
+    <div className="aisle-substitutes aisle-reveal" data-testid="aisle-substitutes">
+      <div className="aisle-substitutes__head">
+        <strong>
+          Substitutes for {quantity ? `${quantity} ` : ""}
+          {ingredient}
+        </strong>
+      </div>
+      <SubstituteOptionCardList
+        options={enriched}
+        onUse={onSelectSubstitute ? (opt) => onSelectSubstitute(ingredient, opt) : undefined}
+        onAddToList={
+          onAddToList
+            ? (opt) =>
+                onAddToList({
+                  name: opt.name,
+                  quantity: quantity || "",
+                  category: "foods",
+                })
+            : undefined
+        }
+        isInList={isInShoppingList}
+      />
     </div>
   );
 }

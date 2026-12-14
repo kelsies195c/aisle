@@ -192,6 +192,13 @@ verdict = Verdict("info", "3 LABEL-BASED SWAP IDEAS", ["Based on declared sugar,
 sw1 = SwapIdea("Nutella", "Ferrero", "56.3 g", 4, "e", "Pure peanut butter", "Jardin Bio étic", "5.1 g", 1, "b", "Declared sugar drops from 56.3 g to 5.1 g per 100 g; NOVA 4 to NOVA 1.")
 sw2 = SwapIdea("Coca-Cola Original", "Coca-Cola", "10.6 g", 4, "e", "Sparkling mineral water", "Any", "0 g", 1, "a", "0 g sugar per 100 ml and NOVA 1 instead of NOVA 4.")
 sw3 = SwapIdea("Pringles Original", "Pringles", "1.4 g", 4, "d", "Lightly salted corn cakes", "Wholegrain", "0.8 g", 3, "b", "Fewer additives and lower saturated fat per 100 g.")`,
+
+  `Example 11 — Ingredient substitution ("Substitutes for 2 tbsp tamarind paste in Pad Thai"):
+root = Stack([subs])
+o1 = SubstituteOption("Lime juice + brown sugar", "2 tbsp tamarind → 1½ tbsp lime juice + 1 tbsp brown sugar", ["vegan", "dairy-free", "gluten-free", "nut-free"], "Brighter citrus tang with similar sweet-sour balance; lacks tamarind's deep fruity earthiness.")
+o2 = SubstituteOption("Rice vinegar + pomegranate molasses", "2 tbsp tamarind → 1 tbsp rice vinegar + 1 tbsp pomegranate molasses", ["vegan", "dairy-free", "gluten-free", "nut-free"], "Closest dark fruit tartness and syrupy body.")
+o3 = SubstituteOption("Worcestershire + brown sugar", "2 tbsp tamarind → 1 tbsp vegan Worcestershire + 1 tbsp brown sugar", ["vegan", "dairy-free", "nut-free"], "Adds savoury umami alongside tang; check Worcestershire label for gluten.")
+subs = Substitutes("tamarind paste", "2 tbsp", [o1, o2, o3])`,
 ];
 
 const GUIDE = [
@@ -202,6 +209,7 @@ const GUIDE = [
   "BASKET CHECK: When checking multiple basket items at once (e.g. \"Check my basket\"), render `Verdict(...)` followed by `BasketTable(concerns[], rows[])` with one `BasketRow(product, cells[])` per product showing matched concern words.",
   "MEAL MODE: When asked to plan a meal or dinner, output `MealPlan(title, [d1, ...], \"Suggested recipe, check ingredients against your packs\")` with 1–3 `MealDish` cards, plus one `IngredientList(dish, servings, [i1, ...])` per dish (with numeric `quantity`, `unit`, and supermarket `aisle`), and `Mutation(\"addMissingToList\", ...)` if appropriate. Never make health claims.",
   "COOK STEPS: When asked for cooking steps or instructions for a dish, output `CookSteps(dish, servings, [s1, ...])` where each `CookStep(instruction, durationSeconds, durationLabel, scene)` includes inline ingredient quantities (e.g. `400 g`, `200 ml`), `durationSeconds` + `durationLabel` (or `null, null` if untimed), and a `scene` from: boil, chop, fry, stir, bake, serve, simmer, grill, whisk, knead, blend, drain, season, pour, peel, grate, crack-egg, rest.",
+  "SUBSTITUTES: When asked for ingredient substitutes while cooking, output `Substitutes(ingredient, quantity, [o1, o2, o3])` with up to 3 `SubstituteOption(name, ratio, tags, note)` statements. Respect any household allergies/diets in the prompt, use diet tags from `\"vegan\"`, `\"dairy-free\"`, `\"gluten-free\"`, `\"nut-free\"`, and give one honest line on taste or texture changes.",
   "WEEKLY SWAPS: When asked for weekly basket swap ideas, output `Verdict(\"info\", ...)` and 3 `SwapIdea(...)` statements comparing declared label facts (sugar, Nutri-Score, NOVA) with no health or medical advice.",
   "STREAMING ORDER: Write `root = Stack([...])` as the VERY FIRST line so the shell renders immediately, then `$selected = \"\"` (if using FilterChips), then `Query(...)` / `Mutation(...)` statements, then components top-to-bottom. Every statement sits on its own line (`name = Expression`).",
   "POSITIONS & REFERENCES: Arguments are strictly positional (never `key: value`). Sub-components like `CompareRow` must be assigned to their own statement (`r1 = CompareRow(...)`) and listed in `[r1, r2, ...]`. Every defined name except `root` MUST be referenced from `root` (or via `Button(..., Action([@Run(mutName)]))` for a Mutation).",
@@ -232,4 +240,15 @@ export function buildAisleSystemPrompt(): string {
     },
   });
   return OVERRIDES.reduce((p, [from, to]) => p.replace(from, to), raw);
+}
+
+export function buildAisleEditSystemPrompt(): string {
+  return generateSystemPrompt({
+    library: librarySpec as LibrarySpec,
+    promptOptions: {
+      preamble:
+        "You are editing an existing CookSteps openui-lang program after an ingredient swap. Output ONLY the changed CookStep statements using their exact existing statement names (e.g. s3 = CookStep(...)). Never re-emit unchanged steps, root, or CookSteps unless step count changed. Adapt quantities, wording, and cooking timings/heat when needed (e.g. dairy-free cream: lower heat). Output ONLY valid openui-lang statements with no markdown fences and no prose.",
+      editMode: true,
+    },
+  });
 }

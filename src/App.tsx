@@ -28,6 +28,7 @@ import { AtAGlance } from "./components/AtAGlance";
 import { BarcodeScannerModal } from "./components/BarcodeScanner";
 import { CookModeScreen } from "./components/CookModeScreen";
 import { HouseholdSetupSheet } from "./components/HouseholdSetupSheet";
+import { IngredientSwapSheet } from "./components/IngredientSwapSheet";
 import { LabelStack, type ActiveStreamState } from "./components/LabelStack";
 import { MealModeScreen } from "./components/MealModeScreen";
 import { NovaBadgeSvg, NutriScoreSvg } from "./components/NutriNovaBadges";
@@ -63,6 +64,7 @@ import {
 } from "./lib/label-stack";
 import {
   formatScaledQuantity,
+  getDishEaters,
   isIngredientHaveIt,
   loadActiveMeal,
   parseCookStepsFromProgram,
@@ -71,7 +73,14 @@ import {
   type CookStepItem,
   type MealDish,
   type MealIngredient,
+  type MealSwapRecord,
 } from "./lib/meal";
+import {
+  applyDeterministicStepSwap,
+  formatSwapBannerText,
+  lookupSubstitutes,
+  type SubstituteSpec,
+} from "./lib/substitutes";
 import {
   cleanQuantity,
   DEMO_PRODUCTS,
@@ -224,6 +233,13 @@ export function App() {
   const [ocrPanelOpen, setOcrPanelOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [swapTarget, setSwapTarget] = useState<SwapTargetState | null>(null);
+  const [mealSwapTarget, setMealSwapTarget] = useState<{
+    dishName: string;
+    ingredient: MealIngredient;
+  } | null>(null);
+  const [planSwapBanner, setPlanSwapBanner] = useState<{ text: string; canUndo: boolean } | null>(null);
+  const planUndoRef = useRef<ActiveMealPlan | null>(null);
+  const planUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [questionInput, setQuestionInput] = useState("");
   const [activeStream, setActiveStream] = useState<ActiveStreamState | null>(null);
@@ -346,12 +362,21 @@ export function App() {
         const prevDish = existingByName.get(key);
         const nextIngredients =
           dish.ingredients.length > 0
-            ? dish.ingredients.map((ing) => ({
-                ...ing,
-                ticked:
-                  prevDish?.ingredients.find((pi) => pi.name.toLowerCase() === ing.name.toLowerCase())
-                    ?.ticked ?? ing.ticked,
-              }))
+            ? dish.ingredients.map((ing) => {
+                const prevIng = prevDish?.ingredients.find(
+                  (pi) =>
+                    pi.id === ing.id ||
+                    pi.name.toLowerCase() === ing.name.toLowerCase() ||
+                    pi.swappedFrom?.toLowerCase() === ing.name.toLowerCase(),
+                );
+                return {
+                  ...ing,
+                  name: prevIng?.swappedTo ? prevIng.name : ing.name,
+                  ticked: prevIng?.ticked ?? ing.ticked,
+                  ...(prevIng?.swappedFrom ? { swappedFrom: prevIng.swappedFrom } : {}),
+                  ...(prevIng?.swappedTo ? { swappedTo: prevIng.swappedTo } : {}),
+                };
+              })
             : prevDish?.ingredients ?? [];
         mergedMap.set(key, {
           name: dish.name,
@@ -361,6 +386,7 @@ export function App() {
           eaters: dish.eaters.length > 0 ? dish.eaters : prevDish?.eaters ?? [],
           ingredients: nextIngredients,
           steps: dish.steps?.length ? dish.steps : prevDish?.steps,
+          swaps: dish.swaps?.length ? dish.swaps : prevDish?.swaps,
         });
       }
       const nextDishes = Array.from(mergedMap.values());
@@ -437,10 +463,120 @@ export function App() {
         );
       }
 
-      setCookModeTarget({ dishName, servings, steps: parsedSteps, ingredients });
+      let finalSteps = parsedSteps;
+      if (savedDish?.swaps && savedDish.swaps.length > 0) {
+        for (const sw of savedDish.swaps) {
+          const hit = lookupSubstitutes(sw.fromName);
+          const opt = hit?.substitutes.find((s) => s.name.toLowerCase() === sw.toName.toLowerCase());
+          const det = applyDeterministicStepSwap(finalSteps, {
+            fromStepIndex: 0,
+            ingredientName: sw.fromName,
+            substituteName: sw.toName,
+            ratioParts: opt?.ratioParts,
+            aliases: hit?.entry.aliases,
+          });
+          finalSteps = det.steps;
+        }
+      }
+
+      setCookModeTarget({ dishName, servings, steps: finalSteps, ingredients });
     },
     [activeMeal, lang, profile, quota],
   );
+
+  const handleApplyMealIngredientSwap = useCallback(
+    (option: SubstituteSpec, aliases?: string[]) => {
+      if (!mealSwapTarget) return;
+      const { dishName, ingredient } = mealSwapTarget;
+      const fromName = ingredient.name;
+      planUndoRef.current = activeMeal;
+
+      let updatedStepNumbers: number[] = [];
+      setActiveMeal((prev) => {
+        const base: ActiveMealPlan = prev ?? {
+          title: "Meal plan",
+          dishes: [
+            {
+              name: dishName,
+              time: "25 min",
+              servings: 4,
+              eaters: [],
+              ingredients: [ingredient],
+            },
+          ],
+          updatedAt: Date.now(),
+        };
+        const nextDishes = base.dishes.map((d) => {
+          if (d.name.toLowerCase() !== dishName.toLowerCase()) return d;
+          const nextIngs = d.ingredients.map((ing) => {
+            if (ing.id !== ingredient.id && ing.name.toLowerCase() !== fromName.toLowerCase()) {
+              return ing;
+            }
+            return {
+              ...ing,
+              name: option.name,
+              swappedFrom: ing.swappedFrom ?? fromName,
+              swappedTo: option.name,
+            };
+          });
+          let nextSteps = d.steps;
+          let changedIndices: number[] = [];
+          if (d.steps && d.steps.length > 0) {
+            const det = applyDeterministicStepSwap(d.steps, {
+              fromStepIndex: 0,
+              ingredientName: fromName,
+              substituteName: option.name,
+              ratioParts: option.ratioParts,
+              aliases,
+            });
+            nextSteps = det.steps;
+            changedIndices = det.changedIndices;
+            updatedStepNumbers = det.updatedStepNumbers;
+          }
+          const swapRec: MealSwapRecord = {
+            id: `sw-${Date.now().toString(36)}`,
+            fromName,
+            toName: option.name,
+            ratio: option.ratio,
+            updatedStepIndices: changedIndices,
+            at: Date.now(),
+          };
+          return {
+            ...d,
+            ingredients: nextIngs,
+            steps: nextSteps,
+            swaps: [...(d.swaps ?? []), swapRec],
+          };
+        });
+        const nextPlan: ActiveMealPlan = { ...base, dishes: nextDishes, updatedAt: Date.now() };
+        saveActiveMeal(nextPlan);
+        return nextPlan;
+      });
+
+      if (planUndoTimerRef.current) clearTimeout(planUndoTimerRef.current);
+      setPlanSwapBanner({
+        text: formatSwapBannerText(fromName, option.name, updatedStepNumbers, false),
+        canUndo: true,
+      });
+      planUndoTimerRef.current = setTimeout(() => {
+        planUndoRef.current = null;
+        setPlanSwapBanner((prev) => (prev ? { ...prev, canUndo: false } : null));
+      }, 10_000);
+
+      setMealSwapTarget(null);
+    },
+    [mealSwapTarget, activeMeal],
+  );
+
+  const handleUndoMealIngredientSwap = useCallback(() => {
+    const snap = planUndoRef.current;
+    if (!snap) return;
+    if (planUndoTimerRef.current) clearTimeout(planUndoTimerRef.current);
+    planUndoRef.current = null;
+    setActiveMeal(snap);
+    saveActiveMeal(snap);
+    setPlanSwapBanner(null);
+  }, []);
 
   const isInShoppingList = useCallback(
     (codeOrName: string) => {
@@ -794,6 +930,8 @@ export function App() {
       onSyncMealPlan: handleSyncMealPlan,
       onStartCookMode: (dishName: string, servings: number, steps?: CookStepItem[]) =>
         void handleStartCookMode(dishName, servings, steps),
+      onOpenIngredientSwap: (dishName: string, ingredient: MealIngredient) =>
+        setMealSwapTarget({ dishName, ingredient }),
       isInShoppingList,
     }),
     [
@@ -1202,6 +1340,8 @@ export function App() {
               }
               onBack={() => setView("scanner")}
               autoRun={mealAutoRun}
+              swapBanner={planSwapBanner}
+              onUndoSwap={handleUndoMealIngredientSwap}
             />
           ) : view === "week" ? (
             <WeeklyReportScreen
@@ -1944,18 +2084,77 @@ export function App() {
         }}
       />
 
-      {cookModeTarget && (
-        <CookModeScreen
-          dishName={cookModeTarget.dishName}
-          servings={cookModeTarget.servings}
-          steps={cookModeTarget.steps}
-          ingredients={cookModeTarget.ingredients}
+      {mealSwapTarget && (
+        <IngredientSwapSheet
+          open={Boolean(mealSwapTarget)}
+          initialExpanded
+          ingredientName={mealSwapTarget.ingredient.name}
+          quantityText={formatScaledQuantity(mealSwapTarget.ingredient.quantity, mealSwapTarget.ingredient.unit)}
+          dishName={mealSwapTarget.dishName}
+          eaters={getDishEaters(
+            activeMeal?.dishes.find((d) => d.name.toLowerCase() === mealSwapTarget.dishName.toLowerCase()),
+            profile,
+          )}
+          profile={profile}
+          history={history}
+          shoppingList={shoppingList}
           lang={lang}
+          liveEnabled={quota ? quota.live : true}
           theme={theme}
-          onToggleTheme={() => setTheme((cur) => (cur === "light" ? "dark" : "light"))}
-          onClose={() => setCookModeTarget(null)}
+          onApplySwap={(opt, aliases) => handleApplyMealIngredientSwap(opt, aliases)}
+          onAddToList={handleAddToList}
+          isInShoppingList={isInShoppingList}
+          onQuotaLeft={(left) => setQuota((prev) => (prev ? { ...prev, hourLeft: left } : prev))}
+          onCountModelCall={() => setCounts((c) => ({ ...c, model: c.model + 1 }))}
+          onClose={() => setMealSwapTarget(null)}
         />
       )}
+
+      {cookModeTarget && (() => {
+        const activeCookDish = activeMeal?.dishes.find(
+          (d) => d.name.toLowerCase() === cookModeTarget.dishName.toLowerCase(),
+        );
+        return (
+          <CookModeScreen
+            dishName={cookModeTarget.dishName}
+            servings={cookModeTarget.servings}
+            steps={cookModeTarget.steps}
+            ingredients={cookModeTarget.ingredients}
+            lang={lang}
+            theme={theme}
+            profile={profile}
+            eaters={getDishEaters(activeCookDish, profile)}
+            history={history}
+            shoppingList={shoppingList}
+            liveEnabled={quota ? quota.live : true}
+            initialSwaps={activeCookDish?.swaps ?? []}
+            onAddToList={handleAddToList}
+            isInShoppingList={isInShoppingList}
+            onQuotaLeft={(left) => setQuota((prev) => (prev ? { ...prev, hourLeft: left } : prev))}
+            onCountModelCall={() => setCounts((c) => ({ ...c, model: c.model + 1 }))}
+            onSyncCookSwap={(patch) => {
+              setCookModeTarget((prev) =>
+                prev
+                  ? { ...prev, ingredients: patch.ingredients, steps: patch.steps }
+                  : prev,
+              );
+              setActiveMeal((prev) => {
+                if (!prev) return prev;
+                const nextDishes = prev.dishes.map((d) =>
+                  d.name.toLowerCase() === cookModeTarget.dishName.toLowerCase()
+                    ? { ...d, ingredients: patch.ingredients, steps: patch.steps, swaps: patch.swaps }
+                    : d,
+                );
+                const next = { ...prev, dishes: nextDishes, updatedAt: Date.now() };
+                saveActiveMeal(next);
+                return next;
+              });
+            }}
+            onToggleTheme={() => setTheme((cur) => (cur === "light" ? "dark" : "light"))}
+            onClose={() => setCookModeTarget(null)}
+          />
+        );
+      })()}
     </ThemeProvider>
   );
 }

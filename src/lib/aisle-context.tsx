@@ -1,11 +1,12 @@
 import React, { createContext, useContext } from "react";
 import type { HistoryEntry } from "./history";
 import type { SupportedLang } from "./i18n";
-import type { ActiveMealPlan, CookStepItem, MealDish } from "./meal";
+import type { MealDish, MealIngredient, ActiveMealPlan, CookStepItem } from "./meal";
 import type { ProductSummary } from "./off";
-import type { HouseholdProfile } from "./profile";
+import type { HouseholdPerson, HouseholdProfile } from "./profile";
 import type { GoalId, IngredientToken } from "./touch";
 import type { AddToListInput, ShoppingListItem } from "./shopping-list";
+import type { SubstituteSpec } from "./substitutes";
 
 export interface AisleRuntimeValue {
   /** Currently active product(s) in the workspace, for photos/metadata inside OpenUI tables. */
@@ -37,6 +38,12 @@ export interface AisleRuntimeValue {
   onSyncMealPlan?: (title: string, dishes: MealDish[]) => void;
   /** Opens full-screen cook mode for a dish or explicit CookSteps payload. */
   onStartCookMode?: (dishName: string, servings: number, steps?: CookStepItem[]) => void;
+  /** Opens the ingredient swap sheet from MealPlan / IngredientList. */
+  onOpenIngredientSwap?: (dishName: string, ingredient: MealIngredient) => void;
+  /** Selects a substitute option rendered inside an OpenUI Substitutes component. */
+  onSelectSubstitute?: (ingredient: string, option: SubstituteSpec) => void;
+  /** Household eaters for filtering OpenUI Substitutes options. */
+  substituteEaters?: HouseholdPerson[];
   /** Active "My goals" (re-sort and filter every list, 0 model calls). */
   goals?: GoalId[];
   /** Tapping an ingredient word in IngredientText opens its card. */

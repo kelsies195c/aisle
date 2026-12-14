@@ -1,0 +1,338 @@
+{
+  "id": "cook-edit-cream-swap",
+  "barcode": "meal",
+  "question": "Swap 200 ml cream for oat drink + olive oil in remaining steps",
+  "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
+  "chunks": [
+    {
+      "dt": 0,
+      "chunk": "s"
+    },
+    {
+      "dt": 1,
+      "chunk": "3"
+    },
+    {
+      "dt": 1,
+      "chunk": " ="
+    },
+    {
+      "dt": 8,
+      "chunk": " Cook"
+    },
+    {
+      "dt": 1,
+      "chunk": "Step"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "Pour"
+    },
+    {
+      "dt": 5,
+      "chunk": " in"
+    },
+    {
+      "dt": 4,
+      "chunk": " "
+    },
+    {
+      "dt": 7,
+      "chunk": "1"
+    },
+    {
+      "dt": 4,
+      "chunk": "5"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": " ml"
+    },
+    {
+      "dt": 6,
+      "chunk": " oat"
+    },
+    {
+      "dt": 2,
+      "chunk": " drink"
+    },
+    {
+      "dt": 6,
+      "chunk": " and"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "5"
+    },
+    {
+      "dt": 6,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": " ml"
+    },
+    {
+      "dt": 5,
+      "chunk": " olive"
+    },
+    {
+      "dt": 4,
+      "chunk": " oil"
+    },
+    {
+      "dt": 6,
+      "chunk": ","
+    },
+    {
+      "dt": 4,
+      "chunk": " then"
+    },
+    {
+      "dt": 5,
+      "chunk": " simmer"
+    },
+    {
+      "dt": 4,
+      "chunk": " gently"
+    },
+    {
+      "dt": 6,
+      "chunk": " for"
+    },
+    {
+      "dt": 4,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "4"
+    },
+    {
+      "dt": 5,
+      "chunk": " min"
+    },
+    {
+      "dt": 5,
+      "chunk": " until"
+    },
+    {
+      "dt": 4,
+      "chunk": " slightly"
+    },
+    {
+      "dt": 5,
+      "chunk": " thick"
+    },
+    {
+      "dt": 5,
+      "chunk": "ened"
+    },
+    {
+      "dt": 7,
+      "chunk": ".\","
+    },
+    {
+      "dt": 3,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": "4"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 8,
+      "chunk": ","
+    },
+    {
+      "dt": 7,
+      "chunk": " \""
+    },
+    {
+      "dt": 1,
+      "chunk": "4"
+    },
+    {
+      "dt": 4,
+      "chunk": " min"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "sim"
+    },
+    {
+      "dt": 5,
+      "chunk": "mer"
+    },
+    {
+      "dt": 5,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "s"
+    },
+    {
+      "dt": 4,
+      "chunk": "4"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Cook"
+    },
+    {
+      "dt": 5,
+      "chunk": "Step"
+    },
+    {
+      "dt": 6,
+      "chunk": "(\""
+    },
+    {
+      "dt": 4,
+      "chunk": "T"
+    },
+    {
+      "dt": 5,
+      "chunk": "oss"
+    },
+    {
+      "dt": 5,
+      "chunk": " the"
+    },
+    {
+      "dt": 6,
+      "chunk": " pasta"
+    },
+    {
+      "dt": 4,
+      "chunk": " with"
+    },
+    {
+      "dt": 5,
+      "chunk": " the"
+    },
+    {
+      "dt": 5,
+      "chunk": " oat"
+    },
+    {
+      "dt": 5,
+      "chunk": " drink"
+    },
+    {
+      "dt": 5,
+      "chunk": " sauce"
+    },
+    {
+      "dt": 5,
+      "chunk": " and"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": " g"
+    },
+    {
+      "dt": 5,
+      "chunk": " fresh"
+    },
+    {
+      "dt": 5,
+      "chunk": " basil"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " then"
+    },
+    {
+      "dt": 6,
+      "chunk": " serve"
+    },
+    {
+      "dt": 5,
+      "chunk": " warm"
+    },
+    {
+      "dt": 5,
+      "chunk": ".\","
+    },
+    {
+      "dt": 4,
+      "chunk": " null"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " null"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "serve"
+    },
+    {
+      "dt": 13,
+      "chunk": "\")"
+    }
+  ]
+}

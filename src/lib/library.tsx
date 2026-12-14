@@ -22,6 +22,8 @@ import {
   PeopleMatrixView,
   PricePer100gView,
   ProductListView,
+  SubstituteOptionInput,
+  SubstitutesView,
   SwapIdeaView,
   VerdictView,
   type BasketRowInput,
@@ -343,6 +345,37 @@ export const SwapIdea = defineComponent({
   ),
 });
 
+export const SubstituteOption = defineComponent({
+  name: "SubstituteOption",
+  description:
+    'One substitute option inside Substitutes: name (e.g. "Oat drink + olive oil"), ratio (e.g. "1 cup cream → ¾ cup oat drink + ¼ cup olive oil"), tags (diet tags like ["vegan", "dairy-free", "gluten-free", "nut-free"]), and note (one honest line on how taste or texture changes).',
+  props: z.object({
+    name: z.string(),
+    ratio: z.string(),
+    tags: z.array(z.string()),
+    note: z.string(),
+  }),
+  component: () => null,
+});
+
+export const Substitutes = defineComponent({
+  name: "Substitutes",
+  description:
+    'Up to 3 ingredient substitution options when an ingredient is missing while cooking: ingredient name, optional quantity (e.g. "200 ml"), and options array of SubstituteOption statements.',
+  props: z.object({
+    ingredient: z.string(),
+    quantity: z.string().optional(),
+    options: z.array(SubstituteOption.ref),
+  }),
+  component: ({ props }) => (
+    <SubstitutesView
+      ingredient={str(props.ingredient)}
+      quantity={props.quantity == null ? undefined : str(props.quantity)}
+      options={(Array.isArray(props.options) ? props.options : []) as Array<{ props?: SubstituteOptionInput } | SubstituteOptionInput>}
+    />
+  ),
+});
+
 // ── Standard primitives (rendered with @openuidev/react-ui) ──
 
 export const Text = defineComponent({
@@ -425,6 +458,7 @@ const blockRefs = [
   MealPlan.ref,
   IngredientList.ref,
   CookSteps.ref,
+  Substitutes.ref,
   SwapIdea.ref,
   Text.ref,
   Tag.ref,
@@ -505,6 +539,8 @@ export const library = createLibrary({
     IngredientItem,
     CookSteps,
     CookStep,
+    Substitutes,
+    SubstituteOption,
     SwapIdea,
     Text,
     Tag,
@@ -527,11 +563,12 @@ export const library = createLibrary({
     },
     {
       name: "Meal Mode (Plan, Ingredients, Cook)",
-      components: ["MealPlan", "MealDish", "IngredientList", "IngredientItem", "CookSteps", "CookStep"],
+      components: ["MealPlan", "MealDish", "IngredientList", "IngredientItem", "CookSteps", "CookStep", "Substitutes", "SubstituteOption"],
       notes: [
         '- Put each MealDish as its own statement and pass them in MealPlan(title, [d1, ...]).',
         '- Put each IngredientItem as its own statement and pass them in IngredientList(dish, servings, [i1, ...]).',
         '- Put each CookStep as its own statement and pass them in CookSteps(dish, servings, [s1, ...]).',
+        '- Put each SubstituteOption as its own statement and pass up to 3 in Substitutes(ingredient, quantity, [o1, ...]).',
         '- Always include "Suggested recipe, check ingredients against your packs" on MealPlan.',
       ],
     },

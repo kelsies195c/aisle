@@ -29,6 +29,8 @@ export function MealModeScreen({
   onStartCookMode,
   onBack,
   autoRun,
+  swapBanner,
+  onUndoSwap,
 }: {
   lang: SupportedLang;
   profile: HouseholdProfile;
@@ -43,6 +45,8 @@ export function MealModeScreen({
   onBack: () => void;
   /** Plays a recorded plan once when the screen opens (Try asking card). */
   autoRun?: { prompt: string; nonce: number } | null;
+  swapBanner?: { text: string; canUndo: boolean } | null;
+  onUndoSwap?: () => void;
 }) {
   const [promptInput, setPromptInput] = useState("");
   const [guests, setGuests] = useState<string>("4 guests");
@@ -271,6 +275,22 @@ export function MealModeScreen({
           </div>
         </details>
       </div>
+
+      {swapBanner && (
+        <div className="aisle-plan-swap-banner" role="status" data-testid="plan-swap-banner">
+          <span>{swapBanner.text}</span>
+          {swapBanner.canUndo && onUndoSwap && (
+            <button
+              type="button"
+              className="aisle-btn-ghost"
+              onClick={onUndoSwap}
+              data-testid="plan-swap-undo-btn"
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
 
       {(streaming || program) && (
         <div className="aisle-meal-result">

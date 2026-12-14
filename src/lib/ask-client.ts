@@ -5,7 +5,19 @@ import type { TrimmedProfile } from "./profile";
 import { findRecording, type RecordingFile } from "./recordings";
 
 export type AskFallbackKind = "live_off" | "offline" | "quota" | "model";
-export type AskMode = "ask" | "meal" | "weekly" | "translate";
+export type AskMode = "ask" | "meal" | "weekly" | "translate" | "substitute" | "cook_edit";
+
+export interface CookAskContext {
+  dish?: string;
+  ingredient?: string;
+  quantity?: string;
+  step?: string;
+  substitute?: string;
+  ratio?: string;
+  fromStepIndex?: number;
+  remainingSteps?: string[];
+  currentProgram?: string;
+}
 
 export interface AskResult {
   source: "live" | "recorded";
@@ -66,6 +78,7 @@ export async function askAisle(opts: {
   profile?: TrimmedProfile | null;
   lang?: SupportedLang;
   mode?: AskMode;
+  cookContext?: CookAskContext;
   liveEnabled: boolean;
   /** Play the matching recording without calling the live model (Try asking cards). */
   recordedOnly?: boolean;
@@ -73,7 +86,7 @@ export async function askAisle(opts: {
   onQuotaLeft?: (left: number) => void;
   signal?: AbortSignal;
 }): Promise<AskResult> {
-  const { question, products, profile, lang = "en", mode = "ask", liveEnabled, recordedOnly, onPartial, onQuotaLeft, signal } = opts;
+  const { question, products, profile, lang = "en", mode = "ask", cookContext, liveEnabled, recordedOnly, onPartial, onQuotaLeft, signal } = opts;
 
   const fallbackToRecording = async (reason?: string, fallbackKind?: AskFallbackKind): Promise<AskResult> => {
     const rec = findRecording(products, question, profile, { lang, mode });
@@ -111,6 +124,7 @@ export async function askAisle(opts: {
         products: trimmedProducts,
         lang,
         mode,
+        ...(cookContext ? { cookContext } : {}),
         ...(profile ? { profile } : {}),
       }),
       signal,

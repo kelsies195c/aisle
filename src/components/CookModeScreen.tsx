@@ -17,16 +17,29 @@ import {
   Timer,
   X,
 } from "lucide-react";
+import { askAisle } from "../lib/ask-client";
+import type { HistoryEntry } from "../lib/history";
 import { languageMeta, t, type SupportedLang } from "../lib/i18n";
 import {
   formatScaledQuantity,
   formatTimerClock,
   parseDurationSeconds,
-  splitStepQuantities,
+  serializeCookStepsProgram,
   type ActiveCookTimer,
   type CookStepItem,
   type MealIngredient,
+  type MealSwapRecord,
 } from "../lib/meal";
+import { EMPTY_PROFILE, trimProfileForModel, type HouseholdPerson, type HouseholdProfile } from "../lib/profile";
+import type { AddToListInput, ShoppingListItem } from "../lib/shopping-list";
+import {
+  applyDeterministicStepSwap,
+  applyEditModePatch,
+  formatSwapBannerText,
+  splitStepIngredients,
+  type SubstituteSpec,
+} from "../lib/substitutes";
+import { IngredientSwapSheet } from "./IngredientSwapSheet";
 import {
   CookScene,
   pickIconSceneForIngredient,
@@ -38,6 +51,10 @@ import { getSpeechRecognitionCtor } from "./VoiceQuestionButton";
 
 const RING_RADIUS = 36;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const EMPTY_HISTORY: HistoryEntry[] = [];
+const EMPTY_SHOPPING: ShoppingListItem[] = [];
+const EMPTY_INGS: MealIngredient[] = [];
+const EMPTY_SWAPS: MealSwapRecord[] = [];
 
 interface StepTimerEntry extends ActiveCookTimer {
   stepIndex: number;
@@ -50,6 +67,18 @@ export function CookModeScreen({
   ingredients,
   lang,
   theme,
+  profile = EMPTY_PROFILE,
+  eaters,
+  history = EMPTY_HISTORY,
+  shoppingList = EMPTY_SHOPPING,
+  liveEnabled = false,
+  initialProgram,
+  initialSwaps = EMPTY_SWAPS,
+  onAddToList,
+  isInShoppingList,
+  onQuotaLeft,
+  onCountModelCall,
+  onSyncCookSwap,
   onToggleTheme,
   onClose,
 }: {
@@ -59,17 +88,62 @@ export function CookModeScreen({
   ingredients?: MealIngredient[];
   lang: SupportedLang;
   theme?: "light" | "dark";
+  profile?: HouseholdProfile;
+  eaters?: HouseholdPerson[];
+  history?: HistoryEntry[];
+  shoppingList?: ShoppingListItem[];
+  liveEnabled?: boolean;
+  initialProgram?: string;
+  initialSwaps?: MealSwapRecord[];
+  onAddToList?: (input: AddToListInput) => void;
+  isInShoppingList?: (codeOrName: string) => boolean;
+  onQuotaLeft?: (left: number) => void;
+  onCountModelCall?: () => void;
+  onSyncCookSwap?: (patch: {
+    ingredients: MealIngredient[];
+    steps: CookStepItem[];
+    swaps: MealSwapRecord[];
+  }) => void;
   onToggleTheme?: () => void;
   onClose: () => void;
 }) {
-  const safeSteps: CookStepItem[] = useMemo(
+  const initialSafeSteps: CookStepItem[] = useMemo(
     () =>
       steps.length > 0
         ? steps
         : [{ instruction: `Prepare ${dishName} for ${servings} servings.`, scene: "serve", sceneSource: "fallback" }],
     [steps, dishName, servings],
   );
-  const hasIngredients = Boolean(ingredients && ingredients.length > 0);
+  const safeInputIngredients = ingredients ?? EMPTY_INGS;
+  const [localSteps, setLocalSteps] = useState<CookStepItem[]>(initialSafeSteps);
+  const [localIngredients, setLocalIngredients] = useState<MealIngredient[]>(safeInputIngredients);
+  const [localSwaps, setLocalSwaps] = useState<MealSwapRecord[]>(initialSwaps);
+  const [cookProgram, setCookProgram] = useState<string>(
+    () => initialProgram || serializeCookStepsProgram(dishName, servings, initialSafeSteps),
+  );
+
+  const stepsSig = useMemo(() => JSON.stringify(initialSafeSteps), [initialSafeSteps]);
+  const ingsSig = useMemo(() => JSON.stringify(safeInputIngredients), [safeInputIngredients]);
+  const swapsSig = useMemo(() => JSON.stringify(initialSwaps), [initialSwaps]);
+
+  useEffect(() => {
+    setLocalSteps(initialSafeSteps);
+    setCookProgram(initialProgram || serializeCookStepsProgram(dishName, servings, initialSafeSteps));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepsSig, initialProgram, dishName, servings]);
+
+  useEffect(() => {
+    setLocalIngredients(safeInputIngredients);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ingsSig]);
+
+  useEffect(() => {
+    setLocalSwaps(initialSwaps);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swapsSig]);
+
+  const safeSteps = localSteps;
+  const hasIngredients = localIngredients.length > 0;
 
   const [phase, setPhase] = useState<"prep" | "steps">(hasIngredients ? "prep" : "steps");
   const [checkedIngs, setCheckedIngs] = useState<Record<string, boolean>>({});
@@ -80,9 +154,25 @@ export function CookModeScreen({
   const [wakeActive, setWakeActive] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [lastVoiceCmd, setLastVoiceCmd] = useState<string | null>(null);
+  const [swapTarget, setSwapTarget] = useState<{
+    name: string;
+    quantityText?: string;
+    ingredientId?: string;
+    fromStepIndex: number;
+  } | null>(null);
+  const [highlightedSteps, setHighlightedSteps] = useState<Set<number>>(new Set());
+  const [swapBanner, setSwapBanner] = useState<{ text: string; canUndo: boolean } | null>(null);
 
   const wakeSentinelRef = useRef<{ release: () => Promise<void> } | null>(null);
   const finishedTimerIdsRef = useRef<Set<string>>(new Set());
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoSnapshotRef = useRef<{
+    steps: CookStepItem[];
+    ingredients: MealIngredient[];
+    swaps: MealSwapRecord[];
+    program: string;
+  } | null>(null);
   const speechCtor = getSpeechRecognitionCtor();
 
   const clampedIndex = Math.min(stepIndex, safeSteps.length - 1);
@@ -304,16 +394,176 @@ export function CookModeScreen({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !swapTarget) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, [onClose, swapTarget]);
 
-  const segments = splitStepQuantities(currentStep.instruction);
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
+
+  const handleApplyCookSwap = useCallback(
+    async (option: SubstituteSpec, aliases?: string[]) => {
+      if (!swapTarget) return;
+      const fromName = swapTarget.name;
+      const fromStepIndex = swapTarget.fromStepIndex;
+
+      undoSnapshotRef.current = {
+        steps: localSteps,
+        ingredients: localIngredients,
+        swaps: localSwaps,
+        program: cookProgram,
+      };
+
+      let nextSteps = localSteps;
+      let nextProgram = cookProgram;
+      let changedIndices: number[] = [];
+      let updatedStepNumbers: number[] = [];
+      let withoutModel = true;
+
+      const canCallModel = liveEnabled && (typeof navigator === "undefined" || navigator.onLine !== false);
+      if (canCallModel) {
+        const res = await askAisle({
+          question: `Swap ${swapTarget.quantityText ? `${swapTarget.quantityText} ` : ""}${fromName} for ${option.name} in remaining steps`.slice(0, 400),
+          products: [],
+          profile: trimProfileForModel(profile),
+          lang,
+          mode: "cook_edit",
+          cookContext: {
+            dish: dishName,
+            ingredient: fromName,
+            quantity: swapTarget.quantityText || "",
+            substitute: option.name,
+            ratio: option.ratio,
+            fromStepIndex,
+            remainingSteps: localSteps.slice(fromStepIndex).map((s) => s.instruction),
+            currentProgram: cookProgram,
+          },
+          liveEnabled: true,
+          onPartial: () => {},
+          onQuotaLeft,
+        });
+
+        if (res.source === "live" && res.program.trim()) {
+          onCountModelCall?.();
+          const patched = applyEditModePatch(cookProgram, localSteps, res.program);
+          if (patched.steps.length > 0 && patched.changedIndices.length > 0) {
+            nextSteps = patched.steps;
+            nextProgram = patched.program;
+            changedIndices = patched.changedIndices;
+            updatedStepNumbers = patched.updatedStepNumbers;
+            withoutModel = false;
+          }
+        }
+      }
+
+      if (withoutModel) {
+        const det = applyDeterministicStepSwap(localSteps, {
+          fromStepIndex,
+          ingredientName: fromName,
+          substituteName: option.name,
+          ratioParts: option.ratioParts,
+          aliases,
+        });
+        nextSteps = det.steps;
+        nextProgram = serializeCookStepsProgram(dishName, servings, det.steps);
+        changedIndices = det.changedIndices;
+        updatedStepNumbers = det.updatedStepNumbers;
+      }
+
+      const nextIngredients = localIngredients.map((ing) => {
+        const matchesId = swapTarget.ingredientId && ing.id === swapTarget.ingredientId;
+        const matchesName = ing.name.trim().toLowerCase() === fromName.trim().toLowerCase();
+        if (!matchesId && !matchesName) return ing;
+        return {
+          ...ing,
+          name: option.name,
+          swappedFrom: ing.swappedFrom ?? fromName,
+          swappedTo: option.name,
+        };
+      });
+
+      const swapRecord: MealSwapRecord = {
+        id: `sw-${Date.now().toString(36)}`,
+        fromName,
+        toName: option.name,
+        ratio: option.ratio,
+        updatedStepIndices: changedIndices,
+        at: Date.now(),
+      };
+      const nextSwaps = [...localSwaps, swapRecord];
+
+      setLocalSteps(nextSteps);
+      setLocalIngredients(nextIngredients);
+      setLocalSwaps(nextSwaps);
+      setCookProgram(nextProgram);
+      onSyncCookSwap?.({ ingredients: nextIngredients, steps: nextSteps, swaps: nextSwaps });
+
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      setHighlightedSteps(new Set(changedIndices));
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightedSteps(new Set());
+      }, 6000);
+
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      setSwapBanner({
+        text: formatSwapBannerText(fromName, option.name, updatedStepNumbers, withoutModel),
+        canUndo: true,
+      });
+      undoTimerRef.current = setTimeout(() => {
+        undoSnapshotRef.current = null;
+        setSwapBanner((prev) => (prev ? { ...prev, canUndo: false } : null));
+      }, 10_000);
+
+      setSwapTarget(null);
+    },
+    [
+      swapTarget,
+      localSteps,
+      localIngredients,
+      localSwaps,
+      cookProgram,
+      liveEnabled,
+      profile,
+      lang,
+      dishName,
+      servings,
+      onQuotaLeft,
+      onCountModelCall,
+      onSyncCookSwap,
+    ],
+  );
+
+  const handleUndoSwap = useCallback(() => {
+    const snap = undoSnapshotRef.current;
+    if (!snap) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    undoSnapshotRef.current = null;
+    setLocalSteps(snap.steps);
+    setLocalIngredients(snap.ingredients);
+    setLocalSwaps(snap.swaps);
+    setCookProgram(snap.program);
+    setHighlightedSteps(new Set());
+    setSwapBanner(null);
+    onSyncCookSwap?.({
+      ingredients: snap.ingredients,
+      steps: snap.steps,
+      swaps: snap.swaps,
+    });
+  }, [onSyncCookSwap]);
+
+  const segments = splitStepIngredients(currentStep.instruction, localIngredients);
+  const isStepHighlighted = highlightedSteps.has(clampedIndex);
+  const effectiveEaters = eaters ?? profile.people;
 
   const ringDisplayTimer = activeStepTimer;
   const ringTotal = ringDisplayTimer ? ringDisplayTimer.totalSeconds : (detectedDuration?.seconds ?? 60);
@@ -322,7 +572,7 @@ export function CookModeScreen({
   const ringFraction = ringTotal > 0 ? Math.max(0, Math.min(1, ringRemaining / ringTotal)) : 0;
   const ringOffset = RING_CIRCUMFERENCE * (1 - ringFraction);
 
-  const checkedCount = ingredients ? ingredients.filter((ing) => checkedIngs[ing.id]).length : 0;
+  const checkedCount = localIngredients.filter((ing) => checkedIngs[ing.id]).length;
 
   return (
     <div
@@ -434,31 +684,63 @@ export function CookModeScreen({
         </div>
       )}
 
-      {phase === "prep" && ingredients && ingredients.length > 0 ? (
+      {swapBanner && (
+        <div className="aisle-cook-swap-banner" role="status" data-testid="cook-swap-banner">
+          <span className="aisle-cook-swap-banner__text">{swapBanner.text}</span>
+          {swapBanner.canUndo && (
+            <button
+              type="button"
+              className="aisle-cook-swap-banner__undo"
+              onClick={handleUndoSwap}
+              data-testid="cook-swap-undo-btn"
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+
+      {phase === "prep" && localIngredients.length > 0 ? (
         <>
           <main className="aisle-cook-mise" data-testid="cook-mise-en-place">
             <div className="aisle-cook-mise__head">
               <div className="aisle-cook-mise__eyebrow">Mise en place</div>
               <h2 className="aisle-cook-mise__title">Gather your ingredients</h2>
               <p className="aisle-cook-mise__sub">
-                {checkedCount} of {ingredients.length} ready · {servings} servings
+                {checkedCount} of {localIngredients.length} ready · {servings} servings · tap an ingredient to swap
               </p>
             </div>
 
             <ul className="aisle-cook-mise__list">
-              {ingredients.map((ing) => {
+              {localIngredients.map((ing) => {
                 const iconScene = pickIconSceneForIngredient(ing.name, ing.category);
                 const isChecked = Boolean(checkedIngs[ing.id]);
                 const qtyText = formatScaledQuantity(ing.quantity, ing.unit);
                 return (
                   <li key={ing.id}>
-                    <button
-                      type="button"
-                      className={`aisle-cook-mise__row${isChecked ? " is-checked" : ""}`}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      className={`aisle-cook-mise__row${isChecked ? " is-checked" : ""}${ing.swappedTo ? " is-swapped" : ""}`}
                       onClick={() =>
-                        setCheckedIngs((prev) => ({ ...prev, [ing.id]: !prev[ing.id] }))
+                        setSwapTarget({
+                          name: ing.name,
+                          quantityText: qtyText || undefined,
+                          ingredientId: ing.id,
+                          fromStepIndex: 0,
+                        })
                       }
-                      aria-pressed={isChecked}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSwapTarget({
+                            name: ing.name,
+                            quantityText: qtyText || undefined,
+                            ingredientId: ing.id,
+                            fromStepIndex: 0,
+                          });
+                        }
+                      }}
                       data-testid="cook-mise-item"
                     >
                       <span className="aisle-cook-mise__icon" aria-hidden="true">
@@ -467,11 +749,26 @@ export function CookModeScreen({
                       <span className="aisle-cook-mise__info">
                         {qtyText && <span className="aisle-cook-mise__qty">{qtyText}</span>}
                         <span className="aisle-cook-mise__name">{ing.name}</span>
+                        {ing.swappedFrom && ing.swappedTo && (
+                          <span className="aisle-cook-mise__swap" data-testid="cook-mise-swap">
+                            {ing.swappedFrom} → {ing.swappedTo}
+                          </span>
+                        )}
                       </span>
-                      <span className={`aisle-cook-mise__check${isChecked ? " is-checked" : ""}`} aria-hidden="true">
+                      <button
+                        type="button"
+                        className={`aisle-cook-mise__check${isChecked ? " is-checked" : ""}`}
+                        aria-label={isChecked ? `Unmark ${ing.name}` : `Mark ${ing.name} ready`}
+                        aria-pressed={isChecked}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCheckedIngs((prev) => ({ ...prev, [ing.id]: !prev[ing.id] }));
+                        }}
+                        data-testid="cook-mise-check"
+                      >
                         {isChecked && <Check size={15} strokeWidth={3} />}
-                      </span>
-                    </button>
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -526,7 +823,9 @@ export function CookModeScreen({
 
             <div
               key={`copy-${clampedIndex}`}
-              className={`aisle-cook-step-copy${navDirection === "next" ? " enter-next" : navDirection === "prev" ? " enter-prev" : ""}`}
+              className={`aisle-cook-step-copy${navDirection === "next" ? " enter-next" : navDirection === "prev" ? " enter-prev" : ""}${isStepHighlighted ? " is-swap-updated" : ""}`}
+              data-testid="cook-step-copy"
+              data-highlighted={isStepHighlighted ? "true" : "false"}
             >
               <div className="aisle-cook-fullscreen__step-num" aria-hidden>
                 {String(clampedIndex + 1).padStart(2, "0")}
@@ -534,7 +833,24 @@ export function CookModeScreen({
 
               <p className="aisle-cook-fullscreen__text" data-testid="cook-step-text">
                 {segments.map((seg, idx) =>
-                  seg.isQty ? (
+                  seg.kind === "ingredient" ? (
+                    <button
+                      key={idx}
+                      type="button"
+                      className="aisle-cook-ing-pill"
+                      data-testid="cook-step-ingredient"
+                      data-ingredient={seg.ingredientName ?? seg.text}
+                      onClick={() =>
+                        setSwapTarget({
+                          name: seg.ingredientName ?? seg.text,
+                          quantityText: seg.quantityText,
+                          fromStepIndex: clampedIndex,
+                        })
+                      }
+                    >
+                      {seg.text}
+                    </button>
+                  ) : seg.kind === "qty" ? (
                     <mark key={idx} className="aisle-cook-qty-highlight">
                       {seg.text}
                     </mark>
@@ -710,6 +1026,41 @@ export function CookModeScreen({
           </footer>
         </>
       )}
+
+      <IngredientSwapSheet
+        open={Boolean(swapTarget)}
+        ingredientName={swapTarget?.name ?? ""}
+        quantityText={swapTarget?.quantityText}
+        dishName={dishName}
+        currentStepText={phase === "steps" ? currentStep.instruction : undefined}
+        remainingSteps={
+          phase === "prep"
+            ? safeSteps.map((s) => s.instruction)
+            : safeSteps.slice(clampedIndex).map((s) => s.instruction)
+        }
+        eaters={effectiveEaters}
+        profile={profile}
+        history={history}
+        shoppingList={shoppingList}
+        lang={lang}
+        liveEnabled={liveEnabled}
+        theme={theme}
+        isMiseChecked={swapTarget?.ingredientId ? Boolean(checkedIngs[swapTarget.ingredientId]) : undefined}
+        onToggleMiseChecked={
+          swapTarget?.ingredientId
+            ? () => {
+                const id = swapTarget.ingredientId!;
+                setCheckedIngs((prev) => ({ ...prev, [id]: !prev[id] }));
+              }
+            : undefined
+        }
+        onApplySwap={handleApplyCookSwap}
+        onAddToList={onAddToList ?? (() => {})}
+        isInShoppingList={isInShoppingList ?? (() => false)}
+        onQuotaLeft={onQuotaLeft}
+        onCountModelCall={onCountModelCall}
+        onClose={() => setSwapTarget(null)}
+      />
     </div>
   );
 }

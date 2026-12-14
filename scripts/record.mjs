@@ -130,6 +130,62 @@ const TARGETS = [
     mode: "meal",
     question: "Give CookSteps for Creamy Chickpea and Tomato Pasta for 4 with timers and inline ingredient quantities",
   },
+  {
+    id: "substitute-tamarind",
+    barcode: "meal",
+    barcodes: [],
+    mode: "substitute",
+    question: "Substitutes for 2 tbsp tamarind paste in Pad Thai",
+    profile: {
+      people: [
+        { name: "Ada", allergies: ["Tree nuts", "Peanuts"], diets: [], avoidWords: [] },
+        { name: "Can", allergies: [], diets: ["Vegan"], avoidWords: [] },
+      ],
+    },
+    cookContext: {
+      dish: "Pad Thai",
+      ingredient: "tamarind paste",
+      quantity: "2 tbsp",
+      step: "Stir in 2 tbsp tamarind paste and simmer for 2 min.",
+      remainingSteps: [
+        "Stir in 2 tbsp tamarind paste and simmer for 2 min.",
+        "Toss with rice noodles and serve warm with lime wedges.",
+      ],
+    },
+  },
+  {
+    id: "cook-edit-cream-swap",
+    barcode: "meal",
+    barcodes: [],
+    mode: "cook_edit",
+    question: "Swap 200 ml cream for oat drink + olive oil in remaining steps",
+    profile: {
+      people: [
+        { name: "Ada", allergies: ["Tree nuts"], diets: [], avoidWords: [] },
+        { name: "Can", allergies: [], diets: ["Vegan"], avoidWords: [] },
+      ],
+    },
+    cookContext: {
+      dish: "Creamy Mushroom Pasta",
+      ingredient: "cream",
+      quantity: "200 ml",
+      substitute: "oat drink + olive oil",
+      ratio: "1 cup cream → ¾ cup oat drink + ¼ cup olive oil",
+      fromStepIndex: 2,
+      remainingSteps: [
+        "Pour in 200 ml cream and simmer gently for 4 min until slightly thickened.",
+        "Toss the pasta with the cream sauce and 20 g fresh basil, then serve warm.",
+      ],
+      currentProgram: [
+        "root = Stack([cook])",
+        's1 = CookStep("Boil 400 g penne pasta in salted water for 10 min until al dente.", 600, "10 min", "boil")',
+        's2 = CookStep("Sauté 250 g mushrooms and 2 cloves garlic in 1 tbsp olive oil for 5 min.", 300, "5 min", "fry")',
+        's3 = CookStep("Pour in 200 ml cream and simmer gently for 4 min until slightly thickened.", 240, "4 min", "simmer")',
+        's4 = CookStep("Toss the pasta with the cream sauce and 20 g fresh basil, then serve warm.", null, null, "serve")',
+        'cook = CookSteps("Creamy Mushroom Pasta", 4, [s1, s2, s3, s4])',
+      ].join("\n"),
+    },
+  },
 ];
 
 const fixtureProducts = JSON.parse(
@@ -236,6 +292,7 @@ async function recordOne(target) {
       products,
       ...(target.mode ? { mode: target.mode } : {}),
       ...(target.profile ? { profile: target.profile } : {}),
+      ...(target.cookContext ? { cookContext: target.cookContext } : {}),
     }),
   });
 

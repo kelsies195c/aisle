@@ -18,6 +18,17 @@ export interface MealIngredient {
   aisle: string;
   category?: string;
   ticked?: boolean;
+  swappedFrom?: string;
+  swappedTo?: string;
+}
+
+export interface MealSwapRecord {
+  id: string;
+  fromName: string;
+  toName: string;
+  ratio?: string;
+  updatedStepIndices: number[];
+  at: number;
 }
 
 export interface CookStepItem {
@@ -36,6 +47,7 @@ export interface MealDish {
   eaters: MealEaterStatus[];
   ingredients: MealIngredient[];
   steps?: CookStepItem[];
+  swaps?: MealSwapRecord[];
 }
 
 export interface ActiveMealPlan {
@@ -151,7 +163,9 @@ function tokenizeIngredient(raw: string): string[] {
 }
 
 const CATEGORY_ALIASES: Array<{ ingredient: RegExp; categoryOrName: RegExp }> = [
-  { ingredient: /\b(oat\s*milk|plant\s*milk|milk\s*alternative)\b/i, categoryOrName: /\b(plant[\s-]*based[\s-]*milks?|oat[\s-]*drink|alpro)\b/i },
+  { ingredient: /\b(oat\s*(?:milk|drink)|plant\s*(?:milk|drink)|milk\s*alternative)\b/i, categoryOrName: /\b(plant[\s-]*based[\s-]*milks?|oat[\s-]*drink|alpro)\b/i },
+  { ingredient: /\b(soy\s*(?:milk|drink)|soya\s*(?:milk|drink))\b/i, categoryOrName: /\b(plant[\s-]*based[\s-]*milks?|soy[\s-]*drink|soya[\s-]*drink)\b/i },
+  { ingredient: /\b(almond\s*(?:milk|drink))\b/i, categoryOrName: /\b(plant[\s-]*based[\s-]*milks?|almond[\s-]*drink)\b/i },
   { ingredient: /\b(chocolate\s*spread|hazelnut\s*spread|spread)\b/i, categoryOrName: /\b(spreads?|nutella|biscoff|peanut[\s-]*butter)\b/i },
   { ingredient: /\b(cereal|oat|oats|wheat\s*biscuit)\b/i, categoryOrName: /\b(cereal|breakfast|weetabix|granola|muesli)\b/i },
   { ingredient: /\b(tomato|tomatoes)\b/i, categoryOrName: /\b(tomato|tomatoes|passata)\b/i },
@@ -271,6 +285,29 @@ export interface MealScanWarning {
   headline: string;
 }
 
+/** Returns configured household members who eat the given dish (or all people if eaters list is unset). */
+export function getDishEaters(
+  dish: Pick<MealDish, "eaters"> | null | undefined,
+  profile: HouseholdProfile,
+): HouseholdProfile["people"] {
+  const eaterNames = (dish?.eaters ?? []).filter((e) => e.ok).map((e) => normalizeForMatch(e.name));
+  if (eaterNames.length === 0) return profile.people;
+  const matched = profile.people.filter((p) => {
+    const pNorm = normalizeForMatch(p.name);
+    const displayNorm = pNorm === "me" ? "you" : pNorm;
+    return eaterNames.some(
+      (en) =>
+        en === pNorm ||
+        en === displayNorm ||
+        pNorm.includes(en) ||
+        en.includes(pNorm) ||
+        displayNorm.includes(en) ||
+        en.includes(displayNorm),
+    );
+  });
+  return matched.length > 0 ? matched : profile.people;
+}
+
 /**
  * When a product is scanned in Store mode:
  * - Ticks matching recipe ingredients across active dishes
@@ -308,15 +345,7 @@ export function tickMealAndCheckEaters(
     });
 
     if (dishMatched) {
-      const eaterNames = dish.eaters.filter((e) => e.ok).map((e) => normalizeForMatch(e.name));
-      const candidatePeople =
-        eaterNames.length > 0
-          ? profile.people.filter((p) =>
-              eaterNames.some(
-                (en) => en === normalizeForMatch(p.name) || normalizeForMatch(p.name).includes(en) || en.includes(normalizeForMatch(p.name)),
-              ),
-            )
-          : profile.people;
+      const candidatePeople = getDishEaters(dish, profile);
 
       for (const person of candidatePeople) {
         const res = matchProductAgainstPerson(product, person);
@@ -450,6 +479,29 @@ export function parseCookStepsFromProgram(program: string): CookStepItem[] {
     );
   }
   return steps;
+}
+
+/** Serializes CookMode steps into a canonical OpenUI Lang CookSteps program for edit-mode updates. */
+export function serializeCookStepsProgram(
+  dishName: string,
+  servings: number,
+  steps: CookStepItem[],
+): string {
+  const stepLines: string[] = [];
+  const refs: string[] = [];
+  steps.forEach((step, idx) => {
+    const id = `s${idx + 1}`;
+    refs.push(id);
+    const durSec = typeof step.durationSeconds === "number" && step.durationSeconds > 0 ? String(Math.round(step.durationSeconds)) : "null";
+    const durLbl = step.durationLabel ? JSON.stringify(step.durationLabel) : "null";
+    const scene = step.scene ? JSON.stringify(step.scene) : "null";
+    stepLines.push(`${id} = CookStep(${JSON.stringify(step.instruction)}, ${durSec}, ${durLbl}, ${scene})`);
+  });
+  return [
+    "root = Stack([cook])",
+    ...stepLines,
+    `cook = CookSteps(${JSON.stringify(dishName)}, ${Math.max(1, Math.round(servings || 4))}, [${refs.join(", ")}])`,
+  ].join("\n");
 }
 
 export function loadActiveMeal(): ActiveMealPlan | null {

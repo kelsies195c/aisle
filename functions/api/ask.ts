@@ -1,4 +1,4 @@
-import { buildAisleSystemPrompt } from "../../src/lib/prompt";
+import { buildAisleEditSystemPrompt, buildAisleSystemPrompt } from "../../src/lib/prompt";
 import {
   clientIp,
   consumeQuota,
@@ -18,6 +18,12 @@ let cachedSystemPrompt: string | null = null;
 function getSystemPrompt(): string {
   if (!cachedSystemPrompt) cachedSystemPrompt = buildAisleSystemPrompt();
   return cachedSystemPrompt;
+}
+
+let cachedEditSystemPrompt: string | null = null;
+function getEditSystemPrompt(): string {
+  if (!cachedEditSystemPrompt) cachedEditSystemPrompt = buildAisleEditSystemPrompt();
+  return cachedEditSystemPrompt;
 }
 
 function redactSecret(text: string, apiKey?: string): string {
@@ -157,6 +163,7 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
     profile?: unknown;
     lang?: unknown;
     mode?: unknown;
+    cookContext?: unknown;
   };
   if (typeof record.question !== "string" || !record.question.trim()) {
     return jsonError(400, { error: "question is required." });
@@ -169,7 +176,11 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
   }
 
   const mode =
-    record.mode === "meal" || record.mode === "weekly" || record.mode === "translate"
+    record.mode === "meal" ||
+    record.mode === "weekly" ||
+    record.mode === "translate" ||
+    record.mode === "substitute" ||
+    record.mode === "cook_edit"
       ? record.mode
       : "ask";
 
@@ -185,11 +196,7 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
   const langName = LANG_NAMES[langCode] ?? "English";
 
   const productsArr = Array.isArray(record.products) ? record.products : [];
-  if (mode === "meal") {
-    if (productsArr.length > 12) {
-      return jsonError(400, { error: "products must contain at most 12 product objects." });
-    }
-  } else if (mode === "translate") {
+  if (mode === "meal" || mode === "translate" || mode === "substitute" || mode === "cook_edit") {
     if (productsArr.length > 12) {
       return jsonError(400, { error: "products must contain at most 12 product objects." });
     }
@@ -274,13 +281,66 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
       ? ""
       : `\nLanguage requirement: Write all user-visible labels, titles, reasons, dish names, ingredients, steps, and notes in ${langName} (${langCode}). Keep openui-lang component names, enum keywords, and $variable identifiers in English.`;
 
+  let cookContextText = "";
+  let cookProgramText = "";
+  if (
+    (mode === "substitute" || mode === "cook_edit") &&
+    record.cookContext &&
+    typeof record.cookContext === "object" &&
+    !Array.isArray(record.cookContext)
+  ) {
+    const cc = record.cookContext as Record<string, unknown>;
+    const clip = (v: unknown, max: number) =>
+      typeof v === "string" ? v.trim().slice(0, max) : "";
+    const dish = clip(cc.dish, 100);
+    const ingredient = clip(cc.ingredient, 80);
+    const quantity = clip(cc.quantity, 40);
+    const step = clip(cc.step, 300);
+    const substitute = clip(cc.substitute, 120);
+    const ratio = clip(cc.ratio, 160);
+    const fromStepIndex =
+      typeof cc.fromStepIndex === "number" && Number.isFinite(cc.fromStepIndex)
+        ? Math.max(0, Math.min(30, Math.floor(cc.fromStepIndex)))
+        : 0;
+    const remainingSteps = Array.isArray(cc.remainingSteps)
+      ? cc.remainingSteps
+          .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+          .map((s) => s.trim().slice(0, 300))
+          .slice(0, 12)
+      : [];
+    const currentProgram = clip(cc.currentProgram, 4500);
+    if (currentProgram) cookProgramText = currentProgram;
+
+    const lines = [
+      dish ? `Dish: ${dish}` : "",
+      ingredient ? `Missing ingredient: ${quantity ? `${quantity} ` : ""}${ingredient}` : "",
+      substitute ? `Chosen substitute: ${substitute}` : "",
+      ratio ? `Ratio: ${ratio}` : "",
+      step ? `Current step: ${step}` : "",
+      mode === "cook_edit" ? `Edit from step index (0-based): ${fromStepIndex}` : "",
+      remainingSteps.length > 0
+        ? `Remaining steps:\n${remainingSteps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`
+        : "",
+    ].filter(Boolean);
+    if (lines.length > 0) {
+      cookContextText = `\n\nCook context:\n${lines.join("\n")}`;
+    }
+  }
+
   const isTranslate = mode === "translate";
+  const isCookEdit = mode === "cook_edit";
   const systemContent = isTranslate
     ? `You are a literal grocery-label translator. Translate the provided ingredients list accurately into ${langName} (${langCode}). Output ONLY the translated ingredients text with no commentary, no quotes, and no markdown.`
-    : getSystemPrompt();
+    : isCookEdit
+      ? getEditSystemPrompt()
+      : getSystemPrompt();
   const userMessage = isTranslate
     ? `Translate into ${langName}:\n${question}`
-    : `Question: ${question}${profileContext}${langRule}\n\nProducts JSON:\n${JSON.stringify(productsArr)}`;
+    : isCookEdit
+      ? `Task: ${question}${cookContextText}${profileContext}${langRule}\n\nCurrent CookSteps program:\n${cookProgramText}\n\nOutput ONLY the changed CookStep statements (e.g. s3 = CookStep(...)) for affected current/later steps.`
+      : mode === "substitute"
+        ? `Question: ${question}${cookContextText}${profileContext}${langRule}`
+        : `Question: ${question}${profileContext}${langRule}\n\nProducts JSON:\n${JSON.stringify(productsArr)}`;
 
   let upstream: Response;
   try {

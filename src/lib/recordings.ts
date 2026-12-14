@@ -13,11 +13,14 @@ import nutellaVsBiscoff from "../../recordings/nutella-vs-biscoff.json";
 import nutellaVsOatdrink from "../../recordings/nutella-vs-oatdrink.json";
 import oatdrinkAllergens from "../../recordings/oatdrink-allergens.json";
 import pringlesE471 from "../../recordings/pringles-e471.json";
+import substituteTamarind from "../../recordings/substitute-tamarind.json";
 import weetabixLessSugar from "../../recordings/weetabix-less-sugar.json";
 import { lookupAdditive } from "./additives";
+import type { AskMode } from "./ask-client";
 import type { SupportedLang } from "./i18n";
 import type { ProductSummary } from "./off";
 import { isPersonConfigured, personDisplayName, personMidName, type HouseholdProfile, type TrimmedProfile } from "./profile";
+import { lookupSubstitutes } from "./substitutes";
 
 export interface RecordingChunk {
   dt: number;
@@ -50,6 +53,7 @@ export const RECORDINGS: RecordingFile[] = [
   mealMixedHousehold,
   mealQuickWeeknight,
   mealCookSteps,
+  substituteTamarind,
 ];
 
 function qNorm(s: string): string {
@@ -266,7 +270,26 @@ function buildLocalizedProductFallback(
 
 function buildMealFallback(question: string, profile?: TrimmedProfile | null, lang: SupportedLang = "en"): RecordingFile {
   const q = qNorm(question);
+  const servingsMatch = question.match(/\b(\d+)\b/);
+  const servings = servingsMatch ? Math.max(1, Math.min(12, Number(servingsMatch[1]))) : 4;
+
   if (/cook|step|instruction/.test(q)) {
+    const isCreamyMushroom = /\bcream\b/.test(q) && !/chickpea/.test(q);
+    if (isCreamyMushroom) {
+      return {
+        id: `fallback-cook-creamy-pasta`,
+        barcode: "meal",
+        question,
+        chunks: chunkLines([
+          `root = Stack([cook])`,
+          `s1 = CookStep("Boil 400 g penne pasta in salted water for 10 min until al dente.", 600, "10 min", "boil")`,
+          `s2 = CookStep("Sauté 250 g mushrooms and 2 cloves garlic in 1 tbsp olive oil for 5 min.", 300, "5 min", "fry")`,
+          `s3 = CookStep("Pour in 200 ml cream and simmer gently for 4 min until slightly thickened.", 240, "4 min", "simmer")`,
+          `s4 = CookStep("Toss the pasta with the cream sauce and 20 g fresh basil, then serve warm.", null, null, "serve")`,
+          `cook = CookSteps("Creamy Mushroom Pasta", ${servings}, [s1, s2, s3, s4])`,
+        ]),
+      };
+    }
     const dishName = question.replace(/^.*?(?:for|cook)\s+/i, "").replace(/\s+for\s+\d+.*$/i, "").trim() || "Creamy Chickpea & Tomato Pasta";
     return {
       id: `fallback-cook-${q.slice(0, 24)}`,
@@ -284,14 +307,31 @@ function buildMealFallback(question: string, profile?: TrimmedProfile | null, la
   }
 
   const isQuick = /quick|weeknight|15\s*min|20\s*min|fast/.test(q);
-  const servingsMatch = question.match(/\b(\d+)\b/);
-  const servings = servingsMatch ? Math.max(1, Math.min(12, Number(servingsMatch[1]))) : isQuick ? 2 : 4;
-
   const peopleList =
     profile?.people && profile.people.length > 0
       ? profile.people.map((p) => `${personDisplayName(p)}: ✓`)
       : ["Ada: ✓", "Can: ✓"];
 
+  if (/\bcream\b/.test(q) && !/chickpea/.test(q)) {
+    return {
+      id: "fallback-meal-creamy-pasta",
+      barcode: "meal",
+      question,
+      chunks: chunkLines([
+        `root = Stack([plan, ing1])`,
+        `d1 = MealDish("Creamy Mushroom Pasta", "20 min", ${servings}, [${peopleList.map(quoteStr).join(", ")}], "Quick pan sauce with mushrooms, garlic, cream, and basil.")`,
+        `plan = MealPlan(${quoteStr(`Dinner Plan for ${servings}`)}, [d1], "Suggested recipe, check ingredients against your packs")`,
+        `i1 = IngredientItem("Penne pasta", ${Math.round(servings * 100)}, "g", "Pantry & Bakery", "pasta")`,
+        `i2 = IngredientItem("Mushrooms", ${Math.round(servings * 60)}, "g", "Produce", "mushrooms")`,
+        `i3 = IngredientItem("Garlic", 2, "cloves", "Produce", "garlic")`,
+        `i4 = IngredientItem("Cream", ${Math.round(servings * 50)}, "ml", "Dairy & Plant Milks", "cream")`,
+        `i5 = IngredientItem("Fresh basil", ${Math.round(servings * 5)}, "g", "Produce", "herbs")`,
+        `ing1 = IngredientList("Creamy Mushroom Pasta", ${servings}, [i1, i2, i3, i4, i5])`,
+      ]),
+    };
+  }
+
+  const quickServings = servingsMatch ? servings : 2;
   if (isQuick) {
     return {
       id: "fallback-meal-quick",
@@ -299,13 +339,13 @@ function buildMealFallback(question: string, profile?: TrimmedProfile | null, la
       question,
       chunks: chunkLines([
         `root = Stack([plan, ing1])`,
-        `d1 = MealDish("20-Min Lentil & Spinach Flatbreads", "20 min", ${servings}, [${peopleList.map(quoteStr).join(", ")}], "Quick pan-toasted flatbreads with spiced lentils and lemon.")`,
-        `plan = MealPlan(${quoteStr(lang === "tr" ? "Hızlı Hafta İçi Planı" : `Quick Weeknight Plan for ${servings}`)}, [d1], "Suggested recipe, check ingredients against your packs")`,
-        `i1 = IngredientItem("Wholegrain flatbreads", ${Math.round(servings * 2)}, "pieces", "Pantry & Bakery", "bread")`,
-        `i2 = IngredientItem("Cooked brown lentils", ${Math.round(servings * 120)}, "g", "Pantry & Bakery", "lentils")`,
-        `i3 = IngredientItem("Baby spinach", ${Math.round(servings * 60)}, "g", "Produce", "spinach")`,
-        `i4 = IngredientItem("Passata tomato sauce", ${Math.round(servings * 100)}, "ml", "Pantry & Bakery", "tomatoes")`,
-        `ing1 = IngredientList("20-Min Lentil & Spinach Flatbreads", ${servings}, [i1, i2, i3, i4])`,
+        `d1 = MealDish("20-Min Lentil & Spinach Flatbreads", "20 min", ${quickServings}, [${peopleList.map(quoteStr).join(", ")}], "Quick pan-toasted flatbreads with spiced lentils and lemon.")`,
+        `plan = MealPlan(${quoteStr(lang === "tr" ? "Hızlı Hafta İçi Planı" : `Quick Weeknight Plan for ${quickServings}`)}, [d1], "Suggested recipe, check ingredients against your packs")`,
+        `i1 = IngredientItem("Wholegrain flatbreads", ${Math.round(quickServings * 2)}, "pieces", "Pantry & Bakery", "bread")`,
+        `i2 = IngredientItem("Cooked brown lentils", ${Math.round(quickServings * 120)}, "g", "Pantry & Bakery", "lentils")`,
+        `i3 = IngredientItem("Baby spinach", ${Math.round(quickServings * 60)}, "g", "Produce", "spinach")`,
+        `i4 = IngredientItem("Passata tomato sauce", ${Math.round(quickServings * 100)}, "ml", "Pantry & Bakery", "tomatoes")`,
+        `ing1 = IngredientList("20-Min Lentil & Spinach Flatbreads", ${quickServings}, [i1, i2, i3, i4])`,
       ]),
     };
   }
@@ -482,11 +522,48 @@ function buildPeopleMatrixFallback(
   };
 }
 
+function buildSubstituteFallback(question: string): RecordingFile {
+  const ingMatch = question.match(/substitutes?\s+for\s+(?:\d+(?:[.,/]\d+)?\s*(?:kg|g|mg|ml|l|tbsp|tsp|cups?|cloves?)\s+)?(.+?)(?:\s+in\s+|$)/i);
+  const ingredient = (ingMatch?.[1] || question).trim();
+  const tableHit = lookupSubstitutes(ingredient);
+  const options = tableHit
+    ? tableHit.substitutes.slice(0, 3)
+    : [
+        {
+          name: "Lime juice + brown sugar",
+          ratio: `1 tbsp ${ingredient} → 1 tbsp lime juice + ½ tsp brown sugar`,
+          tags: ["vegan", "dairy-free", "gluten-free", "nut-free"],
+          note: "Balances sweet-tart brightness when specialty pantry items are out.",
+        },
+        {
+          name: "Apple cider vinegar + pinch sugar",
+          ratio: `1 tbsp ${ingredient} → 2 tsp apple cider vinegar + pinch sugar`,
+          tags: ["vegan", "dairy-free", "gluten-free", "nut-free"],
+          note: "Clean pantry acidity; taste before adding extra salt.",
+        },
+      ];
+  const optLines = options.map(
+    (o, i) =>
+      `o${i + 1} = SubstituteOption(${quoteStr(o.name)}, ${quoteStr(o.ratio)}, [${o.tags.map(quoteStr).join(", ")}], ${quoteStr(o.note)})`,
+  );
+  const refs = options.map((_, i) => `o${i + 1}`);
+  return {
+    id: `fallback-sub-${qNorm(ingredient).slice(0, 20)}`,
+    barcode: "meal",
+    question,
+    chunks: chunkLines([
+      `root = Stack([subs])`,
+      ...optLines,
+      `subs = Substitutes(${quoteStr(ingredient)}, "", [${refs.join(", ")}])`,
+    ]),
+  };
+}
+
 export function findRecording(
   products: ProductSummary[],
   question: string,
   profile?: TrimmedProfile | null,
-  opts?: { lang?: SupportedLang; mode?: "ask" | "meal" | "weekly" | "translate" },
+  opts?: { lang?: SupportedLang; mode?: AskMode },
 ): RecordingFile {
   const lang = opts?.lang ?? "en";
   const mode = opts?.mode ?? "ask";
@@ -494,7 +571,26 @@ export function findRecording(
   const secondary = products[1];
   const normQ = qNorm(question);
 
+  if (mode === "substitute") {
+    const subRec = RECORDINGS.find(
+      (r) =>
+        r.id.startsWith("substitute-") &&
+        (qNorm(r.question) === normQ || normQ.includes(r.id.replace("substitute-", ""))),
+    );
+    if (subRec) return subRec;
+    return buildSubstituteFallback(question);
+  }
+
+  if (mode === "cook_edit") {
+    const editRec = RECORDINGS.find((r) => r.id.startsWith("cook-edit-"));
+    if (editRec) return editRec;
+    return { id: "fallback-cook-edit", barcode: "meal", question, chunks: [] };
+  }
+
   if (mode === "meal" || (products.length === 0 && /\b(dinner|lunch|breakfast|meal|cook|step|recipe|weeknight|guests)\b/.test(normQ))) {
+    if (/\bcream\b/.test(normQ) && !/chickpea/.test(normQ)) {
+      return buildMealFallback(question, profile, lang);
+    }
     const exactMeal = RECORDINGS.find((r) => r.barcode === "meal" && qNorm(r.question) === normQ);
     if (exactMeal) return exactMeal;
     if (/cook|step|instruction/.test(normQ)) {
