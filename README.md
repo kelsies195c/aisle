@@ -2,6 +2,8 @@
 
 **Scan any grocery product, tap a question, and get the right interactive screen — not a chat thread.**
 
+**Demo (71 s):** https://youtu.be/lrM3I2BGl00
+
 **Try it:** https://aisle-4x7.pages.dev (live model, 30 answers per hour per visitor; recorded answers when the quota is spent)
 
 ## Features
