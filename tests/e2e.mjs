@@ -11,6 +11,21 @@ const searchFixture = JSON.parse(
 );
 const fixtureImagePath = resolve(process.cwd(), "tests/fixtures/label-fixture.png");
 
+async function toggleTheme(page) {
+  const btn = page.getByTestId("theme-toggle-btn");
+  let opened = false;
+  if (!(await btn.isVisible())) {
+    await page.getByTestId("more-menu-btn").click();
+    opened = true;
+  }
+  await btn.click();
+  if (opened) {
+    const close = page.getByTestId("more-sheet-close");
+    if (await close.isVisible()) await close.click();
+    else await page.mouse.click(4, 400);
+  }
+}
+
 const PORT = 4181;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const SHOTS_DIR = resolve(process.cwd(), "docs/shots");
@@ -202,10 +217,10 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "01b-home-desktop-light.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.waitForTimeout(120);
   await page.screenshot({ path: resolve(SHOTS_DIR, "01c-home-desktop-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
   // Verify camera error state in headless browser offers photo & demo fallbacks + shelf-label tag
@@ -282,11 +297,11 @@ try {
   await page.screenshot({ path: resolve(SHOTS_DIR, "03-verdict-profile-mobile-light.png"), fullPage: true });
 
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.waitForTimeout(180);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "03b-verdict-desktop-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
   // Ask Saturday's guests question -> PeopleMatrix + Label Stack ("2 screens for this product")
@@ -308,8 +323,9 @@ try {
   await page.getByTestId("more-sheet-close").click();
 
   const stackCounterText = await page.getByTestId("label-stack-counter").innerText();
-  if (!/2 screens for this product/i.test(stackCounterText)) {
-    throw new Error(`Expected "2 screens for this product" in label stack, got: ${stackCounterText}`);
+  // 1 auto-played household answer (profile set) + hazelnut verdict + this guests question
+  if (!/3 screens for this product/i.test(stackCounterText)) {
+    throw new Error(`Expected "3 screens for this product" in label stack, got: ${stackCounterText}`);
   }
 
   // Capture PeopleMatrix at 1280px light
@@ -319,13 +335,13 @@ try {
   await page.screenshot({ path: resolve(SHOTS_DIR, "12-people-matrix-desktop-light.png"), fullPage: true });
 
   // Capture Label Stack in 1280px dark and switch back to first label
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.getByTestId("stack-tab-1").click();
   await page.getByTestId("aisle-filter-chips").waitFor({ state: "visible", timeout: 5000 });
   await page.waitForTimeout(280);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "14-label-stack-desktop-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
   // Clear temporary guest before continuing swap/filter tests
@@ -347,7 +363,7 @@ try {
 
   // Also capture Swap modal in 1280px dark on the shopping list item
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.getByTestId("nav-list-btn").click();
   await page.locator('[data-testid^="list-swap-"]').first().click();
   await page.getByTestId("swap-modal").waitFor({ state: "visible" });
@@ -355,7 +371,7 @@ try {
   await page.waitForTimeout(140);
   await page.screenshot({ path: resolve(SHOTS_DIR, "13b-swap-modal-desktop-dark.png"), fullPage: true });
   await page.getByRole("button", { name: "Close swap" }).click();
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const swappedListText = await page.getByTestId("shopping-list-screen").innerText();
   if (!swappedListText.includes("Pure peanut butter") || swappedListText.includes("Nutella")) {
@@ -380,7 +396,7 @@ try {
   await page.screenshot({ path: resolve(SHOTS_DIR, "04b-filters-mobile-light.png"), fullPage: true });
 
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "04-filters-desktop-dark.png"), fullPage: true });
 
@@ -396,7 +412,7 @@ try {
   await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
   await page.screenshot({ path: resolve(SHOTS_DIR, "05-shopping-list-desktop-dark.png"), fullPage: true });
 
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(120);
   await page.screenshot({ path: resolve(SHOTS_DIR, "05b-shopping-list-mobile-light.png"), fullPage: true });
@@ -556,10 +572,10 @@ try {
   await page.waitForTimeout(260);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "09-openui-stream-desktop-light.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.waitForTimeout(120);
   await page.screenshot({ path: resolve(SHOTS_DIR, "09b-openui-stream-desktop-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.evaluate(() => window.__releaseStream?.());
   await page.getByTestId("live-badge").waitFor({ state: "visible", timeout: 5000 });
 
@@ -615,10 +631,10 @@ try {
     throw new Error("Horizontal overflow detected in Store mode at 390px");
   }
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.waitForTimeout(140);
   await page.screenshot({ path: resolve(SHOTS_DIR, "11b-store-mode-basket-desktop-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   const storeOverflowDesktop = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   if (storeOverflowDesktop) {
     throw new Error("Horizontal overflow detected in Store mode at 1280px");

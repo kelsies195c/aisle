@@ -51,6 +51,11 @@ export const DEMO_PRODUCTS: DemoProductEntry[] = [
   },
 ];
 
+/** Bundled copy of a demo product photo (public/demo), so the shelf never waits on the network. */
+export function localDemoImage(code: string): string | null {
+  return DEMO_PRODUCTS.some((d) => d.barcode === code) ? `/demo/${code}.jpg` : null;
+}
+
 export interface NutrientValues {
   energyKcal: number | null;
   sugars: number | null;

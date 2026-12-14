@@ -627,3 +627,8 @@ export function suggestedQuestionsFor(products: ProductSummary[], hasPeopleOrGue
   chips.push(p.palmOil === "yes" ? "Are there palm-oil-free alternatives?" : "Are there vegan alternatives?");
   return chips;
 }
+
+/** Question of the recorded "Is this OK for everyone?" answer for a product, if one exists. */
+export function householdRecordingQuestion(barcode: string): string | null {
+  return RECORDINGS.find((r) => r.id.includes("people-matrix") && r.barcode === barcode)?.question ?? null;
+}

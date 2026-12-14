@@ -67,17 +67,25 @@ export async function askAisle(opts: {
   lang?: SupportedLang;
   mode?: AskMode;
   liveEnabled: boolean;
+  /** Play the matching recording without calling the live model (Try asking cards). */
+  recordedOnly?: boolean;
   onPartial: (program: string) => void;
   onQuotaLeft?: (left: number) => void;
   signal?: AbortSignal;
 }): Promise<AskResult> {
-  const { question, products, profile, lang = "en", mode = "ask", liveEnabled, onPartial, onQuotaLeft, signal } = opts;
+  const { question, products, profile, lang = "en", mode = "ask", liveEnabled, recordedOnly, onPartial, onQuotaLeft, signal } = opts;
 
   const fallbackToRecording = async (reason?: string, fallbackKind?: AskFallbackKind): Promise<AskResult> => {
     const rec = findRecording(products, question, profile, { lang, mode });
     const program = await playRecording(rec, onPartial, signal);
     return { source: "recorded", reason, fallbackKind, program };
   };
+
+  if (recordedOnly) {
+    const rec = findRecording(products, question, profile, { lang, mode });
+    const program = await playRecording(rec, onPartial, signal);
+    return { source: "recorded", reason: "Recorded answer", fallbackKind: "live_off", program };
+  }
 
   if (!liveEnabled) {
     return fallbackToRecording("Demo answers (live model resting)", "live_off");

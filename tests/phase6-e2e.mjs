@@ -10,6 +10,21 @@ const searchFixture = JSON.parse(
   readFileSync(resolve(process.cwd(), "tests/fixtures/off-search-spreads.json"), "utf8"),
 );
 
+async function toggleTheme(page) {
+  const btn = page.getByTestId("theme-toggle-btn");
+  let opened = false;
+  if (!(await btn.isVisible())) {
+    await page.getByTestId("more-menu-btn").click();
+    opened = true;
+  }
+  await btn.click();
+  if (opened) {
+    const close = page.getByTestId("more-sheet-close");
+    if (await close.isVisible()) await close.click();
+    else await page.mouse.click(4, 400);
+  }
+}
+
 const PORT = 4182;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const SHOTS_DIR = resolve(process.cwd(), "docs/shots");
@@ -144,10 +159,10 @@ try {
   await page.waitForTimeout(200);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-meal-plan-390-light.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.waitForTimeout(150);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-meal-plan-1280-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
   // Scale servings 4 -> 6 then add missing to list
@@ -170,10 +185,10 @@ try {
   await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-ingredient-list-to-list-390-light.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.waitForTimeout(120);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-ingredient-list-to-list-1280-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
   // 2. Store mode tap ticks a recipe ingredient
@@ -253,10 +268,10 @@ try {
   await page.waitForTimeout(150);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-weekly-report-390-light.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.waitForTimeout(120);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-weekly-report-1280-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
   // 5. Turkish language answer (select language via mobile More sheet at 390px)
@@ -277,7 +292,7 @@ try {
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-turkish-answer-390-light.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByTestId("theme-toggle-btn").click();
+  await toggleTheme(page);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-turkish-answer-1280-dark.png"), fullPage: true });
 

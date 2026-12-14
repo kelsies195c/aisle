@@ -74,7 +74,7 @@ export const UI_DICT = {
     photoLabel: "Photo label",
     lookupPlaceholder: "Type a barcode or name",
     lookUp: "Look up",
-    howItWorks: "Scan a product, tap a question, and Aisle builds the screen for that question.",
+    howItWorks: "Scan or tap a product, ask a question, and the answer comes back as the screen you need.",
     askPlaceholder: "Ask anything about it",
     askBtn: "Ask",
     voiceListening: "Listening...",
@@ -118,7 +118,7 @@ export const UI_DICT = {
     translatedLabel: "Translated ingredients",
     originalLabel: "Original label text",
     declaredIngredients: "Declared ingredients",
-    footerNote: "Label facts, not medical advice.",
+    footerNote: "Product photos by Open Food Facts contributors (CC BY-SA). Label facts, not medical advice.",
   },
   tr: {
     navStore: "Mağaza",

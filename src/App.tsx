@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import type { QuotaSnapshot } from "../functions/lib/quota";
+import { AtAGlance } from "./components/AtAGlance";
 import { BarcodeScannerModal } from "./components/BarcodeScanner";
 import { CookModeScreen } from "./components/CookModeScreen";
 import { HouseholdSetupSheet } from "./components/HouseholdSetupSheet";
@@ -40,9 +41,12 @@ import { ProductThumb } from "./components/ProductThumb";
 import { ProfileSheet } from "./components/ProfileSheet";
 import { ShoppingListScreen } from "./components/ShoppingListScreen";
 import { StoreModeScreen } from "./components/StoreModeScreen";
+import { TryAsking } from "./components/TryAsking";
 import { SwapModal } from "./components/SwapModal";
 import { VoiceQuestionButton } from "./components/VoiceQuestionButton";
 import { WeeklyReportScreen } from "./components/WeeklyReportScreen";
+import { type TryAskingCard } from "./lib/try-asking";
+import { computeWeeklyStats } from "./lib/weekly-report";
 import { askAisle, fetchQuota } from "./lib/ask-client";
 import { recomputeBasketStatuses, type BasketItem } from "./lib/basket";
 import { loadHistory, recordScanHistory, saveHistory, type HistoryEntry } from "./lib/history";
@@ -74,6 +78,7 @@ import {
   cleanQuantity,
   DEMO_PRODUCTS,
   fetchProductByBarcode,
+  localDemoImage,
   searchProductsByName,
   type ProductSummary,
 } from "./lib/off";
@@ -92,7 +97,7 @@ import {
   type EuAllergenId,
   type HouseholdProfile,
 } from "./lib/profile";
-import { suggestedQuestionsFor } from "./lib/recordings";
+import { householdRecordingQuestion, suggestedQuestionsFor } from "./lib/recordings";
 import {
   addToShoppingList,
   clearCheckedItems,
@@ -152,29 +157,46 @@ interface SwapTargetState {
   listItemId?: string;
 }
 
-function ShelfThumb({ src, alt }: { src: string | null; alt: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) {
-    return (
-      <span className="aisle-thumb__initials" aria-hidden>
-        {alt
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((w) => w[0] ?? "")
-          .join("")
-          .toUpperCase()}
-      </span>
-    );
-  }
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter((w) => /[a-z0-9]/i.test(w))
+    .slice(0, 2)
+    .map((w) => w[0] ?? "")
+    .join("")
+    .toUpperCase();
+}
+
+/** Product photo for shelf and history rows: bundled copy first, remote URL second, tinted initials last. */
+function ShelfThumb({
+  src,
+  localSrc,
+  alt,
+}: {
+  src: string | null;
+  localSrc?: string | null;
+  alt: string;
+}) {
+  const sources = [localSrc, src].filter((x): x is string => Boolean(x));
+  const [idx, setIdx] = useState(0);
+  const active = sources[idx];
   return (
-    <img
-      src={src}
-      alt={alt}
-      className="aisle-shelf-item__img"
-      loading="eager"
-      decoding="async"
-      onError={() => setFailed(true)}
-    />
+    <span className="aisle-shelf-thumb" data-testid="shelf-thumb">
+      <span className="aisle-shelf-thumb__initials" aria-hidden>
+        {initialsOf(alt)}
+      </span>
+      {active && (
+        <img
+          key={active}
+          src={active}
+          alt={alt}
+          className="aisle-shelf-item__img"
+          loading="eager"
+          decoding="async"
+          onError={() => setIdx((i) => i + 1)}
+        />
+      )}
+    </span>
   );
 }
 
@@ -228,6 +250,8 @@ export function App() {
   const [quota, setQuota] = useState<QuotaSnapshot | null>(null);
   const [filterRefetchCount, setFilterRefetchCount] = useState(0);
   const [filterUsed, setFilterUsed] = useState(false);
+  const [pendingAsk, setPendingAsk] = useState<{ question: string; key: string } | null>(null);
+  const [mealAutoRun, setMealAutoRun] = useState<{ prompt: string; nonce: number } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const askStartedRef = useRef<number>(0);
@@ -456,7 +480,9 @@ export function App() {
   }, []);
 
   const attachProduct = useCallback(
-    (loaded: ProductSummary, asCompare: boolean, opts?: { reveal?: boolean }) => {
+    (fetched: ProductSummary, asCompare: boolean, opts?: { reveal?: boolean }) => {
+      const local = localDemoImage(fetched.code);
+      const loaded = local ? { ...fetched, imageUrl: local, imageFullUrl: local } : fetched;
       clearAnswer();
       setView("scanner");
       setSearchResults([]);
@@ -559,7 +585,7 @@ export function App() {
   );
 
   const askQuestion = useCallback(
-    async (question: string) => {
+    async (question: string, opts?: { recordedOnly?: boolean }) => {
       const trimmed = question.trim();
       if (!trimmed || products.length === 0) return;
 
@@ -605,6 +631,7 @@ export function App() {
         profile: trimProfileForModel(profile),
         lang,
         liveEnabled,
+        recordedOnly: opts?.recordedOnly,
         signal: ctrl.signal,
         onPartial: (partial) =>
           setActiveStream((prev) => (prev && prev.id === streamId ? { ...prev, program: partial } : prev)),
@@ -718,6 +745,70 @@ export function App() {
     [products, hasPeopleOrGuests],
   );
 
+  // Play a queued recorded answer once its product has finished opening.
+  useEffect(() => {
+    if (!pendingAsk || products.length === 0 || productKeyFor(products) !== pendingAsk.key) return;
+    const q = pendingAsk.question;
+    setPendingAsk(null);
+    void askQuestion(q, { recordedOnly: true });
+  }, [pendingAsk, products, askQuestion]);
+
+  // With a household set up, open a product straight onto its recorded household answer (if one exists).
+  useEffect(() => {
+    if (products.length !== 1 || pendingAsk || comparePickerOpen) return;
+    if (!isProfileConfigured(profile)) return;
+    const question = householdRecordingQuestion(products[0].code);
+    if (!question) return;
+    const key = productKeyFor(products);
+    if (labelsForProductKey(labelHistory, key).length > 0) return;
+    setPendingAsk({ question, key });
+    // Only when the opened product changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentProductKey]);
+
+  const handleTryAsking = useCallback(
+    async (card: TryAskingCard) => {
+      if (card.barcodes.length === 0) {
+        clearAnswer();
+        setProducts([]);
+        setMealAutoRun({ prompt: card.ask, nonce: Date.now() });
+        setView("meal");
+        return;
+      }
+      setLoadingProduct(true);
+      setProductError(null);
+      setNotFoundQuery(null);
+      try {
+        const found = await Promise.all(card.barcodes.map((b) => fetchProductByBarcode(b)));
+        if (found.some((f) => !f)) {
+          setNotFoundQuery(card.barcodes[0]);
+          return;
+        }
+        const prods = (found as ProductSummary[]).map((f) => {
+          const local = localDemoImage(f.code);
+          return local ? { ...f, imageUrl: local, imageFullUrl: local } : f;
+        });
+        attachProduct(prods[0], false);
+        if (prods[1]) {
+          setProducts([prods[0], prods[1]]);
+          setHistory((prev) => {
+            const next = recordScanHistory(prev, prods[1]);
+            saveHistory(next);
+            return next;
+          });
+        }
+        setPendingAsk({ question: card.ask, key: productKeyFor(prods) });
+      } catch (err) {
+        setProductError(classifyLookupError(err));
+      } finally {
+        setLoadingProduct(false);
+      }
+    },
+    [attachProduct, classifyLookupError, clearAnswer],
+  );
+
+  const weeklyStats = useMemo(() => computeWeeklyStats(history, []), [history]);
+
   const profileCount = profileRuleCount(profile);
 
   const statusLine = !isOnline
@@ -727,6 +818,19 @@ export function App() {
         ? t(lang, "statusLive", { n: quota.hourLeft })
         : t(lang, "statusResting")
       : t(lang, "statusChecking");
+
+  const statusKind: "live" | "demo" | "offline" = !isOnline ? "offline" : quota?.live ? "live" : "demo";
+  const statusDot = (
+    <span
+      className={`aisle-status-dot is-${statusKind}`}
+      role="img"
+      aria-label={statusLine}
+      title={statusLine}
+      data-testid="quota-status"
+    >
+      <span className="aisle-sr-only">{statusLine}</span>
+    </span>
+  );
 
   const statementCount = parseResult?.meta.statementCount ?? 0;
   const householdConfigured = isProfileConfigured(profile);
@@ -834,9 +938,7 @@ export function App() {
 
           {isMobile ? (
             <div className="aisle-header__mobile-right">
-              <span className="aisle-header__status" data-testid="quota-status">
-                {statusLine}
-              </span>
+              {statusDot}
               <button
                 type="button"
                 className="aisle-icon-btn"
@@ -849,50 +951,49 @@ export function App() {
             </div>
           ) : (
             <nav className="aisle-header__nav" aria-label="App navigation">
-              <button
-                type="button"
-                className={view === "meal" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-                onClick={() => setView((v) => (v === "meal" ? "scanner" : "meal"))}
-                data-testid="nav-meal-btn"
-              >
-                <UtensilsCrossed size={15} aria-hidden />
-                <span>{t(lang, "navMeal")}</span>
-              </button>
-
-              <button
-                type="button"
-                className={view === "store" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-                onClick={() => setView((v) => (v === "store" ? "scanner" : "store"))}
-                data-testid="nav-store-btn"
-              >
-                <ShoppingBasket size={15} aria-hidden />
-                <span>
-                  {t(lang, "navStore")}
-                  {basket.length > 0 ? ` (${basket.length})` : ""}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={view === "list" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-                onClick={() => setView((v) => (v === "list" ? "scanner" : "list"))}
-                data-testid="nav-list-btn"
-              >
-                <ListChecks size={15} aria-hidden />
-                <span>
-                  {t(lang, "navList")} {shoppingList.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={view === "week" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-                onClick={() => setView((v) => (v === "week" ? "scanner" : "week"))}
-                data-testid="nav-week-btn"
-              >
-                <BarChart3 size={15} aria-hidden />
-                <span>{t(lang, "navWeek")}</span>
-              </button>
+              <div className="aisle-segmented" role="group" aria-label="Sections">
+                <button
+                  type="button"
+                  className={view === "meal" ? "aisle-seg-btn is-active" : "aisle-seg-btn"}
+                  onClick={() => setView((v) => (v === "meal" ? "scanner" : "meal"))}
+                  data-testid="nav-meal-btn"
+                >
+                  <UtensilsCrossed size={15} aria-hidden />
+                  <span>{t(lang, "navMeal")}</span>
+                </button>
+                <button
+                  type="button"
+                  className={view === "store" ? "aisle-seg-btn is-active" : "aisle-seg-btn"}
+                  onClick={() => setView((v) => (v === "store" ? "scanner" : "store"))}
+                  data-testid="nav-store-btn"
+                >
+                  <ShoppingBasket size={15} aria-hidden />
+                  <span>
+                    {t(lang, "navStore")}
+                    {basket.length > 0 ? ` (${basket.length})` : ""}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={view === "list" ? "aisle-seg-btn is-active" : "aisle-seg-btn"}
+                  onClick={() => setView((v) => (v === "list" ? "scanner" : "list"))}
+                  data-testid="nav-list-btn"
+                >
+                  <ListChecks size={15} aria-hidden />
+                  <span>
+                    {t(lang, "navList")} {shoppingList.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={view === "week" ? "aisle-seg-btn is-active" : "aisle-seg-btn"}
+                  onClick={() => setView((v) => (v === "week" ? "scanner" : "week"))}
+                  data-testid="nav-week-btn"
+                >
+                  <BarChart3 size={15} aria-hidden />
+                  <span>{t(lang, "navWeek")}</span>
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -907,34 +1008,55 @@ export function App() {
                 </span>
               </button>
 
-              <select
-                className="aisle-lang-select"
-                value={lang}
-                onChange={(e) => setLang(e.target.value as SupportedLang)}
-                aria-label="Language"
-                data-testid="lang-select"
-              >
-                {LANGUAGE_OPTIONS.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.short} · {opt.label}
-                  </option>
-                ))}
-              </select>
+              {statusDot}
 
-              <button
-                type="button"
-                className="aisle-icon-btn"
-                onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-                title={theme === "light" ? "Dark theme" : "Light theme"}
-                data-testid="theme-toggle-btn"
-              >
-                {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-              </button>
-
-              <span className="aisle-header__status" data-testid="quota-status">
-                {statusLine}
-              </span>
+              <div className="aisle-more-wrap">
+                <button
+                  type="button"
+                  className="aisle-icon-btn"
+                  onClick={() => setMoreOpen((v) => !v)}
+                  aria-label="More options"
+                  aria-expanded={moreOpen}
+                  data-testid="more-menu-btn"
+                >
+                  <MoreHorizontal size={18} />
+                </button>
+                {moreOpen && (
+                  <>
+                    <div className="aisle-more-pop__scrim" onClick={() => setMoreOpen(false)} />
+                    <div className="aisle-more-pop" role="menu" data-testid="more-pop">
+                      <label className="aisle-more-pop__row" htmlFor="desktop-lang-select">
+                        <span>Language</span>
+                        <select
+                          id="desktop-lang-select"
+                          className="aisle-lang-select"
+                          value={lang}
+                          onChange={(e) => setLang(e.target.value as SupportedLang)}
+                          aria-label="Language"
+                          data-testid="lang-select"
+                        >
+                          {LANGUAGE_OPTIONS.map((opt) => (
+                            <option key={opt.code} value={opt.code}>
+                              {opt.short} · {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="aisle-more-pop__row is-button"
+                        onClick={() => setTheme((cur) => (cur === "light" ? "dark" : "light"))}
+                        aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+                        data-testid="theme-toggle-btn"
+                      >
+                        <span>{theme === "light" ? "Dark theme" : "Light theme"}</span>
+                        {theme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />}
+                      </button>
+                      <div className="aisle-more-status">{statusLine}</div>
+                    </div>
+                  </>
+                )}
+              </div>
             </nav>
           )}
         </header>
@@ -962,6 +1084,7 @@ export function App() {
                 void handleStartCookMode(dishName, servings, steps)
               }
               onBack={() => setView("scanner")}
+              autoRun={mealAutoRun}
             />
           ) : view === "week" ? (
             <WeeklyReportScreen
@@ -1245,6 +1368,57 @@ export function App() {
                     </div>
                   )}
 
+                  {!comparePickerOpen && <TryAsking disabled={loadingProduct} onPick={(c) => void handleTryAsking(c)} />}
+
+                  {!comparePickerOpen && history.length > 0 && (
+                    <div data-testid="history-strip">
+                      <div className="aisle-section-head">Recent scans ({history.length})</div>
+                      <div className="aisle-history-shelf">
+                        {history.map((entry) => {
+                          const match = matchProductAgainstProfile(entry.product, profile);
+                          return (
+                            <button
+                              key={entry.code}
+                              type="button"
+                              className="aisle-history-item"
+                              data-testid={`history-${entry.code}`}
+                              onClick={() => attachProduct(entry.product, comparePickerOpen)}
+                            >
+                              <div className="aisle-history-item__stage">
+                                <div className="aisle-history-item__photo-box">
+                                  <ShelfThumb src={entry.imageUrl} localSrc={localDemoImage(entry.code)} alt={entry.name} />
+                                </div>
+                              </div>
+                              <div className="aisle-history-item__tag">
+                                <span className="aisle-history-item__name">{entry.name}</span>
+                                <span className="aisle-history-item__foot">
+                                  <span>{entry.source === "ocr" ? "OCR" : entry.brand}</span>
+                                  {match.configured ? (
+                                    <span
+                                      style={{
+                                        fontWeight: 800,
+                                        color:
+                                          match.status === "red"
+                                            ? "var(--alert)"
+                                            : match.status === "green"
+                                              ? "var(--clear)"
+                                              : "var(--ink)",
+                                      }}
+                                    >
+                                      {match.status === "red" ? "Alert" : match.status === "amber" ? "Check" : "Clear"}
+                                    </span>
+                                  ) : entry.nutriscore ? (
+                                    <strong>{entry.nutriscore.toUpperCase()}</strong>
+                                  ) : null}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="aisle-shelf-block" ref={demoStripRef}>
                     <div className="aisle-section-head">
                       <span>{comparePickerOpen ? "Pick a shelf product to compare" : "Demo shelf"}</span>
@@ -1261,7 +1435,7 @@ export function App() {
                         >
                           <div className="aisle-shelf-item__stage">
                             <div className="aisle-shelf-item__photo-box">
-                              <ShelfThumb src={demo.imageUrl} alt={demo.label} />
+                              <ShelfThumb src={demo.imageUrl} localSrc={localDemoImage(demo.barcode)} alt={demo.label} />
                             </div>
                           </div>
                           <div className="aisle-shelf-item__tag">
@@ -1397,53 +1571,29 @@ export function App() {
                     </div>
                   ) : null}
 
-                  {history.length > 0 && (
-                    <div data-testid="history-strip">
-                      <div className="aisle-section-head">Recent scans ({history.length})</div>
-                      <div className="aisle-history-shelf">
-                        {history.map((entry) => {
-                          const match = matchProductAgainstProfile(entry.product, profile);
-                          return (
-                            <button
-                              key={entry.code}
-                              type="button"
-                              className="aisle-history-item"
-                              data-testid={`history-${entry.code}`}
-                              onClick={() => attachProduct(entry.product, comparePickerOpen)}
-                            >
-                              <div className="aisle-history-item__stage">
-                                <div className="aisle-history-item__photo-box">
-                                  <ShelfThumb src={entry.imageUrl} alt={entry.name} />
-                                </div>
-                              </div>
-                              <div className="aisle-history-item__tag">
-                                <span className="aisle-history-item__name">{entry.name}</span>
-                                <span className="aisle-history-item__foot">
-                                  <span>{entry.source === "ocr" ? "OCR" : entry.brand}</span>
-                                  {match.configured ? (
-                                    <span
-                                      style={{
-                                        fontWeight: 800,
-                                        color:
-                                          match.status === "red"
-                                            ? "var(--alert)"
-                                            : match.status === "green"
-                                              ? "var(--clear)"
-                                              : "var(--ink)",
-                                      }}
-                                    >
-                                      {match.status === "red" ? "Alert" : match.status === "amber" ? "Check" : "Clear"}
-                                    </span>
-                                  ) : entry.nutriscore ? (
-                                    <strong>{entry.nutriscore.toUpperCase()}</strong>
-                                  ) : null}
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                  {!comparePickerOpen && history.length > 0 && (
+                    <button
+                      type="button"
+                      className="aisle-week-card"
+                      onClick={() => setView("week")}
+                      data-testid="home-week-card"
+                    >
+                      <span className="aisle-week-card__title">
+                        <BarChart3 size={16} aria-hidden /> This week
+                      </span>
+                      <span className="aisle-week-card__stats">
+                        <span>
+                          <strong>{weeklyStats.itemsScanned}</strong> {weeklyStats.itemsScanned === 1 ? "item" : "items"} scanned
+                        </span>
+                        <span>
+                          <strong>{weeklyStats.avgSugarPer100g != null ? `${weeklyStats.avgSugarPer100g} g` : "n/a"}</strong> average sugar
+                        </span>
+                        <span>
+                          <strong>{weeklyStats.nova4SharePct != null ? `${weeklyStats.nova4SharePct}%` : "n/a"}</strong> NOVA 4
+                        </span>
+                      </span>
+                      <span className="aisle-week-card__go">See the weekly screen</span>
+                    </button>
                   )}
                 </section>
               )}
@@ -1583,14 +1733,16 @@ export function App() {
                           setOcrPanelOpen(true);
                         }}
                       />
-                    ) : (
-                      <div className="aisle-answer-placeholder" aria-hidden>
-                        <p className="aisle-answer-placeholder__title">Tap a question to print a label</p>
-                        <p className="aisle-answer-placeholder__sub">
-                          Allergen verdicts, household matrices, unit-price calculators, additive cards, and Open Food Facts filters stream straight into OpenUI.
-                        </p>
-                      </div>
-                    )}
+                    ) : null}
+
+                    {products.map((p) => (
+                      <AtAGlance
+                        key={p.code}
+                        product={p}
+                        profile={profile}
+                        onAsk={(q) => void askQuestion(q)}
+                      />
+                    ))}
                   </div>
 
                   {displayedLabelProgram && (

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Renderer, type ParseResult } from "@openuidev/react-lang";
 import { ArrowLeft, ChefHat, Loader2, Send, ShoppingBasket, UtensilsCrossed } from "lucide-react";
 import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-context";
@@ -28,6 +28,7 @@ export function MealModeScreen({
   onOpenStore,
   onStartCookMode,
   onBack,
+  autoRun,
 }: {
   lang: SupportedLang;
   profile: HouseholdProfile;
@@ -40,6 +41,8 @@ export function MealModeScreen({
   onOpenStore: () => void;
   onStartCookMode: (dishName: string, servings: number, steps?: CookStepItem[]) => void;
   onBack: () => void;
+  /** Plays a recorded plan once when the screen opens (Try asking card). */
+  autoRun?: { prompt: string; nonce: number } | null;
 }) {
   const [promptInput, setPromptInput] = useState("");
   const [guests, setGuests] = useState<string>("4 guests");
@@ -55,7 +58,7 @@ export function MealModeScreen({
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
   const [openUiOpen, setOpenUiOpen] = useState(false);
 
-  const runPlan = async (customPrompt?: string) => {
+  const runPlan = async (customPrompt?: string, recordedOnly = false) => {
     const explicit = customPrompt?.trim();
     const typed = promptInput.trim();
     const fullQuestion = (
@@ -83,6 +86,7 @@ export function MealModeScreen({
       lang,
       mode: "meal",
       liveEnabled,
+      recordedOnly,
       onPartial: (p) => setProgram(p),
       onQuotaLeft,
     });
@@ -92,6 +96,15 @@ export function MealModeScreen({
     setAnswerSource(res.source);
     setSourceNote(res.reason ?? null);
   };
+
+  const autoRunNonce = useRef<number | null>(null);
+  useEffect(() => {
+    if (!autoRun || autoRunNonce.current === autoRun.nonce) return;
+    autoRunNonce.current = autoRun.nonce;
+    setPromptInput(autoRun.prompt);
+    void runPlan(autoRun.prompt, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRun]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

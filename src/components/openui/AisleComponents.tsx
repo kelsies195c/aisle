@@ -149,7 +149,14 @@ const ALLERGEN_RE = new RegExp(
   "giu",
 );
 
-function renderHighlightedIngredients(text: string, terms: string[]) {
+/** Allergen words found in an ingredients text (de-duplicated, lower-case). */
+export function findAllergenWords(text: string): string[] {
+  const found = new Set<string>();
+  for (const m of text.matchAll(ALLERGEN_RE)) found.add(m[0].toLowerCase());
+  return Array.from(found);
+}
+
+export function renderHighlightedIngredients(text: string, terms: string[]) {
   if (!text) return null;
   const n = text.length;
   const isMark = new Uint8Array(n);

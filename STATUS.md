@@ -4,6 +4,12 @@ Honest inventory of Phase 1 through Phase 6 capabilities.
 
 ## What works
 
+- **Phase 8 (instant content, fewer empty states):**
+  - **At a glance panel** (`AtAGlance`) on every opened product, no model call: FSA traffic lights per 100 g (thresholds in `src/lib/glance.ts`, unit-tested), ingredients with household allergens highlighted and listed, additive pills (tap asks "What is E322?"), one-line Nutri-Score and NOVA notes, and an inline household check. Answers appear above it.
+  - **Home:** "Try asking" row of 5 colour cards (recorded answers, plus meal mode), Recent scans, "This week" summary card, new one-line intro. Demo shelf photos are now bundled in `public/demo/` (remote URL second, tinted initials last).
+  - **Fixes:** answer parts render as stacked sibling colour blocks (`splitAnswerParts`, no nesting), metric values keep number and unit together, status is a dot (full text in More), desktop header has a segmented Meal/Store/List/This week nav and a More menu for language and theme.
+  - With a household set, opening a product that has a recorded household answer plays it automatically.
+
 - **Barcode scan & shelf-label camera screen:** Camera barcode scanner (`BarcodeDetector` API with `@zxing/browser` fallback) framed like a shelf label (`3 px` ink border, yellow `"Point at the barcode"` corner tag, animated scan line with `prefers-reduced-motion` static fallback, flash on read, and printer reveal on the scanned card). Manual barcode entry, Open Food Facts name search (`cgi/search.pl`), and offline `tesseract.js` label-photo OCR (`/public/tesseract/`, zero CDN requests) also work.
 - **Meal mode (plan → shop → cook):**
   - **Plan:** Dedicated `"Meal"` tab with prompt input, voice mic, and quick-tap chips (guests, time, budget feel, cuisine). Outputs OpenUI `MealPlan` (1–3 dishes, per-person ✓/✗ row, time, servings, and `"Suggested recipe, check ingredients against your packs"` disclaimer) plus `IngredientList` per dish.
@@ -15,7 +21,7 @@ Honest inventory of Phase 1 through Phase 6 capabilities.
 - **Voice question:** Mic button next to the ask box (and meal prompt) using Web Speech API `SpeechRecognition` with live transcript and send-on-pause, hidden when unsupported.
 - **Store mode, household people, swaps & label stack:** Continuous scanning with 3 s duplicate suppression, `BasketTable`, multi-person & guest `PeopleMatrix`, 0-model-call `Swap for better`, Nutri-Score/NOVA SVGs, and swipeable label stack (`LabelStack`).
 - **Rate limits & secret safety:** Env-configurable caps via `AISLE_PER_IP_HOUR` (default `30`/hour per IP) and `AISLE_PER_DAY` (default `500`/day global), 400-char prompt limit, 16 KB body limit, API key kept server-side and redacted from streamed errors.
-- **Tests:** 46 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6 E2E (screenshots at `390 px` and `1280 px` light/dark under `docs/shots/`), and Playwright live streaming E2E against `wrangler pages dev`.
+- **Tests:** 66 Vitest unit/component tests (`tests/*.test.ts(x)`), Playwright smoke test, Playwright Phase 1–5 E2E, Playwright Phase 6 E2E (screenshots at `390 px` and `1280 px` light/dark under `docs/shots/`), and Playwright live streaming E2E against `wrangler pages dev`.
 
 ## What is recorded
 

@@ -21,4 +21,4 @@ npm run build        # Generates spec.json, copies Tesseract assets, builds dist
 npm run pages:dev    # Cloudflare Pages local dev (wrangler pages dev dist)
 ```
 
-See [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for architecture and [STATUS.md](STATUS.md) for current coverage. Data from [Open Food Facts](https://world.openfoodfacts.org) (ODbL). Label facts, not medical advice.
+See [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for architecture and [STATUS.md](STATUS.md) for current coverage. Data from [Open Food Facts](https://world.openfoodfacts.org) (ODbL); product photos by Open Food Facts contributors (CC BY-SA 3.0), demo copies in `public/demo/`. Label facts, not medical advice.
