@@ -1,10 +1,14 @@
 import type { QuotaSnapshot } from "../../functions/lib/quota";
 import { trimProductForModel, type ProductSummary } from "./off";
+import type { TrimmedProfile } from "./profile";
 import { findRecording, type RecordingFile } from "./recordings";
+
+export type AskFallbackKind = "live_off" | "offline" | "quota" | "model";
 
 export interface AskResult {
   source: "live" | "recorded";
   reason?: string;
+  fallbackKind?: AskFallbackKind;
   program: string;
   hourLeft?: number;
 }
@@ -57,21 +61,26 @@ async function playRecording(
 export async function askAisle(opts: {
   question: string;
   products: ProductSummary[];
+  profile?: TrimmedProfile | null;
   liveEnabled: boolean;
   onPartial: (program: string) => void;
   onQuotaLeft?: (left: number) => void;
   signal?: AbortSignal;
 }): Promise<AskResult> {
-  const { question, products, liveEnabled, onPartial, onQuotaLeft, signal } = opts;
+  const { question, products, profile, liveEnabled, onPartial, onQuotaLeft, signal } = opts;
 
-  const fallbackToRecording = async (reason?: string): Promise<AskResult> => {
+  const fallbackToRecording = async (reason?: string, fallbackKind?: AskFallbackKind): Promise<AskResult> => {
     const rec = findRecording(products, question);
     const program = await playRecording(rec, onPartial, signal);
-    return { source: "recorded", reason, program };
+    return { source: "recorded", reason, fallbackKind, program };
   };
 
   if (!liveEnabled) {
-    return fallbackToRecording("AISLE_LIVE=0");
+    return fallbackToRecording("AISLE_LIVE=0", "live_off");
+  }
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return fallbackToRecording("You appear to be offline — playing a recorded answer instead.", "offline");
   }
 
   try {
@@ -81,6 +90,7 @@ export async function askAisle(opts: {
       body: JSON.stringify({
         question: question.trim().slice(0, 400),
         products: products.slice(0, 2).map(trimProductForModel),
+        ...(profile ? { profile } : {}),
       }),
       signal,
     });
@@ -93,7 +103,9 @@ export async function askAisle(opts: {
 
     if (!res.ok || !res.body) {
       const payload = (await res.json().catch(() => null)) as { error?: string } | null;
-      return fallbackToRecording(payload?.error || `Live model unavailable (${res.status})`);
+      const kind: AskFallbackKind =
+        res.status === 429 ? "quota" : res.status === 503 && payload?.error?.includes("AISLE_LIVE=0") ? "live_off" : "model";
+      return fallbackToRecording(payload?.error || `Live model unavailable (${res.status})`, kind);
     }
 
     const reader = res.body.getReader();
@@ -108,7 +120,7 @@ export async function askAisle(opts: {
     raw += decoder.decode();
     const finalProgram = stripMarkdownFences(raw);
     if (!finalProgram.trim()) {
-      return fallbackToRecording("Empty response from live model");
+      return fallbackToRecording("Empty response from live model — playing a recorded answer instead.", "model");
     }
     onPartial(finalProgram);
     return {
@@ -120,7 +132,11 @@ export async function askAisle(opts: {
     if (signal?.aborted) {
       return { source: "live", program: "" };
     }
+    const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
     const msg = err instanceof Error ? err.message : "Network error";
-    return fallbackToRecording(msg);
+    return fallbackToRecording(
+      isOffline ? "You appear to be offline — playing a recorded answer instead." : msg,
+      isOffline ? "offline" : "model",
+    );
   }
 }

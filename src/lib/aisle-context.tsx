@@ -1,4 +1,5 @@
 import React, { createContext, useContext } from "react";
+import type { AddToListInput } from "./shopping-list";
 
 export interface AisleRuntimeValue {
   /** Number of times `similar` Query ran after initial load due to filter taps. */
@@ -8,6 +9,10 @@ export interface AisleRuntimeValue {
   markFilterUsed: () => void;
   /** Opens a product barcode from a ProductList item tap. */
   onOpenBarcode?: (barcode: string) => void;
+  /** Adds a product or list item to the local shopping list. */
+  onAddToList?: (input: AddToListInput) => void;
+  /** Checks whether a product code/name is already on the shopping list. */
+  isInShoppingList?: (codeOrName: string) => boolean;
 }
 
 const defaultValue: AisleRuntimeValue = {

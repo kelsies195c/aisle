@@ -190,4 +190,33 @@ describe("Pages Function /api/ask & /api/quota", () => {
     const txt = await badRes.text();
     expect(txt).not.toContain(SECRET_KEY);
   });
+
+  it("includes household profile context in the upstream prompt when supplied", async () => {
+    const store = new InMemoryQuotaStore();
+    let capturedUserMessage = "";
+    const captureFetch: typeof fetch = async (_url, init) => {
+      const payload = JSON.parse(String(init?.body)) as { messages: Array<{ role: string; content: string }> };
+      capturedUserMessage = payload.messages.find((m) => m.role === "user")?.content ?? "";
+      return new Response('data: {"choices":[{"delta":{"content":"root = Stack([])"}}]}\n\n', { status: 200 });
+    };
+
+    const res = await handleAsk(
+      makeAskRequest({
+        question: "Can we eat this?",
+        products: [{ code: "3017620422003", name: "Nutella" }],
+        profile: {
+          names: "Maya",
+          allergies: ["Tree nuts"],
+          diets: ["Vegan"],
+          avoidWords: ["palm oil"],
+        },
+      }),
+      makeEnv(),
+      { fetchImpl: captureFetch, memoryStore: store },
+    );
+    expect(res.status).toBe(200);
+    expect(capturedUserMessage).toContain("Household profile JSON:");
+    expect(capturedUserMessage).toContain("Tree nuts");
+    expect(capturedUserMessage).toContain("palm oil");
+  });
 });

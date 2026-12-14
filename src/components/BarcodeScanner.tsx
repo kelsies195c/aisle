@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, X } from "lucide-react";
+import { Camera, FileText, X } from "lucide-react";
 
 const SUPPORTED_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"] as const;
 
@@ -13,18 +13,57 @@ declare global {
   }
 }
 
+export type CameraErrorKind = "denied" | "no_camera" | "generic";
+
+function classifyCameraError(err: unknown): { kind: CameraErrorKind; message: string } {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : "";
+  const msg = err instanceof Error ? err.message : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError" || /permission|denied/i.test(msg)) {
+    return {
+      kind: "denied",
+      message: "Camera permission was denied. Allow camera access in your browser settings, or photograph the ingredients label / try a demo product instead.",
+    };
+  }
+  if (
+    name === "NotFoundError" ||
+    name === "DevicesNotFoundError" ||
+    name === "OverconstrainedError" ||
+    /not found|no camera|requested device not found/i.test(msg)
+  ) {
+    return {
+      kind: "no_camera",
+      message: "No camera was found on this device. You can upload a photo of the ingredients label, type a barcode, or try a demo product.",
+    };
+  }
+  return {
+    kind: "generic",
+    message: `Camera unavailable${msg ? ` (${msg})` : ""}. You can upload a photo of the ingredients label, type a barcode, or try a demo product.`,
+  };
+}
+
 export function BarcodeScannerModal({
   open,
   onClose,
   onDetected,
+  onPhotoFallback,
 }: {
   open: boolean;
   onClose: () => void;
   onDetected: (barcode: string) => void;
+  onPhotoFallback?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ kind: CameraErrorKind; message: string } | null>(null);
   const [engine, setEngine] = useState<"native" | "zxing" | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -43,7 +82,10 @@ export function BarcodeScannerModal({
     const start = async () => {
       setError(null);
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError("Camera access is not available in this browser. Type a barcode below instead.");
+        setError({
+          kind: "no_camera",
+          message: "No camera API is available in this browser. Upload a photo of the ingredients label, type a barcode, or try a demo product.",
+        });
         return;
       }
 
@@ -112,8 +154,7 @@ export function BarcodeScannerModal({
         );
       } catch (err) {
         if (!active) return;
-        const msg = err instanceof Error ? err.message : "Could not open camera";
-        setError(`Camera unavailable (${msg}). You can still type a barcode or pick a demo item.`);
+        setError(classifyCameraError(err));
       }
     };
 
@@ -130,7 +171,9 @@ export function BarcodeScannerModal({
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Camera size={20} aria-hidden />
             <strong>Scan barcode</strong>
-            {engine && <span className="aisle-pill-subtle">{engine === "native" ? "Native" : "ZXing"}</span>}
+            {engine && !error && (
+              <span className="aisle-pill-subtle">{engine === "native" ? "Native" : "ZXing"}</span>
+            )}
           </div>
           <button type="button" className="aisle-icon-btn" onClick={onClose} aria-label="Close scanner">
             <X size={20} />
@@ -138,7 +181,27 @@ export function BarcodeScannerModal({
         </div>
 
         {error ? (
-          <div className="aisle-scanner-error">{error}</div>
+          <div className="aisle-scanner-error" data-testid={`camera-error-${error.kind}`} role="alert">
+            <p style={{ margin: "0 0 12px" }}>{error.message}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {onPhotoFallback && (
+                <button
+                  type="button"
+                  className="aisle-search-btn"
+                  onClick={() => {
+                    onClose();
+                    onPhotoFallback();
+                  }}
+                >
+                  <FileText size={16} aria-hidden />
+                  <span>Photograph ingredients label</span>
+                </button>
+              )}
+              <button type="button" className="aisle-btn-ghost" onClick={onClose}>
+                Use demo / recorded answers
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="aisle-scanner-frame">
             <video ref={videoRef} playsInline muted autoPlay className="aisle-scanner-video" />

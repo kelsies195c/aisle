@@ -3,15 +3,952 @@
   "barcode": "3017620422003",
   "question": "Can my kid with a hazelnut allergy eat this?",
   "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
   "chunks": [
-    { "dt": 20, "chunk": "root = Stack([verdict, ingredients, altCard])\n" },
-    { "dt": 35, "chunk": "verdict = Verdict(\"contains\", \"CONTAINS HAZELNUT\", [\"Ingredients declare HAZELNUTS (13%)\", \"Allergens list nuts, milk, and soybeans\"], \"Check the pack; labels change.\")\n" },
-    { "dt": 35, "chunk": "ingredients = IngredientText(\"sugar, palm oil, HAZELNUTS (13%), skimmed MILK powder (8.7%), low-fat cocoa (7.4%), emulsifiers: lecithins (SOYA), vanillin.\", [\"HAZELNUTS\", \"MILK\", \"SOYA\"])\n" },
-    { "dt": 30, "chunk": "$selected = \"\"\n" },
-    { "dt": 30, "chunk": "q = Query(\"similar\", {category: \"sweet-spreads\", sortBy: \"sugars_asc\", filters: $selected}, {products: [], category: \"sweet-spreads\", totalFetched: 0})\n" },
-    { "dt": 30, "chunk": "altTitle = Text(\"Browse spreads on Open Food Facts (tap filters to refine):\", \"lead\")\n" },
-    { "dt": 30, "chunk": "filters = FilterChips([\"no_palm_oil\", \"vegan\", \"nutriscore_ab\"], $selected)\n" },
-    { "dt": 30, "chunk": "list = ProductList(q)\n" },
-    { "dt": 25, "chunk": "altCard = Card([altTitle, filters, list])" }
+    {
+      "dt": 0,
+      "chunk": "root = Stack"
+    },
+    {
+      "dt": 0,
+      "chunk": "(["
+    },
+    {
+      "dt": 0,
+      "chunk": "ver"
+    },
+    {
+      "dt": 1,
+      "chunk": "dict"
+    },
+    {
+      "dt": 8,
+      "chunk": ","
+    },
+    {
+      "dt": 1,
+      "chunk": " ingredients"
+    },
+    {
+      "dt": 120,
+      "chunk": ","
+    },
+    {
+      "dt": 1,
+      "chunk": " alt"
+    },
+    {
+      "dt": 1,
+      "chunk": "Card"
+    },
+    {
+      "dt": 2,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 2,
+      "chunk": "ver"
+    },
+    {
+      "dt": 1,
+      "chunk": "dict"
+    },
+    {
+      "dt": 1,
+      "chunk": " ="
+    },
+    {
+      "dt": 2,
+      "chunk": " Ver"
+    },
+    {
+      "dt": 2,
+      "chunk": "dict"
+    },
+    {
+      "dt": 5,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "contains\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "CONT"
+    },
+    {
+      "dt": 0,
+      "chunk": "AINS"
+    },
+    {
+      "dt": 0,
+      "chunk": " H"
+    },
+    {
+      "dt": 0,
+      "chunk": "AZ"
+    },
+    {
+      "dt": 0,
+      "chunk": "EL"
+    },
+    {
+      "dt": 0,
+      "chunk": "N"
+    },
+    {
+      "dt": 0,
+      "chunk": "UT"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\""
+    },
+    {
+      "dt": 0,
+      "chunk": "Ingredients"
+    },
+    {
+      "dt": 0,
+      "chunk": " list"
+    },
+    {
+      "dt": 0,
+      "chunk": " H"
+    },
+    {
+      "dt": 0,
+      "chunk": "AZ"
+    },
+    {
+      "dt": 0,
+      "chunk": "EL"
+    },
+    {
+      "dt": 2,
+      "chunk": "N"
+    },
+    {
+      "dt": 2,
+      "chunk": "UT"
+    },
+    {
+      "dt": 5,
+      "chunk": "S"
+    },
+    {
+      "dt": 5,
+      "chunk": " ("
+    },
+    {
+      "dt": 7,
+      "chunk": "1"
+    },
+    {
+      "dt": 4,
+      "chunk": "3"
+    },
+    {
+      "dt": 5,
+      "chunk": "%)"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 7,
+      "chunk": "All"
+    },
+    {
+      "dt": 4,
+      "chunk": "erg"
+    },
+    {
+      "dt": 8,
+      "chunk": "ens"
+    },
+    {
+      "dt": 1,
+      "chunk": " tag"
+    },
+    {
+      "dt": 7,
+      "chunk": " declares"
+    },
+    {
+      "dt": 8,
+      "chunk": " nuts"
+    },
+    {
+      "dt": 9,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Check"
+    },
+    {
+      "dt": 79,
+      "chunk": " the"
+    },
+    {
+      "dt": 1,
+      "chunk": " pack"
+    },
+    {
+      "dt": 1,
+      "chunk": ";"
+    },
+    {
+      "dt": 1,
+      "chunk": " labels"
+    },
+    {
+      "dt": 1,
+      "chunk": " change"
+    },
+    {
+      "dt": 37,
+      "chunk": ".\")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "ingredients"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 0,
+      "chunk": "Text"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "sugar"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 7,
+      "chunk": " palm"
+    },
+    {
+      "dt": 0,
+      "chunk": " oil"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " H"
+    },
+    {
+      "dt": 0,
+      "chunk": "AZ"
+    },
+    {
+      "dt": 0,
+      "chunk": "EL"
+    },
+    {
+      "dt": 0,
+      "chunk": "N"
+    },
+    {
+      "dt": 0,
+      "chunk": "UT"
+    },
+    {
+      "dt": 0,
+      "chunk": "S ("
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 2,
+      "chunk": "%),"
+    },
+    {
+      "dt": 0,
+      "chunk": " skim"
+    },
+    {
+      "dt": 9,
+      "chunk": "med"
+    },
+    {
+      "dt": 4,
+      "chunk": " MIL"
+    },
+    {
+      "dt": 13,
+      "chunk": "K"
+    },
+    {
+      "dt": 0,
+      "chunk": " powder ("
+    },
+    {
+      "dt": 8,
+      "chunk": "8"
+    },
+    {
+      "dt": 1,
+      "chunk": "."
+    },
+    {
+      "dt": 5,
+      "chunk": "7"
+    },
+    {
+      "dt": 5,
+      "chunk": "%),"
+    },
+    {
+      "dt": 10,
+      "chunk": " low"
+    },
+    {
+      "dt": 1,
+      "chunk": "-fat"
+    },
+    {
+      "dt": 4,
+      "chunk": " cocoa"
+    },
+    {
+      "dt": 5,
+      "chunk": " ("
+    },
+    {
+      "dt": 5,
+      "chunk": "7"
+    },
+    {
+      "dt": 4,
+      "chunk": "."
+    },
+    {
+      "dt": 5,
+      "chunk": "4"
+    },
+    {
+      "dt": 126,
+      "chunk": "%),"
+    },
+    {
+      "dt": 0,
+      "chunk": " em"
+    },
+    {
+      "dt": 1,
+      "chunk": "uls"
+    },
+    {
+      "dt": 3,
+      "chunk": "ifiers"
+    },
+    {
+      "dt": 0,
+      "chunk": ": lec"
+    },
+    {
+      "dt": 0,
+      "chunk": "ith"
+    },
+    {
+      "dt": 9,
+      "chunk": "ins"
+    },
+    {
+      "dt": 0,
+      "chunk": " (SOYA"
+    },
+    {
+      "dt": 0,
+      "chunk": "),"
+    },
+    {
+      "dt": 0,
+      "chunk": " vanillin"
+    },
+    {
+      "dt": 0,
+      "chunk": ".\", [\"HA"
+    },
+    {
+      "dt": 0,
+      "chunk": "Z"
+    },
+    {
+      "dt": 0,
+      "chunk": "EL"
+    },
+    {
+      "dt": 0,
+      "chunk": "NUT"
+    },
+    {
+      "dt": 0,
+      "chunk": "S"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "nuts"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 9,
+      "chunk": "$"
+    },
+    {
+      "dt": 0,
+      "chunk": "selected"
+    },
+    {
+      "dt": 3,
+      "chunk": " ="
+    },
+    {
+      "dt": 1,
+      "chunk": " \"\"\n"
+    },
+    {
+      "dt": 6,
+      "chunk": "q"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 4,
+      "chunk": " Query"
+    },
+    {
+      "dt": 3,
+      "chunk": "(\""
+    },
+    {
+      "dt": 14,
+      "chunk": "similar"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 3,
+      "chunk": " {"
+    },
+    {
+      "dt": 14,
+      "chunk": "category"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 3,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "c"
+    },
+    {
+      "dt": 6,
+      "chunk": "ocoa"
+    },
+    {
+      "dt": 2,
+      "chunk": "-and"
+    },
+    {
+      "dt": 4,
+      "chunk": "-h"
+    },
+    {
+      "dt": 119,
+      "chunk": "az"
+    },
+    {
+      "dt": 1,
+      "chunk": "eln"
+    },
+    {
+      "dt": 1,
+      "chunk": "uts"
+    },
+    {
+      "dt": 1,
+      "chunk": "-s"
+    },
+    {
+      "dt": 3,
+      "chunk": "pread"
+    },
+    {
+      "dt": 0,
+      "chunk": "s"
+    },
+    {
+      "dt": 1,
+      "chunk": "\","
+    },
+    {
+      "dt": 2,
+      "chunk": " sortBy"
+    },
+    {
+      "dt": 3,
+      "chunk": ":"
+    },
+    {
+      "dt": 1,
+      "chunk": " \""
+    },
+    {
+      "dt": 1,
+      "chunk": "s"
+    },
+    {
+      "dt": 1,
+      "chunk": "ug"
+    },
+    {
+      "dt": 0,
+      "chunk": "ars"
+    },
+    {
+      "dt": 0,
+      "chunk": "_asc"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " filters"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " $"
+    },
+    {
+      "dt": 0,
+      "chunk": "selected"
+    },
+    {
+      "dt": 0,
+      "chunk": "},"
+    },
+    {
+      "dt": 0,
+      "chunk": " {"
+    },
+    {
+      "dt": 0,
+      "chunk": "products"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " [],"
+    },
+    {
+      "dt": 0,
+      "chunk": " category"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 3,
+      "chunk": "c"
+    },
+    {
+      "dt": 4,
+      "chunk": "ocoa"
+    },
+    {
+      "dt": 8,
+      "chunk": "-and"
+    },
+    {
+      "dt": 4,
+      "chunk": "-h"
+    },
+    {
+      "dt": 6,
+      "chunk": "az"
+    },
+    {
+      "dt": 4,
+      "chunk": "eln"
+    },
+    {
+      "dt": 8,
+      "chunk": "uts"
+    },
+    {
+      "dt": 1,
+      "chunk": "-s"
+    },
+    {
+      "dt": 7,
+      "chunk": "pread"
+    },
+    {
+      "dt": 11,
+      "chunk": "s"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " total"
+    },
+    {
+      "dt": 7,
+      "chunk": "F"
+    },
+    {
+      "dt": 1,
+      "chunk": "etched"
+    },
+    {
+      "dt": 9,
+      "chunk": ":"
+    },
+    {
+      "dt": 3,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 119,
+      "chunk": "})\n"
+    },
+    {
+      "dt": 1,
+      "chunk": "alt"
+    },
+    {
+      "dt": 1,
+      "chunk": "Heading"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Text"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 2,
+      "chunk": "Browse"
+    },
+    {
+      "dt": 1,
+      "chunk": " similar"
+    },
+    {
+      "dt": 7,
+      "chunk": " spreads"
+    },
+    {
+      "dt": 0,
+      "chunk": " on"
+    },
+    {
+      "dt": 0,
+      "chunk": " Open"
+    },
+    {
+      "dt": 0,
+      "chunk": " Food"
+    },
+    {
+      "dt": 0,
+      "chunk": " Facts"
+    },
+    {
+      "dt": 0,
+      "chunk": ":\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "lead"
+    },
+    {
+      "dt": 0,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "filters"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Filter"
+    },
+    {
+      "dt": 0,
+      "chunk": "Ch"
+    },
+    {
+      "dt": 0,
+      "chunk": "ips"
+    },
+    {
+      "dt": 0,
+      "chunk": "([\""
+    },
+    {
+      "dt": 0,
+      "chunk": "no"
+    },
+    {
+      "dt": 0,
+      "chunk": "_p"
+    },
+    {
+      "dt": 0,
+      "chunk": "alm"
+    },
+    {
+      "dt": 0,
+      "chunk": "_o"
+    },
+    {
+      "dt": 1,
+      "chunk": "il"
+    },
+    {
+      "dt": 7,
+      "chunk": "\","
+    },
+    {
+      "dt": 1,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "ve"
+    },
+    {
+      "dt": 5,
+      "chunk": "gan"
+    },
+    {
+      "dt": 19,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 3,
+      "chunk": "nut"
+    },
+    {
+      "dt": 0,
+      "chunk": "ris"
+    },
+    {
+      "dt": 0,
+      "chunk": "core"
+    },
+    {
+      "dt": 13,
+      "chunk": "_ab"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 1,
+      "chunk": " \""
+    },
+    {
+      "dt": 8,
+      "chunk": "low"
+    },
+    {
+      "dt": 0,
+      "chunk": "_s"
+    },
+    {
+      "dt": 5,
+      "chunk": "ugar"
+    },
+    {
+      "dt": 125,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 0,
+      "chunk": " $selected"
+    },
+    {
+      "dt": 0,
+      "chunk": ")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "list"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Product"
+    },
+    {
+      "dt": 0,
+      "chunk": "List"
+    },
+    {
+      "dt": 0,
+      "chunk": "(q"
+    },
+    {
+      "dt": 0,
+      "chunk": ")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "alt"
+    },
+    {
+      "dt": 0,
+      "chunk": "Card"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Card"
+    },
+    {
+      "dt": 0,
+      "chunk": "(["
+    },
+    {
+      "dt": 0,
+      "chunk": "alt"
+    },
+    {
+      "dt": 0,
+      "chunk": "Heading"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " filters"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " list"
+    },
+    {
+      "dt": 0,
+      "chunk": "])"
+    }
   ]
 }

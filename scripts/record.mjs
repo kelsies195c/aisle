@@ -7,7 +7,7 @@
  *   AISLE_ORIGIN=http://127.0.0.1:8788 node scripts/record.mjs
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const ORIGIN = (process.env.AISLE_ORIGIN || "http://127.0.0.1:8788").replace(/\/$/, "");
@@ -27,17 +27,6 @@ const TARGETS = [
     question: "Is there one with less sugar?",
   },
   {
-    id: "nutella-vs-biscoff",
-    barcode: "3017620422003",
-    compareBarcode: "5410126116953",
-    question: "Which is healthier?",
-  },
-  {
-    id: "pringles-e471",
-    barcode: "5053990156009",
-    question: "What is E471?",
-  },
-  {
     id: "nutella-price-100g",
     barcode: "3017620422003",
     question: "What is the price per 100 g?",
@@ -48,28 +37,100 @@ const TARGETS = [
     question: "What is E150d and how much sugar is in this?",
   },
   {
+    id: "weetabix-less-sugar",
+    barcode: "5010029229110",
+    question: "Is there one with less sugar?",
+  },
+  {
+    id: "biscoff-alternatives",
+    barcode: "5410126116953",
+    question: "Are there palm-oil-free or vegan alternatives?",
+  },
+  {
+    id: "pringles-e471",
+    barcode: "5053990156009",
+    question: "What is E471?",
+  },
+  {
     id: "oatdrink-allergens",
     barcode: "5411188124689",
     question: "Can my kid with a hazelnut allergy eat this?",
   },
   {
-    id: "weetabix-less-sugar",
-    barcode: "5010029229110",
-    question: "Is there one with less sugar?",
+    id: "nutella-vs-biscoff",
+    barcode: "3017620422003",
+    compareBarcode: "5410126116953",
+    question: "Which is healthier?",
+  },
+  {
+    id: "nutella-vs-oatdrink",
+    barcode: "3017620422003",
+    compareBarcode: "5411188124689",
+    question: "Which has fewer allergens?",
   },
 ];
 
+const fixtureProducts = JSON.parse(
+  readFileSync(resolve(process.cwd(), "tests/fixtures/off-products.json"), "utf8"),
+);
+
+function pickPrimaryCategory(categories) {
+  const generic = new Set([
+    "en:beverages",
+    "en:beverages-and-beverages-preparations",
+    "en:plant-based-foods-and-beverages",
+    "en:plant-based-foods",
+    "en:foods",
+    "en:snacks",
+    "en:sweet-snacks",
+    "en:salty-snacks",
+  ]);
+  const enCats = categories.filter((c) => typeof c === "string" && c.startsWith("en:"));
+  const pool = enCats.length ? enCats : categories;
+  const specific = pool.filter((c) => !generic.has(c));
+  if (specific.length >= 2) return specific[specific.length - 2].replace(/^en:/, "");
+  if (specific.length === 1) return specific[0].replace(/^en:/, "");
+  if (pool.length) return String(pool[pool.length - 1]).replace(/^en:/, "");
+  return "foods";
+}
+
+function parseAnalysis(tags) {
+  const arr = Array.isArray(tags) ? tags : [];
+  let palmOil = "unknown";
+  if (arr.includes("en:palm-oil-free")) palmOil = "no";
+  else if (arr.includes("en:palm-oil")) palmOil = "yes";
+  else if (arr.includes("en:may-contain-palm-oil") || arr.includes("en:palm-oil-content-unknown")) palmOil = "may-be";
+
+  let vegan = "unknown";
+  if (arr.includes("en:vegan")) vegan = "yes";
+  else if (arr.includes("en:non-vegan")) vegan = "no";
+  else if (arr.includes("en:maybe-vegan")) vegan = "may-be";
+  return { palmOil, vegan };
+}
+
 async function fetchTrimmedProduct(barcode) {
-  const url = `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=${encodeURIComponent(FIELDS)}`;
-  const res = await fetch(url, { headers: { "User-Agent": OFF_UA } });
-  if (!res.ok) throw new Error(`OFF ${barcode} failed: ${res.status}`);
-  const data = await res.json();
-  const p = data.product;
+  let p = null;
+  try {
+    const url = `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=${encodeURIComponent(FIELDS)}`;
+    const res = await fetch(url, { headers: { "User-Agent": OFF_UA } });
+    if (res.ok) {
+      const data = await res.json();
+      p = data.product ?? null;
+    }
+  } catch {
+    // Fall back to local fixture snapshot
+  }
+  if (!p) {
+    p = fixtureProducts[barcode]?.product ?? null;
+  }
   if (!p) throw new Error(`OFF ${barcode} empty`);
+
   const cleanTags = (arr) =>
     Array.isArray(arr) ? arr.map((s) => String(s).replace(/^[a-z]{2}:/, "").replace(/-/g, " ")) : [];
   const cats = Array.isArray(p.categories_tags) ? p.categories_tags : [];
-  const primaryCategory = (cats.find((c) => c.startsWith("en:sweet-spreads")) || cats[cats.length - 2] || cats[0] || "foods").replace(/^en:/, "");
+  const primaryCategory = pickPrimaryCategory(cats);
+  const { palmOil, vegan } = parseAnalysis(p.ingredients_analysis_tags);
+
   return {
     code: barcode,
     name: p.product_name_en || p.product_name || barcode,
@@ -82,11 +143,14 @@ async function fetchTrimmedProduct(barcode) {
     ingredientsText: String(p.ingredients_text_en || p.ingredients_text || "").slice(0, 1200),
     additives: cleanTags(p.additives_tags).map((s) => s.toUpperCase()),
     primaryCategory,
+    palmOil,
+    vegan,
     nutrimentsPer100g: {
       energyKcal: p.nutriments?.["energy-kcal_100g"] ?? null,
       sugars: p.nutriments?.sugars_100g ?? null,
       salt: p.nutriments?.salt_100g ?? null,
       saturatedFat: p.nutriments?.["saturated-fat_100g"] ?? null,
+      fat: p.nutriments?.fat_100g ?? null,
       fiber: p.nutriments?.fiber_100g ?? null,
       proteins: p.nutriments?.proteins_100g ?? null,
     },
@@ -136,6 +200,8 @@ async function recordOne(target) {
         ...(target.compareBarcode ? { compareBarcode: target.compareBarcode } : {}),
         question: target.question,
         recorded: true,
+        model: res.headers.get("x-aisle-model") || "unknown",
+        recordedAt: new Date().toISOString().slice(0, 10),
         chunks,
       },
       null,
@@ -146,7 +212,12 @@ async function recordOne(target) {
   console.log(`Recorded ${target.id} (${chunks.length} chunks) -> recordings/${target.id}.json`);
 }
 
+const filterIds = process.argv.slice(2);
+const selected = filterIds.length
+  ? TARGETS.filter((t) => filterIds.includes(t.id))
+  : TARGETS;
+
 mkdirSync(resolve(process.cwd(), "recordings"), { recursive: true });
-for (const target of TARGETS) {
+for (const target of selected) {
   await recordOne(target);
 }

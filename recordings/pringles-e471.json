@@ -3,10 +3,932 @@
   "barcode": "5053990156009",
   "question": "What is E471?",
   "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
   "chunks": [
-    { "dt": 20, "chunk": "root = Stack([verdict, additive, ingredients])\n" },
-    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"E471 IS AN EMULSIFIER\", [\"Declared in Pringles Original ingredients as émulsifiant (E471)\", \"Helps blend potato starch, oil, and water evenly\"])\n" },
-    { "dt": 35, "chunk": "additive = AdditiveCard(\"E471\", \"Mono- and diglycerides of fatty acids\", \"Emulsifier / stabilizer\", \"Synthetic fats made from glycerol and fatty acids (often plant oils like palm or rapeseed, occasionally animal fat; check vegan label).\")\n" },
-    { "dt": 30, "chunk": "ingredients = IngredientText(\"Pommes de terre déshydratées, huiles végétales (tournesol, palme, mais) en proportion variable, farine de blé, farine de mais, farine de riz, maltodextrine, émulsifiant (E471), sel, colorant (norbixine de rocou).\", [\"E471\", \"émulsifiant\"])" }
+    {
+      "dt": 0,
+      "chunk": "root = Stack([ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " additive"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " ingredients"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 1,
+      "chunk": " add"
+    },
+    {
+      "dt": 0,
+      "chunk": "Btn"
+    },
+    {
+      "dt": 2,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "verdict"
+    },
+    {
+      "dt": 14,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Verdict"
+    },
+    {
+      "dt": 2,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "info"
+    },
+    {
+      "dt": 1,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "E"
+    },
+    {
+      "dt": 2,
+      "chunk": "4"
+    },
+    {
+      "dt": 7,
+      "chunk": "7"
+    },
+    {
+      "dt": 8,
+      "chunk": "1"
+    },
+    {
+      "dt": 11,
+      "chunk": " IS"
+    },
+    {
+      "dt": 0,
+      "chunk": " AN"
+    },
+    {
+      "dt": 0,
+      "chunk": " EM"
+    },
+    {
+      "dt": 9,
+      "chunk": "UL"
+    },
+    {
+      "dt": 2,
+      "chunk": "S"
+    },
+    {
+      "dt": 5,
+      "chunk": "IFIER"
+    },
+    {
+      "dt": 121,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\"Listed as"
+    },
+    {
+      "dt": 0,
+      "chunk": " mono"
+    },
+    {
+      "dt": 0,
+      "chunk": "-"
+    },
+    {
+      "dt": 0,
+      "chunk": " and"
+    },
+    {
+      "dt": 0,
+      "chunk": " dig"
+    },
+    {
+      "dt": 0,
+      "chunk": "lycer"
+    },
+    {
+      "dt": 0,
+      "chunk": "ides"
+    },
+    {
+      "dt": 0,
+      "chunk": " of"
+    },
+    {
+      "dt": 0,
+      "chunk": " fatty"
+    },
+    {
+      "dt": 0,
+      "chunk": " acids"
+    },
+    {
+      "dt": 0,
+      "chunk": " on"
+    },
+    {
+      "dt": 0,
+      "chunk": " the"
+    },
+    {
+      "dt": 0,
+      "chunk": " label"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "add"
+    },
+    {
+      "dt": 1,
+      "chunk": "itive"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Add"
+    },
+    {
+      "dt": 0,
+      "chunk": "itive"
+    },
+    {
+      "dt": 0,
+      "chunk": "Card"
+    },
+    {
+      "dt": 2,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "E"
+    },
+    {
+      "dt": 7,
+      "chunk": "4"
+    },
+    {
+      "dt": 5,
+      "chunk": "7"
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 3,
+      "chunk": "Mono"
+    },
+    {
+      "dt": 5,
+      "chunk": "-"
+    },
+    {
+      "dt": 10,
+      "chunk": " and"
+    },
+    {
+      "dt": 0,
+      "chunk": " dig"
+    },
+    {
+      "dt": 5,
+      "chunk": "lycer"
+    },
+    {
+      "dt": 5,
+      "chunk": "ides"
+    },
+    {
+      "dt": 12,
+      "chunk": " of"
+    },
+    {
+      "dt": 0,
+      "chunk": " fatty"
+    },
+    {
+      "dt": 8,
+      "chunk": " acids"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 2,
+      "chunk": " \""
+    },
+    {
+      "dt": 8,
+      "chunk": "Em"
+    },
+    {
+      "dt": 124,
+      "chunk": "uls"
+    },
+    {
+      "dt": 0,
+      "chunk": "ifier / stabilizer\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Made"
+    },
+    {
+      "dt": 0,
+      "chunk": " from"
+    },
+    {
+      "dt": 0,
+      "chunk": " gly"
+    },
+    {
+      "dt": 0,
+      "chunk": "cer"
+    },
+    {
+      "dt": 0,
+      "chunk": "ol"
+    },
+    {
+      "dt": 0,
+      "chunk": " and"
+    },
+    {
+      "dt": 0,
+      "chunk": " fatty"
+    },
+    {
+      "dt": 0,
+      "chunk": " acids"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 0,
+      "chunk": "often"
+    },
+    {
+      "dt": 0,
+      "chunk": " plant"
+    },
+    {
+      "dt": 0,
+      "chunk": " oils"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " occasionally"
+    },
+    {
+      "dt": 0,
+      "chunk": " animal"
+    },
+    {
+      "dt": 22,
+      "chunk": " fat"
+    },
+    {
+      "dt": 0,
+      "chunk": "; check vegan"
+    },
+    {
+      "dt": 0,
+      "chunk": " label"
+    },
+    {
+      "dt": 0,
+      "chunk": ")."
+    },
+    {
+      "dt": 1,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 2,
+      "chunk": "ingredients"
+    },
+    {
+      "dt": 15,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 8,
+      "chunk": "Text"
+    },
+    {
+      "dt": 2,
+      "chunk": "(\""
+    },
+    {
+      "dt": 1,
+      "chunk": "P"
+    },
+    {
+      "dt": 0,
+      "chunk": "om"
+    },
+    {
+      "dt": 8,
+      "chunk": "mes"
+    },
+    {
+      "dt": 2,
+      "chunk": " de"
+    },
+    {
+      "dt": 6,
+      "chunk": " terre"
+    },
+    {
+      "dt": 7,
+      "chunk": " d\u00e9"
+    },
+    {
+      "dt": 4,
+      "chunk": "sh"
+    },
+    {
+      "dt": 3,
+      "chunk": "y"
+    },
+    {
+      "dt": 6,
+      "chunk": "dr"
+    },
+    {
+      "dt": 7,
+      "chunk": "at"
+    },
+    {
+      "dt": 7,
+      "chunk": "\u00e9es"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 120,
+      "chunk": " hu"
+    },
+    {
+      "dt": 0,
+      "chunk": "iles v\u00e9g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\u00e9ta"
+    },
+    {
+      "dt": 0,
+      "chunk": "les"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 1,
+      "chunk": "tournesol, pal"
+    },
+    {
+      "dt": 0,
+      "chunk": "me"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " mais"
+    },
+    {
+      "dt": 0,
+      "chunk": ")"
+    },
+    {
+      "dt": 0,
+      "chunk": " en"
+    },
+    {
+      "dt": 0,
+      "chunk": " proportion variable,"
+    },
+    {
+      "dt": 0,
+      "chunk": " far"
+    },
+    {
+      "dt": 0,
+      "chunk": "ine de"
+    },
+    {
+      "dt": 8,
+      "chunk": " bl"
+    },
+    {
+      "dt": 0,
+      "chunk": "\u00e9"
+    },
+    {
+      "dt": 11,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " far"
+    },
+    {
+      "dt": 2,
+      "chunk": "ine"
+    },
+    {
+      "dt": 5,
+      "chunk": " de"
+    },
+    {
+      "dt": 5,
+      "chunk": " mais"
+    },
+    {
+      "dt": 5,
+      "chunk": ","
+    },
+    {
+      "dt": 14,
+      "chunk": " far"
+    },
+    {
+      "dt": 12,
+      "chunk": "ine"
+    },
+    {
+      "dt": 3,
+      "chunk": " de"
+    },
+    {
+      "dt": 4,
+      "chunk": " r"
+    },
+    {
+      "dt": 2,
+      "chunk": "iz,"
+    },
+    {
+      "dt": 0,
+      "chunk": " malt"
+    },
+    {
+      "dt": 5,
+      "chunk": "od"
+    },
+    {
+      "dt": 6,
+      "chunk": "extr"
+    },
+    {
+      "dt": 4,
+      "chunk": "ine"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " \u00e9"
+    },
+    {
+      "dt": 120,
+      "chunk": "m"
+    },
+    {
+      "dt": 0,
+      "chunk": "ulsifiant (E"
+    },
+    {
+      "dt": 0,
+      "chunk": "471),"
+    },
+    {
+      "dt": 0,
+      "chunk": " sel, color"
+    },
+    {
+      "dt": 0,
+      "chunk": "ant"
+    },
+    {
+      "dt": 0,
+      "chunk": " (n"
+    },
+    {
+      "dt": 0,
+      "chunk": "orbix"
+    },
+    {
+      "dt": 0,
+      "chunk": "ine"
+    },
+    {
+      "dt": 0,
+      "chunk": " de ro"
+    },
+    {
+      "dt": 0,
+      "chunk": "cou"
+    },
+    {
+      "dt": 0,
+      "chunk": ")."
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\""
+    },
+    {
+      "dt": 2,
+      "chunk": "E"
+    },
+    {
+      "dt": 6,
+      "chunk": "4"
+    },
+    {
+      "dt": 4,
+      "chunk": "7"
+    },
+    {
+      "dt": 6,
+      "chunk": "1"
+    },
+    {
+      "dt": 1,
+      "chunk": "\","
+    },
+    {
+      "dt": 7,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "\u00e9m"
+    },
+    {
+      "dt": 9,
+      "chunk": "uls"
+    },
+    {
+      "dt": 1,
+      "chunk": "ifiant"
+    },
+    {
+      "dt": 7,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 4,
+      "chunk": "add"
+    },
+    {
+      "dt": 6,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 3,
+      "chunk": " ="
+    },
+    {
+      "dt": 13,
+      "chunk": " Mutation"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 2,
+      "chunk": "add"
+    },
+    {
+      "dt": 6,
+      "chunk": "ToList"
+    },
+    {
+      "dt": 11,
+      "chunk": "\","
+    },
+    {
+      "dt": 1,
+      "chunk": " {"
+    },
+    {
+      "dt": 3,
+      "chunk": "code"
+    },
+    {
+      "dt": 121,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \"5"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " name"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Original"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " brand"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 1,
+      "chunk": "Pr"
+    },
+    {
+      "dt": 7,
+      "chunk": "ingles"
+    },
+    {
+      "dt": 2,
+      "chunk": "\","
+    },
+    {
+      "dt": 7,
+      "chunk": " category"
+    },
+    {
+      "dt": 8,
+      "chunk": ":"
+    },
+    {
+      "dt": 2,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "s"
+    },
+    {
+      "dt": 4,
+      "chunk": "alty"
+    },
+    {
+      "dt": 2,
+      "chunk": "-sn"
+    },
+    {
+      "dt": 7,
+      "chunk": "acks"
+    },
+    {
+      "dt": 9,
+      "chunk": "-made-from"
+    },
+    {
+      "dt": 164,
+      "chunk": "-pot"
+    },
+    {
+      "dt": 0,
+      "chunk": "ato"
+    },
+    {
+      "dt": 6,
+      "chunk": "\"})\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "add"
+    },
+    {
+      "dt": 5,
+      "chunk": "Btn"
+    },
+    {
+      "dt": 6,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Button"
+    },
+    {
+      "dt": 7,
+      "chunk": "(\""
+    },
+    {
+      "dt": 4,
+      "chunk": "Add"
+    },
+    {
+      "dt": 5,
+      "chunk": " to"
+    },
+    {
+      "dt": 9,
+      "chunk": " shopping"
+    },
+    {
+      "dt": 6,
+      "chunk": " list"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 3,
+      "chunk": " Action"
+    },
+    {
+      "dt": 7,
+      "chunk": "(["
+    },
+    {
+      "dt": 6,
+      "chunk": "@"
+    },
+    {
+      "dt": 4,
+      "chunk": "Run"
+    },
+    {
+      "dt": 6,
+      "chunk": "(add"
+    },
+    {
+      "dt": 5,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 6,
+      "chunk": ")]"
+    },
+    {
+      "dt": 5,
+      "chunk": "),"
+    },
+    {
+      "dt": 14,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "secondary"
+    },
+    {
+      "dt": 102,
+      "chunk": "\")"
+    }
   ]
 }

@@ -46,8 +46,8 @@ describe("Aisle OpenUI library, prompt, and recordings", () => {
     expect(prompt).toContain("Never give medical, clinical, or personal health advice");
   });
 
-  it("has at least 6 valid OpenUI Lang recordings that parse cleanly", () => {
-    expect(RECORDINGS.length).toBeGreaterThanOrEqual(6);
+  it("has at least 10 valid OpenUI Lang recordings that parse cleanly", () => {
+    expect(RECORDINGS.length).toBeGreaterThanOrEqual(10);
     const parser = createParser(library.toJSONSchema(), "Stack");
     for (const rec of RECORDINGS) {
       expect(rec.chunks.length).toBeGreaterThan(0);

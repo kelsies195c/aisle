@@ -151,7 +151,7 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
     return jsonError(400, { error: "Expected a JSON object." });
   }
 
-  const record = parsed as { question?: unknown; products?: unknown };
+  const record = parsed as { question?: unknown; products?: unknown; profile?: unknown };
   if (typeof record.question !== "string" || !record.question.trim()) {
     return jsonError(400, { error: "question is required." });
   }
@@ -164,6 +164,32 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
 
   if (!Array.isArray(record.products) || record.products.length === 0 || record.products.length > 2) {
     return jsonError(400, { error: "products must contain 1 or 2 product objects." });
+  }
+
+  let profileContext = "";
+  if (record.profile && typeof record.profile === "object" && !Array.isArray(record.profile)) {
+    const p = record.profile as {
+      names?: unknown;
+      allergies?: unknown;
+      diets?: unknown;
+      avoidWords?: unknown;
+    };
+    const strArr = (v: unknown, max: number) =>
+      Array.isArray(v)
+        ? v
+            .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+            .map((x) => x.trim().slice(0, 40))
+            .slice(0, max)
+        : [];
+    const compact = {
+      ...(typeof p.names === "string" && p.names.trim() ? { names: p.names.trim().slice(0, 60) } : {}),
+      allergies: strArr(p.allergies, 14),
+      diets: strArr(p.diets, 7),
+      avoidWords: strArr(p.avoidWords, 20),
+    };
+    if (compact.allergies.length || compact.diets.length || compact.avoidWords.length) {
+      profileContext = `\n\nHousehold profile JSON:\n${JSON.stringify(compact)}`;
+    }
   }
 
   const apiBase = env.OPENUI_LLM_API_BASE?.trim();
@@ -193,7 +219,7 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
 
   const base = apiBase.replace(/\/$/, "");
   const upstreamUrl = base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
-  const userMessage = `Question: ${question}\n\nProducts JSON:\n${JSON.stringify(record.products)}`;
+  const userMessage = `Question: ${question}${profileContext}\n\nProducts JSON:\n${JSON.stringify(record.products)}`;
 
   let upstream: Response;
   try {
@@ -235,9 +261,11 @@ export async function handleAsk(request: Request, env: AisleEnv, deps: AskDeps =
     status: 200,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-store, no-transform",
+      "Content-Encoding": "identity",
       "X-Content-Type-Options": "nosniff",
       "x-aisle-left": leftHeaderValue(quota.snapshot),
+      "x-aisle-model": model,
     },
   });
 }

@@ -4,16 +4,1208 @@
   "compareBarcode": "5410126116953",
   "question": "Which is healthier?",
   "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
   "chunks": [
-    { "dt": 20, "chunk": "root = Stack([verdict, table, note])\n" },
-    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"NUTRITION LABEL COMPARISON\", [\"Both spreads are Nutri-Score E and NOVA 4\", \"Biscoff Smooth has less sugar (36.8 g vs 56.3 g) and less saturated fat (7.6 g vs 10.6 g)\", \"Nutella has less salt (0.11 g vs 0.54 g) and more protein (6.3 g vs 2.9 g)\"])\n" },
-    { "dt": 35, "chunk": "table = NutrientCompare([\"Nutella\", \"Biscoff Smooth\"], [r1, r2, r3, r4, r5, r6])\n" },
-    { "dt": 25, "chunk": "r1 = CompareRow(\"Sugar\", [\"56.3 g\", \"36.8 g\"], 1)\n" },
-    { "dt": 25, "chunk": "r2 = CompareRow(\"Salt\", [\"0.11 g\", \"0.54 g\"], 0)\n" },
-    { "dt": 25, "chunk": "r3 = CompareRow(\"Saturated fat\", [\"10.6 g\", \"7.6 g\"], 1)\n" },
-    { "dt": 25, "chunk": "r4 = CompareRow(\"Fibre\", [\"0 g\", \"0.8 g\"], 1)\n" },
-    { "dt": 25, "chunk": "r5 = CompareRow(\"Protein\", [\"6.3 g\", \"2.9 g\"], 0)\n" },
-    { "dt": 25, "chunk": "r6 = CompareRow(\"Nutri-Score\", [\"E\", \"E\"])\n" },
-    { "dt": 20, "chunk": "note = Text(\"Label facts per 100 g as published on Open Food Facts; not medical or dietary advice.\", \"muted\")" }
+    {
+      "dt": 0,
+      "chunk": "root = Stack"
+    },
+    {
+      "dt": 1,
+      "chunk": "(["
+    },
+    {
+      "dt": 6,
+      "chunk": "ver"
+    },
+    {
+      "dt": 6,
+      "chunk": "dict"
+    },
+    {
+      "dt": 121,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " table,"
+    },
+    {
+      "dt": 0,
+      "chunk": " note"
+    },
+    {
+      "dt": 0,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "info"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "N"
+    },
+    {
+      "dt": 0,
+      "chunk": "UT"
+    },
+    {
+      "dt": 0,
+      "chunk": "R"
+    },
+    {
+      "dt": 0,
+      "chunk": "ITION"
+    },
+    {
+      "dt": 0,
+      "chunk": " LABEL"
+    },
+    {
+      "dt": 0,
+      "chunk": " COM"
+    },
+    {
+      "dt": 0,
+      "chunk": "PAR"
+    },
+    {
+      "dt": 0,
+      "chunk": "ISON"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\""
+    },
+    {
+      "dt": 0,
+      "chunk": "Both"
+    },
+    {
+      "dt": 1,
+      "chunk": " products"
+    },
+    {
+      "dt": 6,
+      "chunk": " carry"
+    },
+    {
+      "dt": 6,
+      "chunk": " Nut"
+    },
+    {
+      "dt": 4,
+      "chunk": "ri"
+    },
+    {
+      "dt": 9,
+      "chunk": "-S"
+    },
+    {
+      "dt": 1,
+      "chunk": "core"
+    },
+    {
+      "dt": 188,
+      "chunk": " E and"
+    },
+    {
+      "dt": 0,
+      "chunk": " NOVA"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 1,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": "\", \""
+    },
+    {
+      "dt": 0,
+      "chunk": "B"
+    },
+    {
+      "dt": 0,
+      "chunk": "isco"
+    },
+    {
+      "dt": 0,
+      "chunk": "ff"
+    },
+    {
+      "dt": 0,
+      "chunk": " Smooth"
+    },
+    {
+      "dt": 0,
+      "chunk": " has"
+    },
+    {
+      "dt": 0,
+      "chunk": " less"
+    },
+    {
+      "dt": 0,
+      "chunk": " sugar"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "8"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": " vs"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": ")"
+    },
+    {
+      "dt": 0,
+      "chunk": " and"
+    },
+    {
+      "dt": 0,
+      "chunk": " saturated"
+    },
+    {
+      "dt": 0,
+      "chunk": " fat"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 0,
+      "chunk": "7"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": " vs"
+    },
+    {
+      "dt": 2,
+      "chunk": " "
+    },
+    {
+      "dt": 6,
+      "chunk": "1"
+    },
+    {
+      "dt": 3,
+      "chunk": "0"
+    },
+    {
+      "dt": 5,
+      "chunk": "."
+    },
+    {
+      "dt": 4,
+      "chunk": "6"
+    },
+    {
+      "dt": 8,
+      "chunk": " g"
+    },
+    {
+      "dt": 4,
+      "chunk": ")\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 6,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 3,
+      "chunk": "ella"
+    },
+    {
+      "dt": 6,
+      "chunk": " has"
+    },
+    {
+      "dt": 4,
+      "chunk": " less"
+    },
+    {
+      "dt": 5,
+      "chunk": " salt"
+    },
+    {
+      "dt": 6,
+      "chunk": " ("
+    },
+    {
+      "dt": 4,
+      "chunk": "0"
+    },
+    {
+      "dt": 7,
+      "chunk": "."
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 6,
+      "chunk": "1"
+    },
+    {
+      "dt": 5,
+      "chunk": " g"
+    },
+    {
+      "dt": 3,
+      "chunk": " vs"
+    },
+    {
+      "dt": 121,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "0.5"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": ")"
+    },
+    {
+      "dt": 0,
+      "chunk": " and"
+    },
+    {
+      "dt": 0,
+      "chunk": " more"
+    },
+    {
+      "dt": 0,
+      "chunk": " protein"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": " vs"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "2"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": ")"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "table"
+    },
+    {
+      "dt": 2,
+      "chunk": " ="
+    },
+    {
+      "dt": 9,
+      "chunk": " Nutrient"
+    },
+    {
+      "dt": 7,
+      "chunk": "Compare"
+    },
+    {
+      "dt": 5,
+      "chunk": "([\""
+    },
+    {
+      "dt": 10,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 0,
+      "chunk": "ella"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 3,
+      "chunk": "B"
+    },
+    {
+      "dt": 6,
+      "chunk": "isco"
+    },
+    {
+      "dt": 4,
+      "chunk": "ff"
+    },
+    {
+      "dt": 5,
+      "chunk": " Smooth"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 9,
+      "chunk": " ["
+    },
+    {
+      "dt": 7,
+      "chunk": "r"
+    },
+    {
+      "dt": 3,
+      "chunk": "1"
+    },
+    {
+      "dt": 4,
+      "chunk": ","
+    },
+    {
+      "dt": 3,
+      "chunk": " r"
+    },
+    {
+      "dt": 7,
+      "chunk": "2"
+    },
+    {
+      "dt": 2,
+      "chunk": ","
+    },
+    {
+      "dt": 119,
+      "chunk": " r"
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " r"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " r"
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " r"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "r"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Compare"
+    },
+    {
+      "dt": 0,
+      "chunk": "Row"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "Sugar"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\""
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 4,
+      "chunk": "3"
+    },
+    {
+      "dt": 5,
+      "chunk": " g"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "3"
+    },
+    {
+      "dt": 3,
+      "chunk": "6"
+    },
+    {
+      "dt": 8,
+      "chunk": "."
+    },
+    {
+      "dt": 2,
+      "chunk": "8"
+    },
+    {
+      "dt": 6,
+      "chunk": " g"
+    },
+    {
+      "dt": 8,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 2,
+      "chunk": " "
+    },
+    {
+      "dt": 11,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": ")\n"
+    },
+    {
+      "dt": 10,
+      "chunk": "r"
+    },
+    {
+      "dt": 0,
+      "chunk": "2"
+    },
+    {
+      "dt": 7,
+      "chunk": " = Compare"
+    },
+    {
+      "dt": 6,
+      "chunk": "Row"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 125,
+      "chunk": "Salt"
+    },
+    {
+      "dt": 0,
+      "chunk": "\", [\""
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": ")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "r"
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Compare"
+    },
+    {
+      "dt": 0,
+      "chunk": "Row"
+    },
+    {
+      "dt": 20,
+      "chunk": "(\"S"
+    },
+    {
+      "dt": 0,
+      "chunk": "aturated"
+    },
+    {
+      "dt": 0,
+      "chunk": " fat"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 15,
+      "chunk": " [\""
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 1,
+      "chunk": "."
+    },
+    {
+      "dt": 3,
+      "chunk": "6"
+    },
+    {
+      "dt": 14,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 2,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "7"
+    },
+    {
+      "dt": 10,
+      "chunk": "."
+    },
+    {
+      "dt": 8,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 5,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 1,
+      "chunk": " "
+    },
+    {
+      "dt": 9,
+      "chunk": "1"
+    },
+    {
+      "dt": 3,
+      "chunk": ")\n"
+    },
+    {
+      "dt": 118,
+      "chunk": "r"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Compare"
+    },
+    {
+      "dt": 0,
+      "chunk": "Row"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "F"
+    },
+    {
+      "dt": 0,
+      "chunk": "ibre"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\""
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "8"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": ")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "r"
+    },
+    {
+      "dt": 6,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 7,
+      "chunk": " Compare"
+    },
+    {
+      "dt": 0,
+      "chunk": "Row"
+    },
+    {
+      "dt": 6,
+      "chunk": "(\""
+    },
+    {
+      "dt": 4,
+      "chunk": "Pro"
+    },
+    {
+      "dt": 194,
+      "chunk": "tein"
+    },
+    {
+      "dt": 0,
+      "chunk": "\", [\"6"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "2"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 22,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "0)\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "r"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " CompareRow(\"Nut"
+    },
+    {
+      "dt": 1,
+      "chunk": "ri"
+    },
+    {
+      "dt": 0,
+      "chunk": "-S"
+    },
+    {
+      "dt": 0,
+      "chunk": "core"
+    },
+    {
+      "dt": 15,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\""
+    },
+    {
+      "dt": 0,
+      "chunk": "E"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 7,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "E"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "note"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 1,
+      "chunk": " Text"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "Label"
+    },
+    {
+      "dt": 19,
+      "chunk": " facts per"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 10,
+      "chunk": " as"
+    },
+    {
+      "dt": 0,
+      "chunk": " published"
+    },
+    {
+      "dt": 0,
+      "chunk": " on"
+    },
+    {
+      "dt": 139,
+      "chunk": " Open Food"
+    },
+    {
+      "dt": 0,
+      "chunk": " Facts"
+    },
+    {
+      "dt": 0,
+      "chunk": ";"
+    },
+    {
+      "dt": 0,
+      "chunk": " not"
+    },
+    {
+      "dt": 0,
+      "chunk": " medical"
+    },
+    {
+      "dt": 5,
+      "chunk": " or"
+    },
+    {
+      "dt": 3,
+      "chunk": " dietary"
+    },
+    {
+      "dt": 19,
+      "chunk": " advice"
+    },
+    {
+      "dt": 7,
+      "chunk": ".\","
+    },
+    {
+      "dt": 6,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "m"
+    },
+    {
+      "dt": 1,
+      "chunk": "uted"
+    },
+    {
+      "dt": 1,
+      "chunk": "\")"
+    }
   ]
 }

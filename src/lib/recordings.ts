@@ -1,8 +1,10 @@
+import biscoffAlternatives from "../../recordings/biscoff-alternatives.json";
 import cocacolaAdditives from "../../recordings/cocacola-additives.json";
 import nutellaHazelnut from "../../recordings/nutella-hazelnut.json";
 import nutellaLessSugar from "../../recordings/nutella-less-sugar.json";
 import nutellaPrice100g from "../../recordings/nutella-price-100g.json";
 import nutellaVsBiscoff from "../../recordings/nutella-vs-biscoff.json";
+import nutellaVsOatdrink from "../../recordings/nutella-vs-oatdrink.json";
 import oatdrinkAllergens from "../../recordings/oatdrink-allergens.json";
 import pringlesE471 from "../../recordings/pringles-e471.json";
 import weetabixLessSugar from "../../recordings/weetabix-less-sugar.json";
@@ -27,11 +29,13 @@ export const RECORDINGS: RecordingFile[] = [
   nutellaHazelnut,
   nutellaLessSugar,
   nutellaVsBiscoff,
+  nutellaVsOatdrink,
   pringlesE471,
   nutellaPrice100g,
   cocacolaAdditives,
   oatdrinkAllergens,
   weetabixLessSugar,
+  biscoffAlternatives,
 ];
 
 function qNorm(s: string): string {
@@ -232,11 +236,13 @@ export function findRecording(products: ProductSummary[], question: string): Rec
       (r) =>
         !r.compareBarcode &&
         r.barcode === primary.code &&
-        (normQ.includes("hazelnut") && qNorm(r.question).includes("hazelnut") ||
-          normQ.includes("less sugar") && qNorm(r.question).includes("less sugar") ||
-          normQ.includes("price") && qNorm(r.question).includes("price") ||
-          normQ.includes("e471") && qNorm(r.question).includes("e471") ||
-          normQ.includes("e150d") && qNorm(r.question).includes("e150d")),
+        ((normQ.includes("hazelnut") && qNorm(r.question).includes("hazelnut")) ||
+          (normQ.includes("less sugar") && qNorm(r.question).includes("less sugar")) ||
+          (normQ.includes("price") && qNorm(r.question).includes("price")) ||
+          (normQ.includes("e471") && qNorm(r.question).includes("e471")) ||
+          (normQ.includes("e150d") && qNorm(r.question).includes("e150d")) ||
+          ((normQ.includes("palm oil") || normQ.includes("vegan") || normQ.includes("alternative")) &&
+            qNorm(r.question).includes("alternative"))),
     );
     if (fuzzy) return fuzzy;
 

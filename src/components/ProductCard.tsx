@@ -1,19 +1,31 @@
-import { ArrowLeftRight, X } from "lucide-react";
+import { ArrowLeftRight, Camera, Check, Plus, X } from "lucide-react";
 import type { ProductSummary } from "../lib/off";
+import { matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
+import { ProfileStrip } from "./ProfileStrip";
 
 export function ProductCard({
   product,
   role,
+  profile,
+  inList,
   onCompare,
   onRemove,
+  onAddToList,
+  onOpenProfile,
   comparingActive,
 }: {
   product: ProductSummary;
   role?: "A" | "B";
+  profile: HouseholdProfile;
+  inList?: boolean;
   onCompare?: () => void;
   onRemove?: () => void;
+  onAddToList?: () => void;
+  onOpenProfile?: () => void;
   comparingActive?: boolean;
 }) {
+  const profileMatch = matchProductAgainstProfile(product, profile);
+
   return (
     <section className="aisle-product-card" aria-label={product.name} data-testid={`product-card-${role ?? "A"}`}>
       <div className="aisle-product-card__main">
@@ -21,14 +33,19 @@ export function ProductCard({
           <img src={product.imageUrl} alt={product.name} className="aisle-product-card__photo" />
         ) : (
           <div className="aisle-product-card__photo aisle-product-card__photo--empty" aria-hidden>
-            🛒
+            {product.source === "ocr" ? <Camera size={24} /> : "🛒"}
           </div>
         )}
 
         <div className="aisle-product-card__info">
           <div className="aisle-product-card__top-row">
             <div>
-              {role && <span className="aisle-role-badge">Product {role}</span>}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                {role && <span className="aisle-role-badge">Product {role}</span>}
+                {product.source === "ocr" && (
+                  <span className="aisle-role-badge">Ingredients photo</span>
+                )}
+              </div>
               <h2 className="aisle-product-card__name">{product.name}</h2>
               <p className="aisle-product-card__brand">
                 {product.brand}
@@ -36,6 +53,17 @@ export function ProductCard({
               </p>
             </div>
             <div className="aisle-product-card__actions">
+              {onAddToList && (
+                <button
+                  type="button"
+                  className={inList ? "aisle-btn-ghost is-added" : "aisle-btn-ghost"}
+                  onClick={onAddToList}
+                  data-testid="card-add-to-list"
+                >
+                  {inList ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                  <span>{inList ? "In list" : "Add to list"}</span>
+                </button>
+              )}
               {onCompare && !comparingActive && (
                 <button type="button" className="aisle-btn-ghost" onClick={onCompare}>
                   <ArrowLeftRight size={16} aria-hidden />
@@ -72,6 +100,8 @@ export function ProductCard({
         </div>
       </div>
 
+      <ProfileStrip match={profileMatch} onOpenProfile={onOpenProfile} />
+
       <div className="aisle-tag-rows">
         {product.allergens.length > 0 ? (
           <div className="aisle-tag-row">
@@ -85,7 +115,9 @@ export function ProductCard({
         ) : (
           <div className="aisle-tag-row">
             <span className="aisle-tag-row__label">Allergens:</span>
-            <span className="aisle-tag aisle-tag--neutral">None declared</span>
+            <span className="aisle-tag aisle-tag--neutral">
+              {product.source === "ocr" ? "See label photo text" : "None declared"}
+            </span>
           </div>
         )}
 

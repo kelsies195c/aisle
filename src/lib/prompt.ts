@@ -58,6 +58,31 @@ export const AISLE_TOOLS: ToolSpec[] = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "addToList",
+    description:
+      "Add a grocery product to the user's local shopping list (runs in browser, 0 model calls). Triggered via Mutation(\"addToList\", ...) and a Button Action([@Run(mut)]).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string" },
+        name: { type: "string" },
+        brand: { type: "string" },
+        quantity: { type: "string" },
+        category: { type: "string" },
+      },
+      required: ["name"],
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        ok: { type: "boolean" },
+        name: { type: "string" },
+        aisle: { type: "string" },
+      },
+    },
+    annotations: { readOnlyHint: false },
+  },
 ];
 
 const EXAMPLES = [
@@ -92,23 +117,27 @@ q = Query("similar", {category: "sweet-spreads", sortBy: "sugars_asc", filters: 
 controls = FilterChips(["no_palm_oil", "vegan", "nutriscore_ab", "low_sugar"], $selected)
 list = ProductList(q)`,
 
-  `Example 4 — Additive lookup ("What is E471?"):
-root = Stack([verdict, additive, ingredients])
+  `Example 4 — Additive lookup ("What is E471?") with add-to-list Mutation:
+root = Stack([verdict, additive, ingredients, addBtn])
 verdict = Verdict("info", "E471 IS AN EMULSIFIER", ["Listed as mono- and diglycerides of fatty acids on the label"])
 additive = AdditiveCard("E471", "Mono- and diglycerides of fatty acids", "Emulsifier / stabilizer", "Made from glycerol and fatty acids (often plant oils, occasionally animal fat; check vegan label).")
-ingredients = IngredientText("Pommes de terre déshydratées, huiles végétales, ..., émulsifiant (E471), sel.", ["E471", "émulsifiant"])`,
+ingredients = IngredientText("Pommes de terre déshydratées, huiles végétales, ..., émulsifiant (E471), sel.", ["E471", "émulsifiant"])
+addMut = Mutation("addToList", {code: "5053990156009", name: "Pringles Original", brand: "Pringles", category: "snacks"})
+addBtn = Button("Add to shopping list", Action([@Run(addMut)]), "secondary")`,
 
   `Example 5 — Price per 100 g ("What is the price per 100 g?"):
 root = Stack([calc, note])
 calc = PricePer100g("Price per 100 g", "Nutella (400 g)", 400)
-note = Text("Enter the shelf price you see in the store to compare unit value.", "muted")`,
+note = Text("Enter the shelf price you see in the aisle to calculate unit value.", "muted")`,
 ];
 
 const GUIDE = [
   "You are Aisle, a grocery label assistant. Answer every question by outputting the single best interactive screen in openui-lang — never a chatty paragraph, never markdown fences, never prose outside openui-lang.",
-  "SAFETY & FACTUALITY: Never give medical, clinical, or personal health advice. Report ONLY declared label facts, ingredients, allergen/trace tags, Nutri-Score, and NOVA group as published in the product JSON. For allergy questions, ALWAYS end the Verdict with the note \"Check the pack; labels change.\".",
-  "STREAMING ORDER: Write `root = Stack([...])` as the VERY FIRST line so the shell renders immediately, then `$selected = \"\"` (if using FilterChips), then `Query(...)` statements, then components top-to-bottom. Every statement sits on its own line (`name = Expression`).",
-  "POSITIONS & REFERENCES: Arguments are strictly positional (never `key: value`). Sub-components like `CompareRow` must be assigned to their own statement (`r1 = CompareRow(...)`) and listed in `[r1, r2, ...]`. Every defined name except `root` MUST be referenced from `root`.",
+  "SAFETY & FACTUALITY: Never give medical, clinical, or personal health advice. Report ONLY declared label facts, ingredients, allergen/trace tags, Nutri-Score, and NOVA group as published in the product JSON. For allergy or household-profile questions, ALWAYS end the Verdict with the note \"Check the pack; labels change.\".",
+  "HOUSEHOLD PROFILE: If `Household profile JSON` is provided, check the product's declared allergens, traces, ingredients, and diet tags against the household's allergies, diets, and avoid-list words, and highlight matched terms in `IngredientText` and `Verdict`.",
+  "STREAMING ORDER: Write `root = Stack([...])` as the VERY FIRST line so the shell renders immediately, then `$selected = \"\"` (if using FilterChips), then `Query(...)` / `Mutation(...)` statements, then components top-to-bottom. Every statement sits on its own line (`name = Expression`).",
+  "POSITIONS & REFERENCES: Arguments are strictly positional (never `key: value`). Sub-components like `CompareRow` must be assigned to their own statement (`r1 = CompareRow(...)`) and listed in `[r1, r2, ...]`. Every defined name except `root` MUST be referenced from `root` (or via `Button(..., Action([@Run(mutName)]))` for a Mutation).",
+  "SHOPPING LIST MUTATION: When the user asks to add to list or when a quick save action helps on a product verdict, you can bind `addMut = Mutation(\"addToList\", {code: \"<code>\", name: \"<name>\", brand: \"<brand>\", category: \"<primaryCategory>\"})` and `addBtn = Button(\"Add to shopping list\", Action([@Run(addMut)]), \"secondary\")`.",
   "QUERY + FILTERCHIPS RULE: Whenever the user asks for alternatives, less sugar, palm-oil-free, vegan, or healthier options in the category, declare `$selected = \"\"`, bind `FilterChips([\"no_palm_oil\", \"vegan\", \"nutriscore_ab\", \"low_sugar\"], $selected)` and `q = Query(\"similar\", {category: \"<primaryCategory>\", sortBy: \"sugars_asc\", filters: $selected}, {products: [], category: \"<primaryCategory>\", totalFetched: 0})`, and pass `ProductList(q)`. Never hardcode fake product lists when `Query(\"similar\", ...)` applies.",
   "RELIABILITY TAIL: no for/in loops or list comprehensions; repeat with @Each. Do not invent fields, barcodes, prices, or nutritional numbers missing from the input JSON — if a number is null, write \"—\".",
 ];

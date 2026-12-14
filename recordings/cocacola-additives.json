@@ -3,10 +3,988 @@
   "barcode": "5449000000996",
   "question": "What is E150d and how much sugar is in this?",
   "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
   "chunks": [
-    { "dt": 20, "chunk": "root = Stack([verdict, additive, ingredients])\n" },
-    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"10.9 g SUGAR / 100 ml · E150d COLOUR\", [\"Nutri-Score E and NOVA 4 as declared\", \"Contains caramel colour E150d and phosphoric acid\"])\n" },
-    { "dt": 35, "chunk": "additive = AdditiveCard(\"E150d\", \"Sulfite ammonia caramel\", \"Colour (dark brown)\", \"Caramel colouring made with sulfite and ammonium compounds; commonly used in colas.\")\n" },
-    { "dt": 30, "chunk": "ingredients = IngredientText(\"Agua carbonatada, azúcar, colorante (E-150d), acidulante (ácido fosfórico), aromas naturales (contiene cafeína).\", [\"E-150d\", \"azúcar\", \"cafeína\"])" }
+    {
+      "dt": 0,
+      "chunk": "root = Stack(["
+    },
+    {
+      "dt": 0,
+      "chunk": "ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " additive"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " nutrition"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " ingredients"
+    },
+    {
+      "dt": 3,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " add"
+    },
+    {
+      "dt": 3,
+      "chunk": "Btn"
+    },
+    {
+      "dt": 7,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 2,
+      "chunk": "ver"
+    },
+    {
+      "dt": 8,
+      "chunk": "dict"
+    },
+    {
+      "dt": 4,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Ver"
+    },
+    {
+      "dt": 5,
+      "chunk": "dict"
+    },
+    {
+      "dt": 22,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "info"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "C"
+    },
+    {
+      "dt": 3,
+      "chunk": "OC"
+    },
+    {
+      "dt": 13,
+      "chunk": "AC"
+    },
+    {
+      "dt": 1,
+      "chunk": "OLA"
+    },
+    {
+      "dt": 2,
+      "chunk": " ORIGINAL"
+    },
+    {
+      "dt": 4,
+      "chunk": "\","
+    },
+    {
+      "dt": 9,
+      "chunk": " [\""
+    },
+    {
+      "dt": 125,
+      "chunk": "Contains"
+    },
+    {
+      "dt": 0,
+      "chunk": " 10."
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": " sugar"
+    },
+    {
+      "dt": 0,
+      "chunk": " per 1"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": " ml"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Contains additive"
+    },
+    {
+      "dt": 0,
+      "chunk": " E"
+    },
+    {
+      "dt": 0,
+      "chunk": "15"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "D"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 0,
+      "chunk": " \"Check"
+    },
+    {
+      "dt": 3,
+      "chunk": " the"
+    },
+    {
+      "dt": 4,
+      "chunk": " pack"
+    },
+    {
+      "dt": 5,
+      "chunk": ";"
+    },
+    {
+      "dt": 7,
+      "chunk": " labels"
+    },
+    {
+      "dt": 4,
+      "chunk": " change"
+    },
+    {
+      "dt": 4,
+      "chunk": ".\")\n"
+    },
+    {
+      "dt": 6,
+      "chunk": "add"
+    },
+    {
+      "dt": 4,
+      "chunk": "itive"
+    },
+    {
+      "dt": 7,
+      "chunk": " ="
+    },
+    {
+      "dt": 2,
+      "chunk": " Add"
+    },
+    {
+      "dt": 10,
+      "chunk": "itive"
+    },
+    {
+      "dt": 3,
+      "chunk": "Card"
+    },
+    {
+      "dt": 4,
+      "chunk": "(\""
+    },
+    {
+      "dt": 5,
+      "chunk": "E"
+    },
+    {
+      "dt": 9,
+      "chunk": "1"
+    },
+    {
+      "dt": 1,
+      "chunk": "5"
+    },
+    {
+      "dt": 7,
+      "chunk": "0"
+    },
+    {
+      "dt": 2,
+      "chunk": "D"
+    },
+    {
+      "dt": 7,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " \""
+    },
+    {
+      "dt": 122,
+      "chunk": "C"
+    },
+    {
+      "dt": 0,
+      "chunk": "aramel color\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Color"
+    },
+    {
+      "dt": 0,
+      "chunk": "ing"
+    },
+    {
+      "dt": 0,
+      "chunk": " agent"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Produ"
+    },
+    {
+      "dt": 0,
+      "chunk": "ced"
+    },
+    {
+      "dt": 0,
+      "chunk": " by heating"
+    },
+    {
+      "dt": 0,
+      "chunk": " carbohydrates"
+    },
+    {
+      "dt": 0,
+      "chunk": ";"
+    },
+    {
+      "dt": 0,
+      "chunk": " may"
+    },
+    {
+      "dt": 0,
+      "chunk": " contain"
+    },
+    {
+      "dt": 0,
+      "chunk": " trace"
+    },
+    {
+      "dt": 0,
+      "chunk": " amounts"
+    },
+    {
+      "dt": 0,
+      "chunk": " of"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 10,
+      "chunk": "-MEI"
+    },
+    {
+      "dt": 3,
+      "chunk": ";"
+    },
+    {
+      "dt": 0,
+      "chunk": " not"
+    },
+    {
+      "dt": 5,
+      "chunk": " vegan"
+    },
+    {
+      "dt": 4,
+      "chunk": "-cert"
+    },
+    {
+      "dt": 6,
+      "chunk": "ified"
+    },
+    {
+      "dt": 1,
+      "chunk": ".\")\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "nutrition"
+    },
+    {
+      "dt": 8,
+      "chunk": " ="
+    },
+    {
+      "dt": 3,
+      "chunk": " Text"
+    },
+    {
+      "dt": 6,
+      "chunk": "(\""
+    },
+    {
+      "dt": 4,
+      "chunk": "Sugar"
+    },
+    {
+      "dt": 3,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 5,
+      "chunk": "1"
+    },
+    {
+      "dt": 8,
+      "chunk": "0"
+    },
+    {
+      "dt": 4,
+      "chunk": "."
+    },
+    {
+      "dt": 4,
+      "chunk": "9"
+    },
+    {
+      "dt": 6,
+      "chunk": " g"
+    },
+    {
+      "dt": 4,
+      "chunk": " per"
+    },
+    {
+      "dt": 4,
+      "chunk": " "
+    },
+    {
+      "dt": 120,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "00 ml ("
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": " per"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": " ml"
+    },
+    {
+      "dt": 0,
+      "chunk": ")\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "body"
+    },
+    {
+      "dt": 0,
+      "chunk": "\")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "ingredients"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 0,
+      "chunk": "Text"
+    },
+    {
+      "dt": 1,
+      "chunk": "(\""
+    },
+    {
+      "dt": 6,
+      "chunk": "Ag"
+    },
+    {
+      "dt": 6,
+      "chunk": "ua"
+    },
+    {
+      "dt": 5,
+      "chunk": " carbon"
+    },
+    {
+      "dt": 4,
+      "chunk": "at"
+    },
+    {
+      "dt": 11,
+      "chunk": "ada"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 2,
+      "chunk": " az"
+    },
+    {
+      "dt": 6,
+      "chunk": "\u00fa"
+    },
+    {
+      "dt": 8,
+      "chunk": "car"
+    },
+    {
+      "dt": 3,
+      "chunk": ","
+    },
+    {
+      "dt": 5,
+      "chunk": " color"
+    },
+    {
+      "dt": 3,
+      "chunk": "ante"
+    },
+    {
+      "dt": 2,
+      "chunk": " ("
+    },
+    {
+      "dt": 9,
+      "chunk": "E"
+    },
+    {
+      "dt": 6,
+      "chunk": "-"
+    },
+    {
+      "dt": 2,
+      "chunk": "1"
+    },
+    {
+      "dt": 4,
+      "chunk": "5"
+    },
+    {
+      "dt": 5,
+      "chunk": "0"
+    },
+    {
+      "dt": 7,
+      "chunk": "d"
+    },
+    {
+      "dt": 116,
+      "chunk": "), acid"
+    },
+    {
+      "dt": 0,
+      "chunk": "ulante"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 0,
+      "chunk": "\u00e1c"
+    },
+    {
+      "dt": 0,
+      "chunk": "ido"
+    },
+    {
+      "dt": 0,
+      "chunk": " fos"
+    },
+    {
+      "dt": 0,
+      "chunk": "f"
+    },
+    {
+      "dt": 0,
+      "chunk": "\u00f3"
+    },
+    {
+      "dt": 0,
+      "chunk": "rico"
+    },
+    {
+      "dt": 0,
+      "chunk": "), arom"
+    },
+    {
+      "dt": 0,
+      "chunk": "as"
+    },
+    {
+      "dt": 0,
+      "chunk": " naturales"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 0,
+      "chunk": "cont"
+    },
+    {
+      "dt": 0,
+      "chunk": "iene"
+    },
+    {
+      "dt": 0,
+      "chunk": " cafe"
+    },
+    {
+      "dt": 0,
+      "chunk": "\u00edna"
+    },
+    {
+      "dt": 0,
+      "chunk": ")."
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 1,
+      "chunk": " [\""
+    },
+    {
+      "dt": 12,
+      "chunk": "E"
+    },
+    {
+      "dt": 4,
+      "chunk": "1"
+    },
+    {
+      "dt": 1,
+      "chunk": "5"
+    },
+    {
+      "dt": 6,
+      "chunk": "0"
+    },
+    {
+      "dt": 4,
+      "chunk": "D"
+    },
+    {
+      "dt": 3,
+      "chunk": "\","
+    },
+    {
+      "dt": 7,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "az"
+    },
+    {
+      "dt": 5,
+      "chunk": "\u00fa"
+    },
+    {
+      "dt": 4,
+      "chunk": "car"
+    },
+    {
+      "dt": 7,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 5,
+      "chunk": "add"
+    },
+    {
+      "dt": 4,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 5,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Mutation"
+    },
+    {
+      "dt": 7,
+      "chunk": "(\""
+    },
+    {
+      "dt": 3,
+      "chunk": "add"
+    },
+    {
+      "dt": 6,
+      "chunk": "ToList"
+    },
+    {
+      "dt": 125,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " {code: \""
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " name"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "C"
+    },
+    {
+      "dt": 0,
+      "chunk": "oca"
+    },
+    {
+      "dt": 0,
+      "chunk": "-Cola"
+    },
+    {
+      "dt": 1,
+      "chunk": " Original"
+    },
+    {
+      "dt": 3,
+      "chunk": "\","
+    },
+    {
+      "dt": 16,
+      "chunk": " brand"
+    },
+    {
+      "dt": 1,
+      "chunk": ":"
+    },
+    {
+      "dt": 1,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "CO"
+    },
+    {
+      "dt": 4,
+      "chunk": "CA"
+    },
+    {
+      "dt": 8,
+      "chunk": "-C"
+    },
+    {
+      "dt": 4,
+      "chunk": "OLA"
+    },
+    {
+      "dt": 3,
+      "chunk": " SERVICES"
+    },
+    {
+      "dt": 5,
+      "chunk": " SA"
+    },
+    {
+      "dt": 4,
+      "chunk": "/N"
+    },
+    {
+      "dt": 7,
+      "chunk": "V"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 3,
+      "chunk": " category"
+    },
+    {
+      "dt": 8,
+      "chunk": ":"
+    },
+    {
+      "dt": 1,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "col"
+    },
+    {
+      "dt": 5,
+      "chunk": "as"
+    },
+    {
+      "dt": 10,
+      "chunk": "\"})\n"
+    },
+    {
+      "dt": 118,
+      "chunk": "add"
+    },
+    {
+      "dt": 0,
+      "chunk": "Btn = Button(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "Add to shopping"
+    },
+    {
+      "dt": 0,
+      "chunk": " list"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " Action"
+    },
+    {
+      "dt": 0,
+      "chunk": "(["
+    },
+    {
+      "dt": 0,
+      "chunk": "@"
+    },
+    {
+      "dt": 0,
+      "chunk": "Run"
+    },
+    {
+      "dt": 0,
+      "chunk": "(add"
+    },
+    {
+      "dt": 0,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 0,
+      "chunk": ")]"
+    },
+    {
+      "dt": 0,
+      "chunk": "),"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "secondary"
+    },
+    {
+      "dt": 0,
+      "chunk": "\")"
+    }
   ]
 }

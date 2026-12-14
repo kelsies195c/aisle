@@ -3,9 +3,680 @@
   "barcode": "5411188124689",
   "question": "Can my kid with a hazelnut allergy eat this?",
   "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
   "chunks": [
-    { "dt": 20, "chunk": "root = Stack([verdict, ingredients])\n" },
-    { "dt": 35, "chunk": "verdict = Verdict(\"clear\", \"NO HAZELNUT LISTED\", [\"No nuts or hazelnut traces are declared on Open Food Facts\", \"Declared allergen tag: gluten (from oats 8.7%)\"], \"Check the pack; labels change.\")\n" },
-    { "dt": 30, "chunk": "ingredients = IngredientText(\"Oat base (water, oats 8.7%), chicory root fiber, sunflower oil, calcium carbonate, sea salt, stabilizer (gellan gum), vitamins (B2 [riboflavin], B12 [cyanocobalamin], D [ergocalciferol]).\", [\"oats\"])" }
+    {
+      "dt": 0,
+      "chunk": "root = Stack"
+    },
+    {
+      "dt": 0,
+      "chunk": "(["
+    },
+    {
+      "dt": 0,
+      "chunk": "ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " ingredients"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 1,
+      "chunk": " add"
+    },
+    {
+      "dt": 0,
+      "chunk": "Btn])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "clear"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "NO"
+    },
+    {
+      "dt": 0,
+      "chunk": " H"
+    },
+    {
+      "dt": 0,
+      "chunk": "AZ"
+    },
+    {
+      "dt": 4,
+      "chunk": "EL"
+    },
+    {
+      "dt": 5,
+      "chunk": "N"
+    },
+    {
+      "dt": 12,
+      "chunk": "UT"
+    },
+    {
+      "dt": 5,
+      "chunk": "\","
+    },
+    {
+      "dt": 1,
+      "chunk": " [\""
+    },
+    {
+      "dt": 1,
+      "chunk": "Ingredients"
+    },
+    {
+      "dt": 3,
+      "chunk": " list"
+    },
+    {
+      "dt": 7,
+      "chunk": " does"
+    },
+    {
+      "dt": 10,
+      "chunk": " not"
+    },
+    {
+      "dt": 1,
+      "chunk": " contain"
+    },
+    {
+      "dt": 2,
+      "chunk": " haz"
+    },
+    {
+      "dt": 6,
+      "chunk": "eln"
+    },
+    {
+      "dt": 4,
+      "chunk": "uts"
+    },
+    {
+      "dt": 6,
+      "chunk": " or"
+    },
+    {
+      "dt": 5,
+      "chunk": " tree"
+    },
+    {
+      "dt": 4,
+      "chunk": " nuts"
+    },
+    {
+      "dt": 3,
+      "chunk": "\","
+    },
+    {
+      "dt": 8,
+      "chunk": " \""
+    },
+    {
+      "dt": 121,
+      "chunk": "No"
+    },
+    {
+      "dt": 0,
+      "chunk": " trace"
+    },
+    {
+      "dt": 0,
+      "chunk": " warnings"
+    },
+    {
+      "dt": 0,
+      "chunk": " for"
+    },
+    {
+      "dt": 0,
+      "chunk": " nuts"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"],"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Check"
+    },
+    {
+      "dt": 0,
+      "chunk": " the"
+    },
+    {
+      "dt": 0,
+      "chunk": " pack"
+    },
+    {
+      "dt": 1,
+      "chunk": ";"
+    },
+    {
+      "dt": 0,
+      "chunk": " labels change"
+    },
+    {
+      "dt": 0,
+      "chunk": ".\")\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "ingredients"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Ingredient"
+    },
+    {
+      "dt": 0,
+      "chunk": "Text"
+    },
+    {
+      "dt": 1,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "O"
+    },
+    {
+      "dt": 0,
+      "chunk": "at"
+    },
+    {
+      "dt": 0,
+      "chunk": " base"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 4,
+      "chunk": "water"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 178,
+      "chunk": " oats"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "8"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "7"
+    },
+    {
+      "dt": 0,
+      "chunk": "%),"
+    },
+    {
+      "dt": 0,
+      "chunk": " chic"
+    },
+    {
+      "dt": 0,
+      "chunk": "ory"
+    },
+    {
+      "dt": 31,
+      "chunk": " root fiber"
+    },
+    {
+      "dt": 8,
+      "chunk": ", sunflower oil, calcium carbonate, sea salt"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 1,
+      "chunk": " stabilizer (g"
+    },
+    {
+      "dt": 0,
+      "chunk": "ellan"
+    },
+    {
+      "dt": 1,
+      "chunk": " gum"
+    },
+    {
+      "dt": 1,
+      "chunk": "),"
+    },
+    {
+      "dt": 0,
+      "chunk": " vitamins"
+    },
+    {
+      "dt": 0,
+      "chunk": " ("
+    },
+    {
+      "dt": 0,
+      "chunk": "B"
+    },
+    {
+      "dt": 0,
+      "chunk": "2"
+    },
+    {
+      "dt": 5,
+      "chunk": " [riboflavin], B12 [cyanoc"
+    },
+    {
+      "dt": 1,
+      "chunk": "ob"
+    },
+    {
+      "dt": 1,
+      "chunk": "al"
+    },
+    {
+      "dt": 1,
+      "chunk": "amin"
+    },
+    {
+      "dt": 4,
+      "chunk": "],"
+    },
+    {
+      "dt": 3,
+      "chunk": " D"
+    },
+    {
+      "dt": 7,
+      "chunk": " ["
+    },
+    {
+      "dt": 3,
+      "chunk": "erg"
+    },
+    {
+      "dt": 9,
+      "chunk": "ocalc"
+    },
+    {
+      "dt": 5,
+      "chunk": "ifer"
+    },
+    {
+      "dt": 5,
+      "chunk": "ol"
+    },
+    {
+      "dt": 7,
+      "chunk": "])."
+    },
+    {
+      "dt": 13,
+      "chunk": "\","
+    },
+    {
+      "dt": 2,
+      "chunk": " [])\n"
+    },
+    {
+      "dt": 1,
+      "chunk": "add"
+    },
+    {
+      "dt": 4,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 15,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Mutation"
+    },
+    {
+      "dt": 116,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "addToList\", {"
+    },
+    {
+      "dt": 0,
+      "chunk": "code"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "8"
+    },
+    {
+      "dt": 0,
+      "chunk": "8"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "2"
+    },
+    {
+      "dt": 0,
+      "chunk": "4"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "8"
+    },
+    {
+      "dt": 0,
+      "chunk": "9"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " name"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Un"
+    },
+    {
+      "dt": 5,
+      "chunk": "sweet"
+    },
+    {
+      "dt": 3,
+      "chunk": "ened"
+    },
+    {
+      "dt": 6,
+      "chunk": " O"
+    },
+    {
+      "dt": 5,
+      "chunk": "at"
+    },
+    {
+      "dt": 5,
+      "chunk": " Drink"
+    },
+    {
+      "dt": 12,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " brand"
+    },
+    {
+      "dt": 3,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 3,
+      "chunk": "Dan"
+    },
+    {
+      "dt": 6,
+      "chunk": "one"
+    },
+    {
+      "dt": 6,
+      "chunk": " Bel"
+    },
+    {
+      "dt": 3,
+      "chunk": "ux"
+    },
+    {
+      "dt": 10,
+      "chunk": " nv"
+    },
+    {
+      "dt": 6,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " category"
+    },
+    {
+      "dt": 6,
+      "chunk": ":"
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "plain"
+    },
+    {
+      "dt": 4,
+      "chunk": "-o"
+    },
+    {
+      "dt": 120,
+      "chunk": "at"
+    },
+    {
+      "dt": 0,
+      "chunk": "-based"
+    },
+    {
+      "dt": 1,
+      "chunk": "-dr"
+    },
+    {
+      "dt": 1,
+      "chunk": "inks"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"})\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "add"
+    },
+    {
+      "dt": 0,
+      "chunk": "Btn"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Button"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\"Add"
+    },
+    {
+      "dt": 0,
+      "chunk": " to"
+    },
+    {
+      "dt": 0,
+      "chunk": " shopping"
+    },
+    {
+      "dt": 0,
+      "chunk": " list"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " Action"
+    },
+    {
+      "dt": 0,
+      "chunk": "(["
+    },
+    {
+      "dt": 0,
+      "chunk": "@"
+    },
+    {
+      "dt": 0,
+      "chunk": "Run"
+    },
+    {
+      "dt": 0,
+      "chunk": "(add"
+    },
+    {
+      "dt": 0,
+      "chunk": "Mut"
+    },
+    {
+      "dt": 0,
+      "chunk": ")]"
+    },
+    {
+      "dt": 0,
+      "chunk": "),"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 1,
+      "chunk": "secondary"
+    },
+    {
+      "dt": 6,
+      "chunk": "\")"
+    }
   ]
 }

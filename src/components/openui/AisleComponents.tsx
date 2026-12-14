@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useIsQueryLoading, useIsStreaming, useStateField } from "@openuidev/react-lang";
 import { Button as OpenUIButton, Card as OpenUICard, Tag as OpenUITag, TextContentWrapper } from "@openuidev/react-ui";
-import { AlertTriangle, CheckCircle2, Info, ShieldAlert, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Info, Plus, ShieldAlert, Sparkles } from "lucide-react";
 import { useAisleRuntime } from "../../lib/aisle-context";
 import type { SimilarProductItem } from "../../lib/off";
 
@@ -10,59 +10,17 @@ const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boo
 
 // ─── Verdict ─────────────────────────────────────────────────────────────────
 
-const VERDICT_STYLES: Record<
+const VERDICT_META: Record<
   string,
-  { bg: string; border: string; accent: string; badge: "danger" | "success" | "warning" | "info"; label: string }
+  { tone: "contains" | "clear" | "may_contain" | "info"; badge: "danger" | "success" | "warning" | "info"; label: string }
 > = {
-  contains: {
-    bg: "#fef2f2",
-    border: "#fca5a5",
-    accent: "#b91c1c",
-    badge: "danger",
-    label: "CONTAINS",
-  },
-  danger: {
-    bg: "#fef2f2",
-    border: "#fca5a5",
-    accent: "#b91c1c",
-    badge: "danger",
-    label: "CONTAINS",
-  },
-  clear: {
-    bg: "#ecfdf5",
-    border: "#86efac",
-    accent: "#15803d",
-    badge: "success",
-    label: "NOT LISTED",
-  },
-  safe: {
-    bg: "#ecfdf5",
-    border: "#86efac",
-    accent: "#15803d",
-    badge: "success",
-    label: "NOT LISTED",
-  },
-  may_contain: {
-    bg: "#fffbeb",
-    border: "#fcd34d",
-    accent: "#b45309",
-    badge: "warning",
-    label: "MAY CONTAIN",
-  },
-  warning: {
-    bg: "#fffbeb",
-    border: "#fcd34d",
-    accent: "#b45309",
-    badge: "warning",
-    label: "MAY CONTAIN",
-  },
-  info: {
-    bg: "#f5f5f4",
-    border: "#d6d3d1",
-    accent: "#292524",
-    badge: "info",
-    label: "LABEL FACT",
-  },
+  contains: { tone: "contains", badge: "danger", label: "CONTAINS" },
+  danger: { tone: "contains", badge: "danger", label: "CONTAINS" },
+  clear: { tone: "clear", badge: "success", label: "NOT LISTED" },
+  safe: { tone: "clear", badge: "success", label: "NOT LISTED" },
+  may_contain: { tone: "may_contain", badge: "warning", label: "MAY CONTAIN" },
+  warning: { tone: "may_contain", badge: "warning", label: "MAY CONTAIN" },
+  info: { tone: "info", badge: "info", label: "LABEL FACT" },
 };
 
 export function VerdictView({
@@ -77,7 +35,7 @@ export function VerdictView({
   note?: string;
 }) {
   const key = status.toLowerCase().replace(/[\s-]+/g, "_");
-  const cfg = VERDICT_STYLES[key] ?? VERDICT_STYLES.info;
+  const cfg = VERDICT_META[key] ?? VERDICT_META.info;
   const Icon =
     cfg.badge === "danger"
       ? ShieldAlert
@@ -92,34 +50,17 @@ export function VerdictView({
 
   return (
     <div
-      className="aisle-verdict"
+      className={`aisle-verdict aisle-verdict--${cfg.tone}`}
       data-testid="aisle-verdict"
       data-status={key}
-      style={{
-        background: cfg.bg,
-        border: `1.5px solid ${cfg.border}`,
-        borderRadius: 16,
-        padding: "18px 18px 16px",
-      }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-        <Icon size={28} color={cfg.accent} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
+        <Icon size={28} className="aisle-verdict__icon" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ marginBottom: 6 }}>
             <OpenUITag text={cfg.label} variant={cfg.badge} size="sm" />
           </div>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: "1.35rem",
-              lineHeight: 1.2,
-              fontWeight: 750,
-              color: cfg.accent,
-              letterSpacing: "-0.01em",
-            }}
-          >
-            {title}
-          </h2>
+          <h2 className="aisle-verdict__title">{title}</h2>
           {reasons.length > 0 && (
             <ul className="aisle-verdict__reasons">
               {reasons.map((r, i) => (
@@ -326,7 +267,7 @@ export function FilterChipsView({
 
 export function ProductListView({ query }: { query: unknown }) {
   const isQueryLoading = useIsQueryLoading();
-  const { filterUsed, filterRefetchCount, onOpenBarcode } = useAisleRuntime();
+  const { filterUsed, filterRefetchCount, onOpenBarcode, onAddToList, isInShoppingList } = useAisleRuntime();
 
   const items: SimilarProductItem[] = useMemo(() => {
     if (Array.isArray(query)) return query as SimilarProductItem[];
@@ -340,6 +281,11 @@ export function ProductListView({ query }: { query: unknown }) {
     query && typeof query === "object" && typeof (query as { category?: unknown }).category === "string"
       ? (query as { category: string }).category.replace(/-/g, " ")
       : "";
+
+  const rawCategory =
+    query && typeof query === "object" && typeof (query as { category?: unknown }).category === "string"
+      ? (query as { category: string }).category
+      : "foods";
 
   return (
     <div className="aisle-product-list" data-testid="aisle-product-list">
@@ -355,7 +301,11 @@ export function ProductListView({ query }: { query: unknown }) {
       </div>
 
       {isQueryLoading && items.length === 0 ? (
-        <div className="aisle-product-list__loading">Loading products from Open Food Facts…</div>
+        <div className="aisle-skeleton" aria-label="Loading products from Open Food Facts">
+          <div className="aisle-skeleton__bar is-lg" />
+          <div className="aisle-skeleton__bar is-md" />
+          <div className="aisle-skeleton__bar is-sm" />
+        </div>
       ) : items.length === 0 ? (
         <OpenUICard variant="sunk" width="full">
           <p className="aisle-muted" style={{ margin: 0 }}>
@@ -364,39 +314,62 @@ export function ProductListView({ query }: { query: unknown }) {
         </OpenUICard>
       ) : (
         <div className="aisle-product-list__items" style={{ opacity: isQueryLoading ? 0.65 : 1 }}>
-          {items.map((item) => (
-            <button
-              key={item.code}
-              type="button"
-              className="aisle-product-row"
-              onClick={() => onOpenBarcode?.(item.code)}
-            >
-              {item.imageUrl ? (
-                <img src={item.imageUrl} alt="" className="aisle-product-row__img" loading="lazy" />
-              ) : (
-                <div className="aisle-product-row__img aisle-product-row__img--empty" aria-hidden>
-                  🛒
-                </div>
-              )}
-              <div className="aisle-product-row__info">
-                <div className="aisle-product-row__name">{item.name}</div>
-                <div className="aisle-product-row__meta">
-                  <span>{item.brand}</span>
-                  {item.quantity && <span>· {item.quantity}</span>}
-                </div>
-              </div>
-              <div className="aisle-product-row__metrics">
-                {item.sugars != null && (
-                  <span className="aisle-metric-pill">{item.sugars} g sugar</span>
+          {items.map((item) => {
+            const added = isInShoppingList?.(item.code) ?? false;
+            return (
+              <div key={item.code} className="aisle-product-row-wrap">
+                <button
+                  type="button"
+                  className="aisle-product-row"
+                  onClick={() => onOpenBarcode?.(item.code)}
+                >
+                  {item.imageUrl ? (
+                    <img src={item.imageUrl} alt="" className="aisle-product-row__img" loading="lazy" />
+                  ) : (
+                    <div className="aisle-product-row__img aisle-product-row__img--empty" aria-hidden>
+                      🛒
+                    </div>
+                  )}
+                  <div className="aisle-product-row__info">
+                    <div className="aisle-product-row__name">{item.name}</div>
+                    <div className="aisle-product-row__meta">
+                      <span>{item.brand}</span>
+                      {item.quantity && <span>· {item.quantity}</span>}
+                    </div>
+                  </div>
+                  <div className="aisle-product-row__metrics">
+                    {item.sugars != null && (
+                      <span className="aisle-metric-pill">{item.sugars} g sugar</span>
+                    )}
+                    {item.nutriscore && (
+                      <span className={`aisle-ns aisle-ns--${item.nutriscore}`}>
+                        {item.nutriscore.toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                </button>
+                {onAddToList && (
+                  <button
+                    type="button"
+                    className={added ? "aisle-row-add-btn is-added" : "aisle-row-add-btn"}
+                    aria-label={added ? `${item.name} in shopping list` : `Add ${item.name} to shopping list`}
+                    onClick={() =>
+                      onAddToList({
+                        code: item.code,
+                        name: item.name,
+                        brand: item.brand,
+                        quantity: item.quantity,
+                        category: rawCategory,
+                      })
+                    }
+                  >
+                    {added ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                    <span>{added ? "In list" : "List"}</span>
+                  </button>
                 )}
-                {item.nutriscore && (
-                  <span className={`aisle-ns aisle-ns--${item.nutriscore}`}>
-                    {item.nutriscore.toUpperCase()}
-                  </span>
-                )}
               </div>
-            </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

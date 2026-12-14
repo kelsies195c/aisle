@@ -40,6 +40,7 @@ export interface ProductSummary {
   palmOil: "yes" | "no" | "may-be" | "unknown";
   vegan: "yes" | "no" | "may-be" | "unknown";
   nutriments: NutrientValues;
+  source?: "off" | "ocr";
 }
 
 export interface TrimmedProduct {

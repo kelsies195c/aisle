@@ -3,9 +3,220 @@
   "barcode": "3017620422003",
   "question": "What is the price per 100 g?",
   "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
   "chunks": [
-    { "dt": 20, "chunk": "root = Stack([calc, note])\n" },
-    { "dt": 35, "chunk": "calc = PricePer100g(\"Price per 100 g\", \"Nutella (400 g)\", 400)\n" },
-    { "dt": 25, "chunk": "note = Text(\"Type the shelf price you see in the aisle to calculate the cost per 100 g.\", \"muted\")" }
+    {
+      "dt": 0,
+      "chunk": "root = Stack(["
+    },
+    {
+      "dt": 0,
+      "chunk": "calc"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 0,
+      "chunk": " note"
+    },
+    {
+      "dt": 0,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "calc"
+    },
+    {
+      "dt": 1,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Price"
+    },
+    {
+      "dt": 0,
+      "chunk": "Per"
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "g"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "Price"
+    },
+    {
+      "dt": 0,
+      "chunk": " per"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 4,
+      "chunk": "ella"
+    },
+    {
+      "dt": 7,
+      "chunk": " ("
+    },
+    {
+      "dt": 5,
+      "chunk": "4"
+    },
+    {
+      "dt": 4,
+      "chunk": "0"
+    },
+    {
+      "dt": 10,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 6,
+      "chunk": ")\","
+    },
+    {
+      "dt": 7,
+      "chunk": " "
+    },
+    {
+      "dt": 1,
+      "chunk": "4"
+    },
+    {
+      "dt": 7,
+      "chunk": "0"
+    },
+    {
+      "dt": 6,
+      "chunk": "0"
+    },
+    {
+      "dt": 2,
+      "chunk": ")\n"
+    },
+    {
+      "dt": 8,
+      "chunk": "note"
+    },
+    {
+      "dt": 118,
+      "chunk": " = Text"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\"Enter"
+    },
+    {
+      "dt": 0,
+      "chunk": " the shelf"
+    },
+    {
+      "dt": 0,
+      "chunk": " price"
+    },
+    {
+      "dt": 0,
+      "chunk": " you see"
+    },
+    {
+      "dt": 0,
+      "chunk": " in"
+    },
+    {
+      "dt": 0,
+      "chunk": " the"
+    },
+    {
+      "dt": 0,
+      "chunk": " aisle"
+    },
+    {
+      "dt": 0,
+      "chunk": " to calculate"
+    },
+    {
+      "dt": 0,
+      "chunk": " unit"
+    },
+    {
+      "dt": 0,
+      "chunk": " value"
+    },
+    {
+      "dt": 0,
+      "chunk": ".\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "m"
+    },
+    {
+      "dt": 0,
+      "chunk": "uted"
+    },
+    {
+      "dt": 0,
+      "chunk": "\")"
+    }
   ]
 }

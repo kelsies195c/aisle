@@ -3,13 +3,592 @@
   "barcode": "3017620422003",
   "question": "Is there one with less sugar?",
   "recorded": true,
+  "model": "qwen3-next-80b-instruct",
+  "recordedAt": "2026-12-14",
   "chunks": [
-    { "dt": 20, "chunk": "root = Stack([verdict, card])\n" },
-    { "dt": 35, "chunk": "verdict = Verdict(\"info\", \"56.3 g SUGAR PER 100 g\", [\"Nutella declares 56.3 g sugar and 10.6 g saturated fat per 100 g\", \"Ranked sweet spreads from Open Food Facts sorted by lowest sugar below\"])\n" },
-    { "dt": 30, "chunk": "$selected = \"\"\n" },
-    { "dt": 30, "chunk": "q = Query(\"similar\", {category: \"sweet-spreads\", sortBy: \"sugars_asc\", filters: $selected}, {products: [], category: \"sweet-spreads\", totalFetched: 0})\n" },
-    { "dt": 30, "chunk": "filters = FilterChips([\"no_palm_oil\", \"vegan\", \"nutriscore_ab\", \"low_sugar\"], $selected)\n" },
-    { "dt": 30, "chunk": "list = ProductList(q)\n" },
-    { "dt": 25, "chunk": "card = Card([filters, list])" }
+    {
+      "dt": 0,
+      "chunk": "root ="
+    },
+    {
+      "dt": 2,
+      "chunk": " Stack"
+    },
+    {
+      "dt": 1,
+      "chunk": "(["
+    },
+    {
+      "dt": 0,
+      "chunk": "ver"
+    },
+    {
+      "dt": 6,
+      "chunk": "dict"
+    },
+    {
+      "dt": 1,
+      "chunk": ","
+    },
+    {
+      "dt": 10,
+      "chunk": " controls"
+    },
+    {
+      "dt": 0,
+      "chunk": ","
+    },
+    {
+      "dt": 7,
+      "chunk": " list"
+    },
+    {
+      "dt": 125,
+      "chunk": "])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "verdict"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Ver"
+    },
+    {
+      "dt": 0,
+      "chunk": "dict"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "info"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 0,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": "."
+    },
+    {
+      "dt": 0,
+      "chunk": "3"
+    },
+    {
+      "dt": 0,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": " S"
+    },
+    {
+      "dt": 0,
+      "chunk": "UG"
+    },
+    {
+      "dt": 0,
+      "chunk": "AR"
+    },
+    {
+      "dt": 0,
+      "chunk": " PER "
+    },
+    {
+      "dt": 0,
+      "chunk": "1"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 0,
+      "chunk": "0"
+    },
+    {
+      "dt": 1,
+      "chunk": " g"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " [\""
+    },
+    {
+      "dt": 4,
+      "chunk": "Nut"
+    },
+    {
+      "dt": 11,
+      "chunk": "ella"
+    },
+    {
+      "dt": 8,
+      "chunk": " declares"
+    },
+    {
+      "dt": 11,
+      "chunk": " "
+    },
+    {
+      "dt": 0,
+      "chunk": "5"
+    },
+    {
+      "dt": 6,
+      "chunk": "6"
+    },
+    {
+      "dt": 0,
+      "chunk": ".3"
+    },
+    {
+      "dt": 3,
+      "chunk": " g"
+    },
+    {
+      "dt": 8,
+      "chunk": " sugar"
+    },
+    {
+      "dt": 5,
+      "chunk": " per"
+    },
+    {
+      "dt": 5,
+      "chunk": " "
+    },
+    {
+      "dt": 2,
+      "chunk": "1"
+    },
+    {
+      "dt": 15,
+      "chunk": "0"
+    },
+    {
+      "dt": 2,
+      "chunk": "0"
+    },
+    {
+      "dt": 1,
+      "chunk": " g"
+    },
+    {
+      "dt": 3,
+      "chunk": "\","
+    },
+    {
+      "dt": 5,
+      "chunk": " \""
+    },
+    {
+      "dt": 9,
+      "chunk": "Tap"
+    },
+    {
+      "dt": 124,
+      "chunk": " a"
+    },
+    {
+      "dt": 0,
+      "chunk": " filter chip"
+    },
+    {
+      "dt": 0,
+      "chunk": " below"
+    },
+    {
+      "dt": 0,
+      "chunk": " to"
+    },
+    {
+      "dt": 0,
+      "chunk": " re"
+    },
+    {
+      "dt": 0,
+      "chunk": "-query"
+    },
+    {
+      "dt": 0,
+      "chunk": " Open"
+    },
+    {
+      "dt": 0,
+      "chunk": " Food"
+    },
+    {
+      "dt": 0,
+      "chunk": " Facts"
+    },
+    {
+      "dt": 0,
+      "chunk": " directly"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"])\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "$"
+    },
+    {
+      "dt": 0,
+      "chunk": "selected"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " \"\"\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "q"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " Query"
+    },
+    {
+      "dt": 0,
+      "chunk": "(\""
+    },
+    {
+      "dt": 0,
+      "chunk": "similar"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " {"
+    },
+    {
+      "dt": 0,
+      "chunk": "category"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 1,
+      "chunk": " \""
+    },
+    {
+      "dt": 5,
+      "chunk": "c"
+    },
+    {
+      "dt": 24,
+      "chunk": "ocoa"
+    },
+    {
+      "dt": 0,
+      "chunk": "-and-h"
+    },
+    {
+      "dt": 0,
+      "chunk": "az"
+    },
+    {
+      "dt": 0,
+      "chunk": "eln"
+    },
+    {
+      "dt": 6,
+      "chunk": "uts-s"
+    },
+    {
+      "dt": 12,
+      "chunk": "pread"
+    },
+    {
+      "dt": 3,
+      "chunk": "s"
+    },
+    {
+      "dt": 1,
+      "chunk": "\","
+    },
+    {
+      "dt": 4,
+      "chunk": " sortBy"
+    },
+    {
+      "dt": 156,
+      "chunk": ": \""
+    },
+    {
+      "dt": 0,
+      "chunk": "sug"
+    },
+    {
+      "dt": 0,
+      "chunk": "ars"
+    },
+    {
+      "dt": 0,
+      "chunk": "_asc"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " filters"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " $"
+    },
+    {
+      "dt": 1,
+      "chunk": "selected"
+    },
+    {
+      "dt": 0,
+      "chunk": "},"
+    },
+    {
+      "dt": 0,
+      "chunk": " {"
+    },
+    {
+      "dt": 0,
+      "chunk": "products"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " [],"
+    },
+    {
+      "dt": 3,
+      "chunk": " category"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "c"
+    },
+    {
+      "dt": 0,
+      "chunk": "ocoa"
+    },
+    {
+      "dt": 0,
+      "chunk": "-and"
+    },
+    {
+      "dt": 0,
+      "chunk": "-h"
+    },
+    {
+      "dt": 0,
+      "chunk": "az"
+    },
+    {
+      "dt": 0,
+      "chunk": "eln"
+    },
+    {
+      "dt": 0,
+      "chunk": "uts"
+    },
+    {
+      "dt": 6,
+      "chunk": "-spread"
+    },
+    {
+      "dt": 0,
+      "chunk": "s\", total"
+    },
+    {
+      "dt": 0,
+      "chunk": "F"
+    },
+    {
+      "dt": 0,
+      "chunk": "etched"
+    },
+    {
+      "dt": 0,
+      "chunk": ":"
+    },
+    {
+      "dt": 0,
+      "chunk": " "
+    },
+    {
+      "dt": 12,
+      "chunk": "0"
+    },
+    {
+      "dt": 1,
+      "chunk": "})\n"
+    },
+    {
+      "dt": 10,
+      "chunk": "controls"
+    },
+    {
+      "dt": 0,
+      "chunk": " ="
+    },
+    {
+      "dt": 5,
+      "chunk": " Filter"
+    },
+    {
+      "dt": 3,
+      "chunk": "Ch"
+    },
+    {
+      "dt": 7,
+      "chunk": "ips"
+    },
+    {
+      "dt": 6,
+      "chunk": "([\""
+    },
+    {
+      "dt": 1,
+      "chunk": "no"
+    },
+    {
+      "dt": 6,
+      "chunk": "_p"
+    },
+    {
+      "dt": 7,
+      "chunk": "alm"
+    },
+    {
+      "dt": 3,
+      "chunk": "_o"
+    },
+    {
+      "dt": 5,
+      "chunk": "il"
+    },
+    {
+      "dt": 10,
+      "chunk": "\","
+    },
+    {
+      "dt": 3,
+      "chunk": " \""
+    },
+    {
+      "dt": 4,
+      "chunk": "ve"
+    },
+    {
+      "dt": 121,
+      "chunk": "gan"
+    },
+    {
+      "dt": 0,
+      "chunk": "\", \"nutris"
+    },
+    {
+      "dt": 0,
+      "chunk": "core"
+    },
+    {
+      "dt": 0,
+      "chunk": "_ab"
+    },
+    {
+      "dt": 0,
+      "chunk": "\","
+    },
+    {
+      "dt": 0,
+      "chunk": " \""
+    },
+    {
+      "dt": 0,
+      "chunk": "low"
+    },
+    {
+      "dt": 31,
+      "chunk": "_sugar"
+    },
+    {
+      "dt": 0,
+      "chunk": "\"], $selected)\n"
+    },
+    {
+      "dt": 0,
+      "chunk": "list"
+    },
+    {
+      "dt": 4,
+      "chunk": " ="
+    },
+    {
+      "dt": 0,
+      "chunk": " ProductList"
+    },
+    {
+      "dt": 0,
+      "chunk": "(q"
+    },
+    {
+      "dt": 0,
+      "chunk": ")"
+    }
   ]
 }
