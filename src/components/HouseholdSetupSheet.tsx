@@ -8,6 +8,8 @@ import {
   type EuAllergenId,
   type HouseholdPerson,
   type HouseholdProfile,
+  personDisplayName,
+  personMidName,
 } from "../lib/profile";
 
 export function HouseholdSetupSheet({
@@ -102,8 +104,8 @@ export function HouseholdSetupSheet({
               {step === 1
                 ? "Who shops or eats with you?"
                 : step === 2
-                  ? `Allergies for ${activePerson.name}`
-                  : `Diet preferences for ${activePerson.name}`}
+                  ? `Allergies for ${personMidName(activePerson)}`
+                  : `Diet preferences for ${personMidName(activePerson)}`}
             </span>
           </h2>
         </div>
@@ -124,11 +126,11 @@ export function HouseholdSetupSheet({
           <div className="aisle-people-tabs">
             {peopleList.map((p) => (
               <span key={p.id} className="aisle-tag">
-                {p.name}
+                {personDisplayName(p)}
                 {profile.people.length > 1 && (
                   <button
                     type="button"
-                    aria-label={`Remove ${p.name}`}
+                    aria-label={`Remove ${personDisplayName(p)}`}
                     className="aisle-inline-x"
                     onClick={() =>
                       onChange({ people: profile.people.filter((x) => x.id !== p.id) })
@@ -180,7 +182,7 @@ export function HouseholdSetupSheet({
                   className={p.id === activePerson.id ? "aisle-chip is-active" : "aisle-chip"}
                   onClick={() => setSelectedPersonId(p.id)}
                 >
-                  {p.name}
+                  {personDisplayName(p)}
                 </button>
               ))}
             </div>
@@ -215,7 +217,7 @@ export function HouseholdSetupSheet({
                   className={p.id === activePerson.id ? "aisle-chip is-active" : "aisle-chip"}
                   onClick={() => setSelectedPersonId(p.id)}
                 >
-                  {p.name}
+                  {personDisplayName(p)}
                 </button>
               ))}
             </div>

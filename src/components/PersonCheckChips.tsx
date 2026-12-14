@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   isPersonConfigured,
   matchProductAgainstPerson,
+  personDisplayName,
   type HouseholdPerson,
   type MatchableProduct,
 } from "../lib/profile";
@@ -60,7 +61,7 @@ export function PersonCheckChips({
           const m = matchProductAgainstPerson(product, person);
           const isOpen = viewMode ? viewPersonId === person.id : selectedPersonId === person.id;
           const symbol = m.status === "red" ? "✗" : m.status === "amber" ? "!" : "✓";
-          const displayName = person.name.trim() || "Me";
+          const displayName = personDisplayName(person);
           const shortTag = !compact && m.status !== "green" ? shortReasonTag(m.matchedLabels) : "";
           return (
             <button
@@ -91,10 +92,10 @@ export function PersonCheckChips({
         <div
           className={`aisle-person-reason is-${selectedMatch.status}`}
           role="region"
-          aria-label={`Reason for ${selected.name}`}
+          aria-label={`Reason for ${personDisplayName(selected)}`}
           data-testid="person-chip-reason"
         >
-          <strong>{selected.name.trim() || "Me"}:</strong> {selectedMatch.headline}.{" "}
+          <strong>{personDisplayName(selected)}:</strong> {selectedMatch.headline}.{" "}
           {selectedMatch.matchedLabels.length > 0 && (
             <span>({selectedMatch.matchedLabels.join(", ")}) </span>
           )}

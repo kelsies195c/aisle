@@ -17,7 +17,7 @@ import weetabixLessSugar from "../../recordings/weetabix-less-sugar.json";
 import { lookupAdditive } from "./additives";
 import type { SupportedLang } from "./i18n";
 import type { ProductSummary } from "./off";
-import type { TrimmedProfile } from "./profile";
+import { personDisplayName, type TrimmedProfile } from "./profile";
 
 export interface RecordingChunk {
   dt: number;
@@ -289,7 +289,7 @@ function buildMealFallback(question: string, profile?: TrimmedProfile | null, la
 
   const peopleList =
     profile?.people && profile.people.length > 0
-      ? profile.people.map((p) => `${p.name}: ✓`)
+      ? profile.people.map((p) => `${personDisplayName(p)}: ✓`)
       : ["Ada: ✓", "Can: ✓"];
 
   if (isQuick) {
@@ -449,7 +449,7 @@ function buildPeopleMatrixFallback(
       });
       if (hit) {
         cells.push(`contains: ${hit}`);
-        issues.push(`${person.name}: ${prod.name} (${hit})`);
+        issues.push(`${personDisplayName(person)}: ${prod.name} (${hit})`);
       } else {
         const traceHit = terms.find((t) => {
           if (t === "tree nuts") return hayTraces.includes("nut") || hayTraces.includes("hazelnut");

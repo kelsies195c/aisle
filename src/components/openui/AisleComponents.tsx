@@ -1143,7 +1143,8 @@ export function PeopleMatrixView({
 }) {
   const { products: activeProducts } = useAisleRuntime();
   const isMobile = useMediaQuery("(max-width: 767px)");
-  const rowNames = people.length ? people : ["Me"];
+  // "Me" is the stored name of the default person; show it as "You" in copy.
+  const rowNames = people.length ? people.map((n) => (n.trim() === "Me" ? "You" : n)) : ["You"];
   const colNames = products.length ? products : ["Product"];
 
   const getCellRaw = (rIdx: number, cIdx: number): string => {

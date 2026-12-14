@@ -11,6 +11,8 @@ import {
   type EuAllergenId,
   type HouseholdPerson,
   type HouseholdProfile,
+  personDisplayName,
+  personMidName,
 } from "../lib/profile";
 import type { GoalId } from "../lib/touch";
 import { GoalToggles } from "./GoalToggles";
@@ -200,7 +202,7 @@ export function ProfileSheet({
                 className={isActive ? "aisle-chip is-active" : "aisle-chip"}
                 onClick={() => setSelectedId(person.id)}
               >
-                {person.name.trim() || "Me"}
+                {personDisplayName(person)}
                 {person.isGuest ? " · Guest" : ""}
               </button>
             );
@@ -235,7 +237,7 @@ export function ProfileSheet({
                 onClick={() => removePerson(activePerson.id)}
                 data-testid="remove-person-btn"
               >
-                Remove {activePerson.name || "person"}
+                Remove {personMidName(activePerson) || "person"}
               </button>
             )}
           </div>
@@ -243,8 +245,8 @@ export function ProfileSheet({
             id="profile-person-name"
             type="text"
             className="aisle-input"
-            placeholder="e.g. Me, Maya, Leo"
-            value={activePerson.name}
+            placeholder="e.g. Maya, Leo"
+            value={personDisplayName(activePerson)}
             maxLength={40}
             onChange={(e) => {
               const name = e.target.value;

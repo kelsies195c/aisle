@@ -214,7 +214,7 @@ describe("Household profile matcher (multi-person + migration)", () => {
     expect(trimmed).toEqual({
       people: [
         {
-          name: "Me",
+          name: "You",
           allergies: ["Peanuts", "Tree nuts"],
           diets: ["No pork"],
           avoidWords: ["aspartame"],

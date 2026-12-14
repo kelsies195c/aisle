@@ -56,6 +56,30 @@ export function createPerson(partial: Partial<HouseholdPerson> = {}): HouseholdP
   };
 }
 
+/**
+ * The default household person is stored as "Me" (legacy ids/migrations stay intact).
+ * Anything that shows the name to the user or puts it in generated copy goes through these helpers.
+ */
+export function isDefaultPerson(p: Pick<HouseholdPerson, "name">): boolean {
+  const name = p.name.trim();
+  return name === "" || name === "Me";
+}
+
+/** Capitalised name for headings and chips: "You" for the default person. */
+export function personDisplayName(p: Pick<HouseholdPerson, "name">): string {
+  return isDefaultPerson(p) ? "You" : p.name.trim();
+}
+
+/** Name for use mid-sentence: "you" for the default person. */
+export function personMidName(p: Pick<HouseholdPerson, "name">): string {
+  return isDefaultPerson(p) ? "you" : p.name.trim();
+}
+
+/** Verb agreement: personVerb(p, "avoids", "avoid") gives "You avoid" and "Ada avoids". */
+export function personVerb(p: Pick<HouseholdPerson, "name">, third: string, second: string): string {
+  return isDefaultPerson(p) ? second : third;
+}
+
 export function createGuestPerson(allergen: EuAllergenId, name?: string): HouseholdPerson {
   const label = EU_ALLERGENS.find((a) => a.id === allergen)?.label ?? allergen;
   return createPerson({
@@ -932,11 +956,12 @@ export function matchProductAgainstPerson(
     };
   }
 
-  const displayName = person.name.trim();
   return {
     configured: true,
     status: "green",
-    headline: `No ${displayName ? `${displayName} ` : ""}profile conflicts listed`,
+    headline: isDefaultPerson(person)
+      ? "No conflicts with your profile"
+      : `No ${person.name.trim()} profile conflicts listed`,
     allergenMatches: [],
     traceMatches: [],
     ingredientMatches: [],
@@ -981,7 +1006,7 @@ export function matchProductAgainstPeople(
 
   if (redPeople.length > 0) {
     const words = dedupe([...allergenMatches, ...ingredientMatches]);
-    const who = redPeople.map((r) => r.person.name.trim() || "Me").join(", ");
+    const who = redPeople.map((r) => personMidName(r.person)).join(", ");
     const prefix = configuredPeople.length > 1 ? `Not OK for ${who}: ` : "Matched: ";
     return {
       configured: true,
@@ -1003,7 +1028,7 @@ export function matchProductAgainstPeople(
       status: "amber",
       headline:
         configuredPeople.length > 1
-          ? `Check for ${amberPeople.map((r) => r.person.name.trim() || "Me").join(", ")}: ${firstAmber.headline}`
+          ? `Check for ${amberPeople.map((r) => personMidName(r.person)).join(", ")}: ${firstAmber.headline}`
           : firstAmber.headline,
       allergenMatches: [],
       traceMatches,
@@ -1014,7 +1039,7 @@ export function matchProductAgainstPeople(
     };
   }
 
-  const namesList = configuredPeople.map((p) => p.name.trim()).filter(Boolean);
+  const namesList = configuredPeople.map(personMidName);
   const headline =
     configuredPeople.length === 1
       ? personResults[0].match.headline
@@ -1147,7 +1172,7 @@ export function trimProfileForModel(profile: HouseholdProfile): TrimmedProfile |
 
   return {
     people: configured.map((person) => ({
-      name: (person.name.trim() || "Me").slice(0, 40),
+      name: personDisplayName(person).slice(0, 40),
       allergies: person.allergies
         .map((id) => EU_ALLERGENS.find((a) => a.id === id)?.label ?? id)
         .slice(0, 14),

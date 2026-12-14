@@ -1681,6 +1681,32 @@ textarea:focus-visible {
   color: #8ee0b2;
 }
 
+/* Under 480px: Compare + List drop to a second line under the name; names wrap to 2 lines. */
+@media (max-width: 479px) {
+  .aisle-product-row-wrap {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .aisle-product-row {
+    flex: 1 1 100%;
+  }
+  .aisle-product-row__name {
+    overflow-wrap: anywhere;
+  }
+  .aisle-product-row__meta {
+    white-space: normal;
+  }
+  .aisle-product-row-wrap > .aisle-row-compare {
+    margin-left: 62px;
+  }
+  .aisle-product-row-wrap > .aisle-row-add-btn {
+    margin-left: auto;
+  }
+  .aisle-product-row__metrics .aisle-metric-hero__val {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 560px) {
   .aisle-product-row {
     flex-wrap: wrap;

@@ -2,9 +2,13 @@ import { lookupAdditive } from "./additives";
 import type { ProductSummary } from "./off";
 import {
   EU_ALLERGENS,
+  isDefaultPerson,
   isPersonConfigured,
   matchProductAgainstPerson,
   normalizeForMatch,
+  personDisplayName,
+  personMidName,
+  personVerb,
   type HouseholdPerson,
   type HouseholdProfile,
   type MatchableProduct,
@@ -87,7 +91,7 @@ function configuredPeople(profile: HouseholdProfile): HouseholdPerson[] {
 }
 
 function personName(p: HouseholdPerson): string {
-  return p.name.trim() || "Me";
+  return personDisplayName(p);
 }
 
 /** Household verdict for one allergen word that is on the label. */
@@ -109,13 +113,15 @@ export function allergenAnswer(word: string, product: ProductSummary, profile: H
     status = "contains";
     title = `${affected.map(personName).join(" AND ").toUpperCase()} CAN'T HAVE ${word.toUpperCase()}`;
     reasons = [
-      ...affected.map((p) => `${personName(p)} avoids ${word}`),
-      ...people.filter((p) => !affected.includes(p)).map((p) => `${personName(p)} is not affected by ${word}`),
+      ...affected.map((p) => `${personName(p)} ${personVerb(p, "avoids", "avoid")} ${word}`),
+      ...people
+        .filter((p) => !affected.includes(p))
+        .map((p) => `${personName(p)} ${personVerb(p, "is", "are")} not affected by ${word}`),
     ];
   } else {
     status = "clear";
     title = `NOBODY AT HOME AVOIDS ${word.toUpperCase()}`;
-    reasons = people.map((p) => `${personName(p)} is not affected by ${word}`);
+    reasons = people.map((p) => `${personName(p)} ${personVerb(p, "is", "are")} not affected by ${word}`);
   }
   return {
     question: `Who does ${word} affect?`,
@@ -217,6 +223,7 @@ export function safeFilterFor(person: HouseholdPerson): string {
 export function personAnswer(person: HouseholdPerson, product: ProductSummary): InstantAnswer {
   const name = personName(person);
   const m = matchProductAgainstPerson(product, person);
+  const you = isDefaultPerson(person);
   const words = [...new Set([...m.allergenMatches, ...m.ingredientMatches, ...m.traceMatches])].filter((w) => !/\(OFF analysis\)|^may /.test(w));
   const base = `root = Stack([verdict, ingredients${m.status === "green" ? "" : ", card"}])`;
   const lines = [base];
@@ -230,7 +237,7 @@ export function personAnswer(person: HouseholdPerson, product: ProductSummary): 
     );
   } else {
     lines.push(
-      `verdict = Verdict("clear", ${q(`${name.toUpperCase()} IS FINE WITH THIS`)}, [${q(m.headline)}], "Check the pack; labels change.")`,
+      `verdict = Verdict("clear", ${q(`${name.toUpperCase()} ${personVerb(person, "IS", "ARE")} FINE WITH THIS`)}, [${q(m.headline)}], "Check the pack; labels change.")`,
     );
   }
   lines.push(`ingredients = IngredientText(${q(product.ingredientsText)}, [${words.map(q).join(", ")}])`);
@@ -238,13 +245,13 @@ export function personAnswer(person: HouseholdPerson, product: ProductSummary): 
     const filters = safeFilterFor(person);
     lines.push(
       `card = Card([pick, list])`,
-      `pick = Text(${q(`Pick instead, safe for ${name}`)}, "lead")`,
+      `pick = Text(${q(`Pick instead, safe for ${personMidName(person)}`)}, "lead")`,
       `q = Query("similar", {category: ${q(product.primaryCategory || "foods")}, sortBy: "nutriscore", filters: ${q(filters)}}, {products: [], category: ${q(product.primaryCategory || "foods")}, totalFetched: 0})`,
       `list = ProductList(q)`,
     );
   }
   return {
-    question: `${name}'s view`,
+    question: you ? "Your view" : `${name}'s view`,
     program: lines.join("\n"),
     tag: m.status === "green" ? TAG_LABEL : TAG_OFF,
   };

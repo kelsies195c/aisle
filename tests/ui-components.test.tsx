@@ -163,7 +163,7 @@ describe("Phase 3 & 7 UI components", () => {
     expect(screen.getByRole("img", { name: /NOVA group 4/i })).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("person-chip-me"));
-    expect(screen.getByTestId("person-chip-reason").textContent).toContain("Me:");
+    expect(screen.getByTestId("person-chip-reason").textContent).toContain("You:");
     expect(screen.getByTestId("person-chip-reason").textContent).toContain("Tree nuts");
 
     expect(screen.getByTestId("aisle-basket-table").textContent).toContain("Contains: HAZELNUTS");
