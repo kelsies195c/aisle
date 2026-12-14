@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Code2, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 type TokenKind = "ident" | "state" | "comp" | "str" | "num" | "punct" | "plain";
 
@@ -61,6 +61,7 @@ export function OpenUiStatusBar({
   onToggle: () => void;
 }) {
   const secStr = typeof elapsedSec === "number" ? elapsedSec.toFixed(1) : "0.0";
+  const compWord = statementCount === 1 ? "component" : "components";
 
   return (
     <div className="aisle-openui-bar" data-testid="openui-status-bar">
@@ -68,29 +69,37 @@ export function OpenUiStatusBar({
         {isStreaming ? (
           <span className="aisle-openui-building" data-testid="building-screen-label">
             <span>
-              Printing, <span data-testid="openui-component-count">{statementCount}</span>{" "}
-              {statementCount === 1 ? "part" : "parts"} so far
+              Building live with OpenUI, <span data-testid="openui-component-count">{statementCount}</span>{" "}
+              {compWord} so far
             </span>
           </span>
         ) : answerSource === "live" ? (
-          <span className="aisle-source-badge is-live" data-testid="live-badge">
+          <span
+            className="aisle-source-badge is-live"
+            data-testid="live-badge"
+            title={`Built in ${secStr} s by ${formatModelShort(modelName)}`}
+          >
             <span>
-              Printed in {secStr} s by {formatModelShort(modelName)}
+              Built live by OpenUI, <span data-testid="openui-component-count">{statementCount}</span>{" "}
+              {compWord}
             </span>
           </span>
         ) : answerSource === "recorded" ? (
           <span
             className="aisle-source-badge is-recorded"
             data-testid="recorded-badge"
-            title={sourceNote ?? undefined}
+            title={sourceNote ?? `Demo answer in ${secStr} s`}
           >
-            Demo answer, printed in {secStr} s
+            <span>
+              Built live by OpenUI, <span data-testid="openui-component-count">{statementCount}</span>{" "}
+              {compWord}
+            </span>
           </span>
         ) : (
           <span className="aisle-openui-building">
             <span>
-              Ready, <span data-testid="openui-component-count">{statementCount}</span>{" "}
-              {statementCount === 1 ? "part" : "parts"}
+              Built live by OpenUI, <span data-testid="openui-component-count">{statementCount}</span>{" "}
+              {compWord}
             </span>
           </span>
         )}
@@ -103,9 +112,7 @@ export function OpenUiStatusBar({
         onClick={onToggle}
         data-testid="view-openui-toggle"
       >
-        <Code2 size={14} aria-hidden />
-        <span>View OpenUI</span>
-        {open ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+        <span>{open ? "Hide OpenUI" : "View OpenUI"}</span>
       </button>
     </div>
   );

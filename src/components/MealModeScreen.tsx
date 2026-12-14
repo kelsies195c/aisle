@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Renderer, type ParseResult } from "@openuidev/react-lang";
 import { ArrowLeft, ChefHat, Loader2, Send, ShoppingBasket, UtensilsCrossed } from "lucide-react";
 import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-context";
+import { answerTheme } from "../lib/answer-theme";
 import { askAisle } from "../lib/ask-client";
 import { t, type SupportedLang } from "../lib/i18n";
 import { library } from "../lib/library";
@@ -246,19 +247,14 @@ export function MealModeScreen({
 
       {(streaming || program) && (
         <div className="aisle-meal-result">
-          <section className="aisle-answer-screen" aria-live="polite" data-testid="meal-answer-screen">
+          <section
+            className="aisle-answer-screen"
+            aria-live="polite"
+            data-testid="meal-answer-screen"
+            data-answer-tone={answerTheme(program).tone}
+          >
             <div className="aisle-answer-screen__head">
               <span className="aisle-answer-screen__q">{t(lang, "mealTitle")}</span>
-              <OpenUiStatusBar
-                isStreaming={streaming}
-                statementCount={parseResult?.meta.statementCount ?? 0}
-                answerSource={answerSource}
-                sourceNote={sourceNote}
-                elapsedSec={elapsedSec}
-                modelName={modelName}
-                open={openUiOpen}
-                onToggle={() => setOpenUiOpen((v) => !v)}
-              />
             </div>
             <div className="aisle-answer-screen__body">
               {streaming && !program.trim() ? (
@@ -277,6 +273,18 @@ export function MealModeScreen({
                   />
                 </AisleRuntimeProvider>
               )}
+            </div>
+            <div className="aisle-answer-screen__foot">
+              <OpenUiStatusBar
+                isStreaming={streaming}
+                statementCount={parseResult?.meta.statementCount ?? 0}
+                answerSource={answerSource}
+                sourceNote={sourceNote}
+                elapsedSec={elapsedSec}
+                modelName={modelName}
+                open={openUiOpen}
+                onToggle={() => setOpenUiOpen((v) => !v)}
+              />
             </div>
           </section>
 

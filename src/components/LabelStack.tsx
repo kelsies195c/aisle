@@ -3,6 +3,7 @@ import { Renderer } from "@openuidev/react-lang";
 import type { ParseResult } from "@openuidev/lang-core";
 import { AlertTriangle } from "lucide-react";
 import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-context";
+import { answerTheme } from "../lib/answer-theme";
 import type { AskFallbackKind } from "../lib/ask-client";
 import { MAX_VISIBLE_STACK, type PrintedLabel } from "../lib/label-stack";
 import { library } from "../lib/library";
@@ -92,6 +93,7 @@ export function LabelStack({
     ? Math.max(0, items.findIndex((x) => x.id === selectedLabelId))
     : 0;
   const frontItem = items[frontIdx] ?? items[0];
+  const frontTheme = answerTheme(frontItem.program);
 
   // Order visible stack: front item first, then up to 3 behind it (max 4 visible total)
   const behindItems = items
@@ -101,7 +103,7 @@ export function LabelStack({
   const bringForward = (id: string) => {
     setSlidePhase(true);
     onSelectLabel(id);
-    setTimeout(() => setSlidePhase(false), 210);
+    setTimeout(() => setSlidePhase(false), 180);
   };
 
   const cycleNext = (dir: 1 | -1) => {
@@ -185,20 +187,11 @@ export function LabelStack({
           className={`aisle-answer-screen aisle-label-stack__front${slidePhase ? " is-sliding" : ""}`}
           aria-live="polite"
           data-testid="answer-screen"
+          data-answer-tone={frontTheme.tone}
           style={{ zIndex: MAX_VISIBLE_STACK + 1 }}
         >
           <div className="aisle-answer-screen__head">
             <span className="aisle-answer-screen__q">{frontItem.question}</span>
-            <OpenUiStatusBar
-              isStreaming={frontItem.isStreaming}
-              statementCount={statementCount}
-              answerSource={frontItem.answerSource}
-              sourceNote={frontItem.sourceNote}
-              elapsedSec={frontItem.elapsedSec}
-              modelName={modelName}
-              open={openUiOpen}
-              onToggle={onToggleOpenUi}
-            />
           </div>
 
           {frontItem.answerSource === "recorded" &&
@@ -207,7 +200,7 @@ export function LabelStack({
             frontItem.sourceNote && (
               <div
                 className="aisle-notice-banner is-warning"
-                style={{ margin: "12px 14px 0" }}
+                style={{ margin: "0 16px" }}
                 data-testid={`ask-fallback-${frontItem.fallbackKind}`}
               >
                 <AlertTriangle size={16} aria-hidden />
@@ -220,7 +213,7 @@ export function LabelStack({
 
           <div className="aisle-answer-screen__body">
             {frontItem.isStreaming && !frontItem.program.trim() ? (
-              <div className="aisle-skeleton" aria-label="Printing answer label">
+              <div className="aisle-skeleton" aria-label="Building answer screen">
                 <div className="aisle-skeleton__bar is-lg" />
                 <div className="aisle-skeleton__bar is-md" />
                 <div className="aisle-skeleton__bar is-sm" />
@@ -236,6 +229,19 @@ export function LabelStack({
                 />
               </AisleRuntimeProvider>
             )}
+          </div>
+
+          <div className="aisle-answer-screen__foot">
+            <OpenUiStatusBar
+              isStreaming={frontItem.isStreaming}
+              statementCount={statementCount}
+              answerSource={frontItem.answerSource}
+              sourceNote={frontItem.sourceNote}
+              elapsedSec={frontItem.elapsedSec}
+              modelName={modelName}
+              open={openUiOpen}
+              onToggle={onToggleOpenUi}
+            />
           </div>
         </section>
       </div>

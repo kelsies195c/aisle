@@ -188,14 +188,25 @@ try {
     }
   });
 
-  // 1. Load Home (390px light)
+  // 1. Load Home (390px light & 1280px light/dark)
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   const statusPillText = await page.getByTestId("quota-status").innerText();
   if (/AISLE_LIVE/i.test(statusPillText) || !statusPillText.includes("Demo answers, live model resting")) {
     throw new Error(`Expected friendly resting status text, got: ${statusPillText}`);
   }
   await page.getByTestId("how-it-works-line").waitFor({ state: "visible" });
+  await page.getByTestId("mobile-tab-bar").waitFor({ state: "visible" });
+  await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "01-home-mobile-light.png"), fullPage: true });
+
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "01b-home-desktop-light.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "01c-home-desktop-dark.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // Verify camera error state in headless browser offers photo & demo fallbacks + shelf-label tag
   await page.getByTestId("open-scanner-btn").click();
@@ -212,6 +223,10 @@ try {
   await page.getByTestId("allergen-chip-nuts").click();
   await page.getByTestId("guest-allergen-select").selectOption("peanuts");
   await page.getByTestId("add-guest-btn").click();
+  await page.evaluate(() => {
+    const modal = document.querySelector(".aisle-modal");
+    if (modal) modal.scrollTop = 0;
+  });
   await page.screenshot({ path: resolve(SHOTS_DIR, "02-profile-sheet-mobile.png"), fullPage: true });
   await page.getByTestId("profile-done-btn").click();
 
@@ -261,14 +276,37 @@ try {
     throw new Error(`Layout jump detected on ProductCard while streaming: ${cardTopBefore} -> ${cardTopAfter}`);
   }
 
-  // Screenshot Product (Nutri-Score band + NOVA + per-person chips) + Red Strip + Verdict (mobile light)
+  // Screenshot Product (Nutri-Score band + NOVA + per-person chips) + Red Strip + Verdict (mobile light & desktop dark)
   await page.waitForTimeout(240);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "03-verdict-profile-mobile-light.png"), fullPage: true });
 
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.waitForTimeout(180);
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "03b-verdict-desktop-dark.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // Ask Saturday's guests question -> PeopleMatrix + Label Stack ("2 screens for this product")
   await page.getByTestId("question-chips").getByText(/Saturday's guests|everyone and our guests/i).click();
   await page.getByTestId("aisle-people-matrix").waitFor({ state: "visible", timeout: 10000 });
+  await page.getByTestId("people-matrix-mobile-cards").waitFor({ state: "visible", timeout: 5000 });
+  const matrixOverflowMobile = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  if (matrixOverflowMobile) {
+    throw new Error("Horizontal overflow detected on PeopleMatrix at 390px");
+  }
+  await page.getByTestId("more-menu-btn").click();
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("more-sheet-close").click();
+  await page.waitForTimeout(180);
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "12b-people-matrix-mobile-dark.png"), fullPage: true });
+  await page.getByTestId("more-menu-btn").click();
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("more-sheet-close").click();
+
   const stackCounterText = await page.getByTestId("label-stack-counter").innerText();
   if (!/2 screens for this product/i.test(stackCounterText)) {
     throw new Error(`Expected "2 screens for this product" in label stack, got: ${stackCounterText}`);
@@ -307,7 +345,18 @@ try {
   await page.getByTestId("swap-confirm-btn").click();
   await page.getByTestId("aisle-toast").waitFor({ state: "visible" });
 
+  // Also capture Swap modal in 1280px dark on the shopping list item
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.getByTestId("theme-toggle-btn").click();
   await page.getByTestId("nav-list-btn").click();
+  await page.locator('[data-testid^="list-swap-"]').first().click();
+  await page.getByTestId("swap-modal").waitFor({ state: "visible" });
+  await page.getByTestId("swap-candidate-card").waitFor({ state: "visible", timeout: 5000 });
+  await page.waitForTimeout(140);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "13b-swap-modal-desktop-dark.png"), fullPage: true });
+  await page.getByRole("button", { name: "Close swap" }).click();
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.setViewportSize({ width: 390, height: 844 });
   const swappedListText = await page.getByTestId("shopping-list-screen").innerText();
   if (!swappedListText.includes("Pure peanut butter") || swappedListText.includes("Nutella")) {
     throw new Error(`Expected Nutella replaced by Pure peanut butter in shopping list, got: ${swappedListText}`);
@@ -323,12 +372,15 @@ try {
   await page.getByTestId("card-add-to-list").click();
   await page.getByTestId("aisle-toast").waitFor({ state: "visible" });
 
-  // Also test FilterChips + ProductList at 1280px dark theme (two-column layout)
-  await page.setViewportSize({ width: 1280, height: 860 });
+  // Also test FilterChips + ProductList at 390px light & 1280px dark theme (two-column layout)
   await page.getByTestId("aisle-filter-chips").locator("button").first().click();
   await page.getByTestId("zero-model-calls").waitFor({ state: "visible", timeout: 5000 });
-  await page.getByTestId("theme-toggle-btn").click();
   await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+  await waitForVisibleImages(page);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "04b-filters-mobile-light.png"), fullPage: true });
+
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.getByTestId("theme-toggle-btn").click();
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "04-filters-desktop-dark.png"), fullPage: true });
 
@@ -344,9 +396,10 @@ try {
   await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
   await page.screenshot({ path: resolve(SHOTS_DIR, "05-shopping-list-desktop-dark.png"), fullPage: true });
 
-  // Switch back to light theme & 390px mobile, test OpenUI Mutation("addToList") on Pringles E471
   await page.getByTestId("theme-toggle-btn").click();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "05b-shopping-list-mobile-light.png"), fullPage: true });
   await page.getByRole("button", { name: "Back to scanner" }).click();
   await page.getByRole("button", { name: "Back to home" }).click();
 
@@ -355,11 +408,15 @@ try {
   await page.getByTestId("home-household-row").waitFor({ state: "visible" });
   await waitForVisibleImages(page);
 
-  // Capture dark mobile home with Recent scans + Your household
+  // Capture dark mobile home with Recent scans + Your household via More sheet
+  await page.getByTestId("more-menu-btn").click();
   await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("more-sheet-close").click();
   await page.waitForTimeout(120);
   await page.screenshot({ path: resolve(SHOTS_DIR, "10-home-mobile-dark.png"), fullPage: true });
+  await page.getByTestId("more-menu-btn").click();
   await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("more-sheet-close").click();
 
   // Open Pringles -> What is E471? -> click OpenUI Mutation Button ("Add to shopping list")
   await page.getByTestId("demo-5053990156009").click();
@@ -422,6 +479,16 @@ try {
   await page.getByTestId("recorded-badge").waitFor({ state: "visible", timeout: 10000 });
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "08-compare-desktop-light.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("more-menu-btn").click();
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("more-sheet-close").click();
+  await page.waitForTimeout(160);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "08b-compare-mobile-dark.png"), fullPage: true });
+  await page.getByTestId("more-menu-btn").click();
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.getByTestId("more-sheet-close").click();
+  await page.setViewportSize({ width: 1280, height: 860 });
 
   // Capture mid-stream OpenUI shot at 1280px light with "Building your screen…" and "View OpenUI" open
   await page.getByRole("button", { name: "Back to home" }).click();
@@ -489,6 +556,10 @@ try {
   await page.waitForTimeout(260);
   await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "09-openui-stream-desktop-light.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "09b-openui-stream-desktop-dark.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
   await page.evaluate(() => window.__releaseStream?.());
   await page.getByTestId("live-badge").waitFor({ state: "visible", timeout: 5000 });
 
@@ -533,6 +604,7 @@ try {
   await page.getByTestId("aisle-toast").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
   await page.getByTestId("check-basket-btn").click();
   await page.getByTestId("aisle-basket-table").waitFor({ state: "visible", timeout: 10000 });
+  await page.getByTestId("basket-mobile-cards").waitFor({ state: "visible", timeout: 5000 });
   const basketTableText = await page.getByTestId("aisle-basket-table").innerText();
   if (!basketTableText.includes("Nutella") || !basketTableText.includes("HAZELNUTS")) {
     throw new Error(`Expected BasketTable with Nutella and HAZELNUTS, got: ${basketTableText}`);
@@ -543,6 +615,10 @@ try {
     throw new Error("Horizontal overflow detected in Store mode at 390px");
   }
   await page.setViewportSize({ width: 1280, height: 860 });
+  await page.getByTestId("theme-toggle-btn").click();
+  await page.waitForTimeout(140);
+  await page.screenshot({ path: resolve(SHOTS_DIR, "11b-store-mode-basket-desktop-dark.png"), fullPage: true });
+  await page.getByTestId("theme-toggle-btn").click();
   const storeOverflowDesktop = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   if (storeOverflowDesktop) {
     throw new Error("Horizontal overflow detected in Store mode at 1280px");

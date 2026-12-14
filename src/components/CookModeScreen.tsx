@@ -188,13 +188,18 @@ export function CookModeScreen({
     };
   }, [voiceEnabled, speechCtor, lang, goNext, goBack, detectedDuration, stepIndex, startStepTimer]);
 
-  // Escape key exits cook mode
+  // Lock body scroll & Escape key exits cook mode
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [onClose]);
 
   const segments = splitStepQuantities(currentStep.instruction);

@@ -17,7 +17,9 @@ import {
   Users,
 } from "lucide-react";
 import { useAisleRuntime } from "../../lib/aisle-context";
+import { formatAnswerHeadline } from "../../lib/answer-theme";
 import { translateIngredientsText } from "../../lib/ask-client";
+import { useMediaQuery } from "../../lib/use-media-query";
 import {
   expandHighlightTermsForTranslation,
   isForeignIngredientText,
@@ -78,6 +80,7 @@ export function VerdictView({
 
   const isAllergyStatus = cfg.badge === "danger" || cfg.badge === "success" || cfg.badge === "warning";
   const displayNote = note?.trim() || (isAllergyStatus ? "Check the pack; labels change." : "");
+  const { headline, subtitle } = formatAnswerHeadline(title);
 
   return (
     <div
@@ -85,15 +88,22 @@ export function VerdictView({
       data-testid="aisle-verdict"
       data-status={key}
     >
-      <div className="aisle-verdict__bar" aria-hidden />
       <div className="aisle-verdict__head">
-        <Icon size={44} className="aisle-verdict__icon" aria-hidden />
-        <h2 className="aisle-verdict__title">{title}</h2>
+        <span className="aisle-verdict__badge" aria-hidden>
+          <Icon size={21} strokeWidth={2.3} />
+        </span>
+        <div className="aisle-verdict__titles">
+          <h2 className="aisle-verdict__title">{headline}</h2>
+          {subtitle && <p className="aisle-answer-subtitle">{subtitle}</p>}
+        </div>
       </div>
       {reasons.length > 0 && (
         <ul className="aisle-verdict__reasons">
           {reasons.map((r, i) => (
-            <li key={i}>{r}</li>
+            <li key={i}>
+              <span className="aisle-reason-bullet" aria-hidden />
+              <span>{r}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -326,65 +336,66 @@ export function NutrientCompareView({
 
   return (
     <div className="aisle-compare aisle-reveal" data-testid="aisle-compare">
-      <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 4 }}>
+      <div className="aisle-compare__heading">
         Nutrition Facts comparison (per 100 g / 100 ml)
       </div>
-      <div className="aisle-compare__bar" aria-hidden />
-      <div className="aisle-compare__scroll">
-        <table className="aisle-compare__table">
-          <thead>
-            <tr>
-              <th>Nutrient</th>
-              {cols.map((name, idx) => {
-                const matched = findProductForCol(name, idx);
+      <div className="aisle-compare__card">
+        <div className="aisle-compare__scroll">
+          <table className="aisle-compare__table">
+            <thead>
+              <tr>
+                <th>Nutrient</th>
+                {cols.map((name, idx) => {
+                  const matched = findProductForCol(name, idx);
+                  return (
+                    <th key={idx}>
+                      <div className="aisle-compare__col-head">
+                        {matched && (
+                          <ProductThumb
+                            src={matched.imageUrl}
+                            name={matched.name}
+                            category={matched.primaryCategory}
+                            source={matched.source}
+                            size="xs"
+                          />
+                        )}
+                        <span className="aisle-compare__col-name">{name}</span>
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {normalizedRows.map((row, rIdx) => {
+                const isNutriScoreRow = /nutri[-\s]?score/i.test(row.nutrient);
                 return (
-                  <th key={idx}>
-                    <div className="aisle-compare__col-head">
-                      {matched && (
-                        <ProductThumb
-                          src={matched.imageUrl}
-                          name={matched.name}
-                          category={matched.primaryCategory}
-                          source={matched.source}
-                          size="xs"
-                        />
-                      )}
-                      <span className="aisle-compare__col-name">{name}</span>
-                    </div>
-                  </th>
+                  <tr key={rIdx}>
+                    <td className="aisle-compare__label">{row.nutrient}</td>
+                    {cols.map((_, cIdx) => {
+                      const val = strs(row.values)[cIdx] ?? "—";
+                      const isWinner = typeof row.winner === "number" && row.winner === cIdx;
+                      const nsGrade = val.trim().toLowerCase();
+                      const renderNsBadge = isNutriScoreRow && /^[a-e]$/.test(nsGrade);
+                      return (
+                        <td
+                          key={cIdx}
+                          className={isWinner ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}
+                        >
+                          {renderNsBadge ? (
+                            <NutriScoreSvg grade={nsGrade} size="sm" />
+                          ) : (
+                            <span>{val}</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
                 );
               })}
-            </tr>
-          </thead>
-          <tbody>
-            {normalizedRows.map((row, rIdx) => {
-              const isNutriScoreRow = /nutri[-\s]?score/i.test(row.nutrient);
-              return (
-                <tr key={rIdx}>
-                  <td className="aisle-compare__label">{row.nutrient}</td>
-                  {cols.map((_, cIdx) => {
-                    const val = strs(row.values)[cIdx] ?? "—";
-                    const isWinner = typeof row.winner === "number" && row.winner === cIdx;
-                    const nsGrade = val.trim().toLowerCase();
-                    const renderNsBadge = isNutriScoreRow && /^[a-e]$/.test(nsGrade);
-                    return (
-                      <td
-                        key={cIdx}
-                        className={isWinner ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}
-                      >
-                        {renderNsBadge ? (
-                          <NutriScoreSvg grade={nsGrade} size="sm" />
-                        ) : (
-                          <span>{val}</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
@@ -452,7 +463,7 @@ export function FilterChipsView({
             disabled={isStreaming}
             aria-pressed={active}
             onClick={() => toggle(opt.value)}
-            className={active ? "aisle-chip is-active" : "aisle-chip"}
+            className={active ? "aisle-f-chip is-active" : "aisle-f-chip"}
           >
             {opt.label}
           </button>
@@ -476,10 +487,13 @@ export function ProductListView({ query }: { query: unknown }) {
     return [];
   }, [query]);
 
-  const category =
+  const categoryRaw =
     query && typeof query === "object" && typeof (query as { category?: unknown }).category === "string"
       ? (query as { category: string }).category.replace(/-/g, " ")
       : "";
+  const category = categoryRaw
+    ? categoryRaw.charAt(0).toUpperCase() + categoryRaw.slice(1)
+    : "";
 
   const rawCategory =
     query && typeof query === "object" && typeof (query as { category?: unknown }).category === "string"
@@ -607,10 +621,9 @@ export function AdditiveCardView({
 }) {
   return (
     <div className="aisle-additive aisle-reveal" data-testid="aisle-additive">
-      <div className="aisle-additive__bar" aria-hidden />
       <div className="aisle-additive__top">
         <span className="aisle-additive__code">{code}</span>
-        <span className="aisle-tag">{role}</span>
+        <span className="aisle-additive__role">{role}</span>
       </div>
       <h3 className="aisle-additive__name">{name}</h3>
       <p className="aisle-additive__notes">{notes}</p>
@@ -809,6 +822,7 @@ export function BasketTableView({
   rows: Array<{ props?: BasketRowInput } | BasketRowInput>;
 }) {
   const { products: activeProducts } = useAisleRuntime();
+  const isMobile = useMediaQuery("(max-width: 767px)");
   const cols = concerns.length ? concerns : ["Concern"];
   const normalizedRows: BasketRowInput[] = rows
     .map((r) => ("props" in r && r.props ? r.props : (r as BasketRowInput)))
@@ -825,54 +839,91 @@ export function BasketTableView({
 
   return (
     <div className="aisle-compare aisle-reveal" data-testid="aisle-basket-table">
-      <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 4 }}>
+      <div className="aisle-compare__heading">
         Basket check (product × concern)
       </div>
-      <div className="aisle-compare__bar" aria-hidden />
-      <div className="aisle-compare__scroll">
-        <table className="aisle-compare__table">
-          <thead>
-            <tr>
-              <th>Product</th>
-              {cols.map((c, idx) => (
-                <th key={idx}>{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {normalizedRows.map((row, rIdx) => {
-              const matched = findProduct(row.product, rIdx);
-              const cellVals = Array.isArray(row.cells) ? row.cells.map(str) : [];
-              return (
-                <tr key={rIdx}>
-                  <td className="aisle-compare__label">
-                    <div className="aisle-compare__col-head">
-                      {matched && (
-                        <ProductThumb
-                          src={matched.imageUrl}
-                          name={matched.name}
-                          category={matched.primaryCategory}
-                          size="xs"
-                        />
-                      )}
-                      <span>{row.product}</span>
-                    </div>
-                  </td>
-                  {cols.map((_, cIdx) => {
+
+      {isMobile ? (
+        <div className="aisle-matrix-cards" data-testid="basket-mobile-cards">
+          {normalizedRows.map((row, rIdx) => {
+            const matched = findProduct(row.product, rIdx);
+            const cellVals = Array.isArray(row.cells) ? row.cells.map(str) : [];
+            return (
+              <div key={rIdx} className="aisle-matrix-card">
+                <div className="aisle-matrix-card__head">
+                  {matched && (
+                    <ProductThumb
+                      src={matched.imageUrl}
+                      name={matched.name}
+                      category={matched.primaryCategory}
+                      size="xs"
+                    />
+                  )}
+                  <span className="aisle-matrix-card__title">{row.product}</span>
+                </div>
+                <div className="aisle-matrix-card__pills">
+                  {cols.map((concern, cIdx) => {
                     const val = cellVals[cIdx] ?? "—";
                     const tone = classifyCellTone(val);
                     return (
-                      <td key={cIdx} className={`aisle-matrix-cell is-${tone}`}>
-                        {val}
-                      </td>
+                      <span key={cIdx} className={`aisle-matrix-pill is-${tone}`}>
+                        <strong>{concern}:</strong> {val}
+                      </span>
                     );
                   })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="aisle-compare__card">
+          <div className="aisle-compare__scroll">
+            <table className="aisle-compare__table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  {cols.map((c, idx) => (
+                    <th key={idx}>{c}</th>
+                  ))}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {normalizedRows.map((row, rIdx) => {
+                  const matched = findProduct(row.product, rIdx);
+                  const cellVals = Array.isArray(row.cells) ? row.cells.map(str) : [];
+                  return (
+                    <tr key={rIdx}>
+                      <td className="aisle-compare__label">
+                        <div className="aisle-compare__col-head">
+                          {matched && (
+                            <ProductThumb
+                              src={matched.imageUrl}
+                              name={matched.name}
+                              category={matched.primaryCategory}
+                              size="xs"
+                            />
+                          )}
+                          <span>{row.product}</span>
+                        </div>
+                      </td>
+                      {cols.map((_, cIdx) => {
+                        const val = cellVals[cIdx] ?? "—";
+                        const tone = classifyCellTone(val);
+                        return (
+                          <td key={cIdx} className={`aisle-matrix-cell is-${tone}`}>
+                            {val}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -904,6 +955,7 @@ export function PeopleMatrixView({
   cells: unknown[];
 }) {
   const { products: activeProducts } = useAisleRuntime();
+  const isMobile = useMediaQuery("(max-width: 767px)");
   const rowNames = people.length ? people : ["Me"];
   const colNames = products.length ? products : ["Product"];
 
@@ -928,67 +980,115 @@ export function PeopleMatrixView({
 
   return (
     <div className="aisle-compare aisle-reveal" data-testid="aisle-people-matrix">
-      <div className="aisle-section-head" style={{ borderBottom: "none", marginBottom: 4 }}>
+      <div className="aisle-compare__heading">
         Household compatibility matrix
       </div>
-      <div className="aisle-compare__bar" aria-hidden />
-      <div className="aisle-compare__scroll">
-        <table className="aisle-compare__table">
-          <thead>
-            <tr>
-              <th>Person</th>
-              {colNames.map((pName, cIdx) => {
-                const matched = findProduct(pName, cIdx);
-                return (
-                  <th key={cIdx}>
-                    <div className="aisle-compare__col-head">
-                      {matched && (
-                        <ProductThumb
-                          src={matched.imageUrl}
-                          name={matched.name}
-                          category={matched.primaryCategory}
-                          size="xs"
-                        />
-                      )}
-                      <span className="aisle-compare__col-name">{pName}</span>
-                    </div>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {rowNames.map((personName, rIdx) => (
-              <tr key={rIdx}>
-                <td className="aisle-compare__label">{personName}</td>
-                {colNames.map((_, cIdx) => {
-                  const parsed = parseMatrixCell(getCellRaw(rIdx, cIdx));
-                  const tone =
-                    parsed.status === "contains"
-                      ? "red"
-                      : parsed.status === "may_contain"
-                        ? "amber"
-                        : "green";
-                  const label =
-                    parsed.status === "contains"
-                      ? "✗ Contains"
-                      : parsed.status === "may_contain"
-                        ? "! May contain"
-                        : "✓ OK";
-                  return (
-                    <td key={cIdx} className={`aisle-matrix-cell is-${tone}`}>
-                      <span className="aisle-matrix-cell__status">{label}</span>
-                      {parsed.detail && (
-                        <span className="aisle-matrix-cell__detail"> ({parsed.detail})</span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+
+      {isMobile ? (
+        <div className="aisle-matrix-cards" data-testid="people-matrix-mobile-cards">
+          {colNames.map((pName, cIdx) => {
+            const matched = findProduct(pName, cIdx);
+            return (
+              <div key={cIdx} className="aisle-matrix-card">
+                <div className="aisle-matrix-card__head">
+                  {matched && (
+                    <ProductThumb
+                      src={matched.imageUrl}
+                      name={matched.name}
+                      category={matched.primaryCategory}
+                      size="xs"
+                    />
+                  )}
+                  <span className="aisle-matrix-card__title">{pName}</span>
+                </div>
+                <div className="aisle-matrix-card__pills">
+                  {rowNames.map((personName, rIdx) => {
+                    const parsed = parseMatrixCell(getCellRaw(rIdx, cIdx));
+                    const tone =
+                      parsed.status === "contains"
+                        ? "red"
+                        : parsed.status === "may_contain"
+                          ? "amber"
+                          : "green";
+                    const label =
+                      parsed.status === "contains"
+                        ? "✗ Contains"
+                        : parsed.status === "may_contain"
+                          ? "! May contain"
+                          : "✓ OK";
+                    return (
+                      <span key={rIdx} className={`aisle-matrix-pill is-${tone}`}>
+                        <strong>{personName}:</strong> {label}
+                        {parsed.detail ? ` (${parsed.detail})` : ""}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="aisle-compare__card">
+          <div className="aisle-compare__scroll">
+            <table className="aisle-compare__table">
+              <thead>
+                <tr>
+                  <th>Person</th>
+                  {colNames.map((pName, cIdx) => {
+                    const matched = findProduct(pName, cIdx);
+                    return (
+                      <th key={cIdx}>
+                        <div className="aisle-compare__col-head">
+                          {matched && (
+                            <ProductThumb
+                              src={matched.imageUrl}
+                              name={matched.name}
+                              category={matched.primaryCategory}
+                              size="xs"
+                            />
+                          )}
+                          <span className="aisle-compare__col-name">{pName}</span>
+                        </div>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {rowNames.map((personName, rIdx) => (
+                  <tr key={rIdx}>
+                    <td className="aisle-compare__label">{personName}</td>
+                    {colNames.map((_, cIdx) => {
+                      const parsed = parseMatrixCell(getCellRaw(rIdx, cIdx));
+                      const tone =
+                        parsed.status === "contains"
+                          ? "red"
+                          : parsed.status === "may_contain"
+                            ? "amber"
+                            : "green";
+                      const label =
+                        parsed.status === "contains"
+                          ? "✗ Contains"
+                          : parsed.status === "may_contain"
+                            ? "! May contain"
+                            : "✓ OK";
+                      return (
+                        <td key={cIdx} className={`aisle-matrix-cell is-${tone}`}>
+                          <span className="aisle-matrix-cell__status">{label}</span>
+                          {parsed.detail && (
+                            <span className="aisle-matrix-cell__detail"> ({parsed.detail})</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1069,10 +1169,14 @@ export function MealPlanView({
     onSyncMealPlan?.(title || "Meal plan", normalizedDishes);
   }, [title, normalizedDishes, onSyncMealPlan]);
 
+  const { headline, subtitle } = formatAnswerHeadline(title || "Meal plan");
+
   return (
     <div className="aisle-meal-plan aisle-reveal" data-testid="aisle-meal-plan">
-      <div className="aisle-meal-plan__bar" aria-hidden />
-      <h2 className="aisle-meal-plan__title">{title || "Meal plan"}</h2>
+      <div className="aisle-meal-plan__head">
+        <h2 className="aisle-meal-plan__title">{headline}</h2>
+        {subtitle && <p className="aisle-answer-subtitle">{subtitle}</p>}
+      </div>
       <div className="aisle-meal-plan__dishes">
         {normalizedDishes.map((dish, idx) => (
           <article key={`${dish.name}-${idx}`} className="aisle-meal-dish" data-testid="meal-dish-card">

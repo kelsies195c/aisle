@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Renderer, type ParseResult } from "@openuidev/react-lang";
 import { ArrowLeft, BarChart3, Loader2, Sparkles } from "lucide-react";
 import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-context";
+import { answerTheme } from "../lib/answer-theme";
 import { askAisle } from "../lib/ask-client";
 import type { HistoryEntry } from "../lib/history";
 import { t, type SupportedLang } from "../lib/i18n";
@@ -211,42 +212,51 @@ export function WeeklyReportScreen({
       </div>
 
       {(loadingIdeas || ideasProgram) && (
-        <section className="aisle-answer-screen" aria-live="polite" data-testid="weekly-ideas-screen">
-          <div className="aisle-answer-screen__head">
-            <span className="aisle-answer-screen__q">Label-based swap ideas</span>
-            <OpenUiStatusBar
-              isStreaming={loadingIdeas}
-              statementCount={ideasParseResult?.meta.statementCount ?? 0}
-              answerSource={ideasSource}
-              sourceNote={ideasNote}
-              elapsedSec={ideasElapsed}
-              modelName={modelName}
-              open={openUiOpen}
-              onToggle={() => setOpenUiOpen((v) => !v)}
-            />
-          </div>
-          <div className="aisle-answer-screen__body">
-            {loadingIdeas && !ideasProgram.trim() ? (
-              <div className="aisle-skeleton" aria-label="Loading swap ideas">
-                <div className="aisle-skeleton__bar is-lg" />
-                <div className="aisle-skeleton__bar is-md" />
-              </div>
-            ) : (
-              <AisleRuntimeProvider value={weeklyRuntime}>
-                <Renderer
-                  response={ideasProgram || null}
-                  library={library}
-                  isStreaming={loadingIdeas}
-                  onParseResult={setIdeasParseResult}
-                  toolProvider={toolProvider}
-                />
-              </AisleRuntimeProvider>
-            )}
-          </div>
+        <>
+          <section
+            className="aisle-answer-screen"
+            aria-live="polite"
+            data-testid="weekly-ideas-screen"
+            data-answer-tone={answerTheme(ideasProgram).tone}
+          >
+            <div className="aisle-answer-screen__head">
+              <span className="aisle-answer-screen__q">Label-based swap ideas</span>
+            </div>
+            <div className="aisle-answer-screen__body">
+              {loadingIdeas && !ideasProgram.trim() ? (
+                <div className="aisle-skeleton" aria-label="Loading swap ideas">
+                  <div className="aisle-skeleton__bar is-lg" />
+                  <div className="aisle-skeleton__bar is-md" />
+                </div>
+              ) : (
+                <AisleRuntimeProvider value={weeklyRuntime}>
+                  <Renderer
+                    response={ideasProgram || null}
+                    library={library}
+                    isStreaming={loadingIdeas}
+                    onParseResult={setIdeasParseResult}
+                    toolProvider={toolProvider}
+                  />
+                </AisleRuntimeProvider>
+              )}
+            </div>
+            <div className="aisle-answer-screen__foot">
+              <OpenUiStatusBar
+                isStreaming={loadingIdeas}
+                statementCount={ideasParseResult?.meta.statementCount ?? 0}
+                answerSource={ideasSource}
+                sourceNote={ideasNote}
+                elapsedSec={ideasElapsed}
+                modelName={modelName}
+                open={openUiOpen}
+                onToggle={() => setOpenUiOpen((v) => !v)}
+              />
+            </div>
+          </section>
           {ideasProgram && (
             <OpenUiCodeBox program={ideasProgram} isStreaming={loadingIdeas} open={openUiOpen} />
           )}
-        </section>
+        </>
       )}
     </section>
   );

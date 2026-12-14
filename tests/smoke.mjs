@@ -105,12 +105,12 @@ try {
   // Tap first question chip ("Can my kid with a hazelnut allergy eat this?")
   await page.getByTestId("question-chips").locator("button").first().click();
 
-  // Recorded answer renders a Verdict + "recorded answer" label + "Check the pack; labels change."
+  // Recorded answer renders a Verdict + recorded badge + "Check the pack; labels change."
   const verdict = page.getByTestId("aisle-verdict");
   await verdict.waitFor({ state: "visible", timeout: 10000 });
   const verdictText = await verdict.innerText();
-  if (!verdictText.includes("CONTAINS HAZELNUT")) {
-    throw new Error(`Expected CONTAINS HAZELNUT verdict, got: ${verdictText}`);
+  if (!/contains hazelnut/i.test(verdictText)) {
+    throw new Error(`Expected Contains hazelnut verdict, got: ${verdictText}`);
   }
   await page.getByTestId("recorded-badge").waitFor({ state: "visible" });
 

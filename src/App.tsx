@@ -8,9 +8,12 @@ import {
   Barcode,
   Camera,
   Check,
+  Home,
+  Leaf,
   ListChecks,
   Loader2,
   Moon,
+  MoreHorizontal,
   Plus,
   Search,
   Send,
@@ -21,6 +24,7 @@ import {
   UserPlus,
   UtensilsCrossed,
   WifiOff,
+  X,
 } from "lucide-react";
 import type { QuotaSnapshot } from "../functions/lib/quota";
 import { BarcodeScannerModal } from "./components/BarcodeScanner";
@@ -101,6 +105,7 @@ import {
   type ShoppingListItem,
 } from "./lib/shopping-list";
 import { makeAisleToolProvider } from "./lib/tools";
+import { useMediaQuery } from "./lib/use-media-query";
 
 const THEME_KEY = "aisle:theme:v1";
 const SETUP_DONE_KEY = "aisle:setup-done:v1";
@@ -174,6 +179,8 @@ function ShelfThumb({ src, alt }: { src: string | null; alt: string }) {
 }
 
 export function App() {
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(loadInitialTheme);
   const [lang, setLang] = useState<SupportedLang>(loadLanguage);
   const [view, setView] = useState<"scanner" | "list" | "store" | "meal" | "week">("scanner");
@@ -803,7 +810,10 @@ export function App() {
 
   return (
     <ThemeProvider mode={theme}>
-      <div className={showSourceDock ? "aisle-shell has-source-dock" : "aisle-shell"}>
+      <div
+        className={showSourceDock ? "aisle-shell has-source-dock" : "aisle-shell"}
+        style={cookModeTarget ? { display: "none" } : undefined}
+      >
         <header className="aisle-header">
           <div className="aisle-header__brand">
             {(products.length > 0 || view !== "scanner") && (
@@ -816,97 +826,117 @@ export function App() {
                 <ArrowLeft size={18} />
               </button>
             )}
+            <span className="aisle-brand-mark" aria-hidden>
+              <Leaf size={15} strokeWidth={2.2} />
+            </span>
             <h1 className="aisle-title">Aisle</h1>
           </div>
 
-          <nav className="aisle-header__nav" aria-label="App navigation">
-            <button
-              type="button"
-              className={view === "meal" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-              onClick={() => setView((v) => (v === "meal" ? "scanner" : "meal"))}
-              data-testid="nav-meal-btn"
-            >
-              <UtensilsCrossed size={15} aria-hidden />
-              <span>{t(lang, "navMeal")}</span>
-            </button>
-
-            <button
-              type="button"
-              className={view === "store" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-              onClick={() => setView((v) => (v === "store" ? "scanner" : "store"))}
-              data-testid="nav-store-btn"
-            >
-              <ShoppingBasket size={15} aria-hidden />
-              <span>
-                {t(lang, "navStore")}
-                {basket.length > 0 ? ` (${basket.length})` : ""}
+          {isMobile ? (
+            <div className="aisle-header__mobile-right">
+              <span className="aisle-header__status" data-testid="quota-status">
+                {statusLine}
               </span>
-            </button>
+              <button
+                type="button"
+                className="aisle-icon-btn"
+                onClick={() => setMoreOpen(true)}
+                aria-label="More options"
+                data-testid="more-menu-btn"
+              >
+                <MoreHorizontal size={18} />
+              </button>
+            </div>
+          ) : (
+            <nav className="aisle-header__nav" aria-label="App navigation">
+              <button
+                type="button"
+                className={view === "meal" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
+                onClick={() => setView((v) => (v === "meal" ? "scanner" : "meal"))}
+                data-testid="nav-meal-btn"
+              >
+                <UtensilsCrossed size={15} aria-hidden />
+                <span>{t(lang, "navMeal")}</span>
+              </button>
 
-            <button
-              type="button"
-              className={view === "list" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-              onClick={() => setView((v) => (v === "list" ? "scanner" : "list"))}
-              data-testid="nav-list-btn"
-            >
-              <ListChecks size={15} aria-hidden />
-              <span>
-                {t(lang, "navList")} {shoppingList.length}
+              <button
+                type="button"
+                className={view === "store" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
+                onClick={() => setView((v) => (v === "store" ? "scanner" : "store"))}
+                data-testid="nav-store-btn"
+              >
+                <ShoppingBasket size={15} aria-hidden />
+                <span>
+                  {t(lang, "navStore")}
+                  {basket.length > 0 ? ` (${basket.length})` : ""}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={view === "list" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
+                onClick={() => setView((v) => (v === "list" ? "scanner" : "list"))}
+                data-testid="nav-list-btn"
+              >
+                <ListChecks size={15} aria-hidden />
+                <span>
+                  {t(lang, "navList")} {shoppingList.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={view === "week" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
+                onClick={() => setView((v) => (v === "week" ? "scanner" : "week"))}
+                data-testid="nav-week-btn"
+              >
+                <BarChart3 size={15} aria-hidden />
+                <span>{t(lang, "navWeek")}</span>
+              </button>
+
+              <button
+                type="button"
+                className={householdConfigured ? "aisle-nav-btn is-configured" : "aisle-nav-btn"}
+                onClick={() => setProfileOpen(true)}
+                data-testid="nav-profile-btn"
+              >
+                <UserCheck size={15} aria-hidden />
+                <span>
+                  {t(lang, "navHousehold")}
+                  {profileCount > 0 ? ` (${profileCount})` : ""}
+                </span>
+              </button>
+
+              <select
+                className="aisle-lang-select"
+                value={lang}
+                onChange={(e) => setLang(e.target.value as SupportedLang)}
+                aria-label="Language"
+                data-testid="lang-select"
+              >
+                {LANGUAGE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.short} · {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                className="aisle-icon-btn"
+                onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+                title={theme === "light" ? "Dark theme" : "Light theme"}
+                data-testid="theme-toggle-btn"
+              >
+                {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+              </button>
+
+              <span className="aisle-header__status" data-testid="quota-status">
+                {statusLine}
               </span>
-            </button>
-
-            <button
-              type="button"
-              className={view === "week" ? "aisle-nav-btn is-active" : "aisle-nav-btn"}
-              onClick={() => setView((v) => (v === "week" ? "scanner" : "week"))}
-              data-testid="nav-week-btn"
-            >
-              <BarChart3 size={15} aria-hidden />
-              <span>{t(lang, "navWeek")}</span>
-            </button>
-
-            <button
-              type="button"
-              className={householdConfigured ? "aisle-nav-btn is-configured" : "aisle-nav-btn"}
-              onClick={() => setProfileOpen(true)}
-              data-testid="nav-profile-btn"
-            >
-              <UserCheck size={15} aria-hidden />
-              <span>
-                {t(lang, "navHousehold")}
-                {profileCount > 0 ? ` (${profileCount})` : ""}
-              </span>
-            </button>
-
-            <select
-              className="aisle-lang-select"
-              value={lang}
-              onChange={(e) => setLang(e.target.value as SupportedLang)}
-              aria-label="Language"
-              data-testid="lang-select"
-            >
-              {LANGUAGE_OPTIONS.map((opt) => (
-                <option key={opt.code} value={opt.code}>
-                  {opt.short} · {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              className="aisle-icon-btn"
-              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-              title={theme === "light" ? "Dark theme" : "Light theme"}
-              data-testid="theme-toggle-btn"
-            >
-              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-            </button>
-
-            <span className="aisle-header__status" data-testid="quota-status">
-              {statusLine}
-            </span>
-          </nav>
+            </nav>
+          )}
         </header>
 
         {!isOnline && (
@@ -1036,18 +1066,6 @@ export function App() {
                         <span>{comparePickerOpen ? "Scan product to compare" : t(lang, "scanBarcode")}</span>
                       </button>
 
-                      {!comparePickerOpen && (
-                        <button
-                          type="button"
-                          className="aisle-btn-secondary aisle-store-btn"
-                          onClick={() => setView("store")}
-                          data-testid="store-mode-btn"
-                        >
-                          <ShoppingBasket size={18} aria-hidden />
-                          <span>{t(lang, "storeMode")}</span>
-                        </button>
-                      )}
-
                       <form className="aisle-search-form" onSubmit={handleLookupSubmit}>
                         <input
                           type="search"
@@ -1068,19 +1086,33 @@ export function App() {
                         </button>
                       </form>
 
-                      <button
-                        type="button"
-                        className="aisle-btn-ghost aisle-photo-btn"
-                        onClick={() => {
-                          setNotFoundQuery(null);
-                          setProductError(null);
-                          setOcrPanelOpen((v) => !v);
-                        }}
-                        data-testid="open-ocr-btn"
-                      >
-                        <Camera size={18} aria-hidden />
-                        <span>{t(lang, "photoLabel")}</span>
-                      </button>
+                      <div className="aisle-finder__secondary">
+                        {!comparePickerOpen && (
+                          <button
+                            type="button"
+                            className="aisle-btn-secondary aisle-store-btn"
+                            onClick={() => setView("store")}
+                            data-testid="store-mode-btn"
+                          >
+                            <ShoppingBasket size={17} aria-hidden />
+                            <span>{t(lang, "storeMode")}</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          className="aisle-btn-ghost aisle-photo-btn"
+                          onClick={() => {
+                            setNotFoundQuery(null);
+                            setProductError(null);
+                            setOcrPanelOpen((v) => !v);
+                          }}
+                          data-testid="open-ocr-btn"
+                        >
+                          <Camera size={17} aria-hidden />
+                          <span>{t(lang, "photoLabel")}</span>
+                        </button>
+                      </div>
                     </div>
 
                     {!comparePickerOpen && (
@@ -1583,12 +1615,165 @@ export function App() {
           </a>{" "}
           (ODbL). {t(lang, "footerNote")}
         </footer>
+
+        {isMobile && !cookModeTarget && (
+          <nav className="aisle-bottom-tabs" aria-label="App navigation" data-testid="mobile-tab-bar">
+            <button
+              type="button"
+              className={view === "scanner" ? "aisle-tab-btn is-active" : "aisle-tab-btn"}
+              onClick={() => {
+                setMoreOpen(false);
+                setView("scanner");
+              }}
+              data-testid="nav-home-btn"
+            >
+              <Home size={19} aria-hidden />
+              <span>Home</span>
+            </button>
+
+            <button
+              type="button"
+              className={view === "store" ? "aisle-tab-btn is-active" : "aisle-tab-btn"}
+              onClick={() => {
+                setMoreOpen(false);
+                setView("store");
+              }}
+              data-testid="nav-store-btn"
+            >
+              <ShoppingBasket size={19} aria-hidden />
+              <span>
+                {t(lang, "navStore")}
+                {basket.length > 0 ? ` (${basket.length})` : ""}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={view === "meal" ? "aisle-tab-btn is-active" : "aisle-tab-btn"}
+              onClick={() => {
+                setMoreOpen(false);
+                setView("meal");
+              }}
+              data-testid="nav-meal-btn"
+            >
+              <UtensilsCrossed size={19} aria-hidden />
+              <span>{t(lang, "navMeal")}</span>
+            </button>
+
+            <button
+              type="button"
+              className={view === "list" ? "aisle-tab-btn is-active" : "aisle-tab-btn"}
+              onClick={() => {
+                setMoreOpen(false);
+                setView("list");
+              }}
+              data-testid="nav-list-btn"
+            >
+              <ListChecks size={19} aria-hidden />
+              <span>
+                {t(lang, "navList")} {shoppingList.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={householdConfigured ? "aisle-tab-btn is-configured" : "aisle-tab-btn"}
+              onClick={() => {
+                setMoreOpen(false);
+                setProfileOpen(true);
+              }}
+              data-testid="nav-profile-btn"
+            >
+              <UserCheck size={19} aria-hidden />
+              <span>
+                {t(lang, "navHousehold")}
+                {profileCount > 0 ? ` (${profileCount})` : ""}
+              </span>
+            </button>
+          </nav>
+        )}
       </div>
 
       {toast && (
         <div className="aisle-toast" role="status" data-testid="aisle-toast">
           <Check size={16} aria-hidden />
           <span>{toast}</span>
+        </div>
+      )}
+
+      {isMobile && moreOpen && (
+        <div
+          className="aisle-modal-backdrop aisle-more-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="More options"
+          data-testid="more-sheet"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMoreOpen(false);
+          }}
+        >
+          <div className="aisle-more-sheet">
+            <div className="aisle-more-sheet__head">
+              <h2 className="aisle-more-sheet__title">More</h2>
+              <button
+                type="button"
+                className="aisle-icon-btn"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close menu"
+                data-testid="more-sheet-close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="aisle-more-sheet__body">
+              <button
+                type="button"
+                className={view === "week" ? "aisle-more-row is-active" : "aisle-more-row"}
+                onClick={() => {
+                  setView("week");
+                  setMoreOpen(false);
+                }}
+                data-testid="nav-week-btn"
+              >
+                <BarChart3 size={18} aria-hidden />
+                <span>{t(lang, "navWeek")}</span>
+              </button>
+
+              <div className="aisle-more-row aisle-more-row--control">
+                <label htmlFor="mobile-lang-select" className="aisle-more-row__label">
+                  Language
+                </label>
+                <select
+                  id="mobile-lang-select"
+                  className="aisle-lang-select"
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value as SupportedLang)}
+                  aria-label="Language"
+                  data-testid="lang-select"
+                >
+                  {LANGUAGE_OPTIONS.map((opt) => (
+                    <option key={opt.code} value={opt.code}>
+                      {opt.short} · {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                className="aisle-more-row"
+                onClick={() => setTheme((cur) => (cur === "light" ? "dark" : "light"))}
+                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+                data-testid="theme-toggle-btn"
+              >
+                {theme === "light" ? <Moon size={18} aria-hidden /> : <Sun size={18} aria-hidden />}
+                <span>{theme === "light" ? "Dark theme" : "Light theme"}</span>
+              </button>
+
+              <div className="aisle-more-status">{statusLine}</div>
+            </div>
+          </div>
         </div>
       )}
 

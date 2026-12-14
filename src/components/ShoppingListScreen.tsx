@@ -11,38 +11,6 @@ import { PersonCheckChips } from "./PersonCheckChips";
 import { ProductThumb } from "./ProductThumb";
 import { ProfileStrip } from "./ProfileStrip";
 
-function ReceiptZigZagEdge() {
-  const teeth = 21;
-  const width = 420;
-  const step = width / teeth;
-  const points: string[] = ["0,0"];
-  for (let i = 0; i < teeth; i++) {
-    const xMid = i * step + step / 2;
-    const xEnd = (i + 1) * step;
-    points.push(`${xMid.toFixed(1)},13`, `${xEnd.toFixed(1)},0`);
-  }
-  const strokePoints = points.join(" ");
-  const fillPoints = `0,0 ${strokePoints} ${width},0`;
-
-  return (
-    <svg
-      className="aisle-receipt__edge"
-      viewBox={`0 0 ${width} 16`}
-      preserveAspectRatio="none"
-      aria-hidden
-    >
-      <polygon points={fillPoints} fill="var(--paper)" />
-      <polyline
-        points={strokePoints}
-        fill="none"
-        stroke="var(--ink)"
-        strokeWidth="3"
-        strokeLinejoin="miter"
-      />
-    </svg>
-  );
-}
-
 export function ShoppingListScreen({
   items,
   profile,
@@ -258,7 +226,6 @@ export function ShoppingListScreen({
             </>
           )}
         </div>
-        <ReceiptZigZagEdge />
       </div>
     </section>
   );

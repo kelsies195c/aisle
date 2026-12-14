@@ -1,34 +1,162 @@
-/* Aisle supermarket-label tokens — single source of truth */
+/* Aisle — Direction D: Fresh + colour blocks tokens */
 
 :root {
-  --paper: #FFFFFF;
-  --shelf: #EDEDE8;
-  --ink: #000000;
-  --tag: #FFD60A;
-  --alert: #E1061B;
-  --clear: #00843D;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f7f8f7;
+  --border: #ececec;
+  --border-strong: #d4d8d5;
+  --text: #161817;
+  --text-secondary: #59605b;
+  --text-muted: #6c746e;
+
+  /* Legacy aliases mapped to Direction D calm base */
+  --paper: var(--surface);
+  --shelf: var(--bg);
+  --ink: var(--text);
+
+  /* Saturated answer colour families (AA contrast with #ffffff) */
+  --verdict-red: #d1383d;
+  --verdict-red-deep: #ad262b;
+  --verdict-red-ink: #8f1c20;
+  --verdict-red-soft: rgba(209, 56, 61, 0.12);
+
+  --swap-green: #288050;
+  --swap-green-deep: #1b5e39;
+  --swap-green-ink: #14472b;
+  --swap-green-soft: rgba(40, 128, 80, 0.12);
+
+  --compare-blue: #2a64d8;
+  --compare-blue-deep: #1e4fb5;
+  --compare-blue-ink: #163b8a;
+  --compare-blue-soft: rgba(42, 100, 216, 0.12);
+
+  --meal-orange: #bd520b;
+  --meal-orange-deep: #993f06;
+  --meal-orange-ink: #783003;
+  --meal-orange-soft: rgba(189, 82, 11, 0.14);
+
+  --info-violet: #6e49c9;
+  --info-violet-deep: #5434a6;
+  --info-violet-ink: #3f2582;
+  --info-violet-soft: rgba(110, 73, 201, 0.12);
+
+  --alert: var(--verdict-red);
+  --clear: var(--swap-green);
+  --tag: #f7f8f7;
 
   /* Official Nutri-Score A-E colours (badges only) */
   --ns-a: #038141;
-  --ns-b: #85BB2F;
-  --ns-c: #FECB02;
-  --ns-d: #EE8100;
-  --ns-e: #E63E11;
+  --ns-b: #85bb2f;
+  --ns-c: #fecb02;
+  --ns-d: #ee8100;
+  --ns-e: #e63e11;
 
-  /* Typography */
-  --font-sans: "Archivo Variable", sans-serif;
+  /* Active answer-block defaults (neutral while first tokens stream) */
+  --block-bg: var(--surface);
+  --block-deep: var(--surface-subtle);
+  --block-ink: var(--text);
+  --block-soft: var(--surface-subtle);
+  --block-fg: var(--text);
+  --block-border: var(--border);
+
+  /* Radii & Typography */
+  --radius-card: 22px;
+  --radius-block: 24px;
+  --radius-inner: 18px;
+  --radius-pill: 999px;
+
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
   --text-13: 13px;
-  --text-16: 16px;
+  --text-16: 15px;
   --text-20: 20px;
   --text-28: 28px;
-  --text-44: 44px;
-  --text-72: 72px;
 }
 
 [data-theme="dark"] {
-  --paper: #161616;
-  --shelf: #0C0C0C;
-  --ink: #F4F4F0;
+  --bg: #121413;
+  --surface: #1b1e1c;
+  --surface-subtle: #232724;
+  --border: #2a2e2c;
+  --border-strong: #3b413e;
+  --text: #f2f4f2;
+  --text-secondary: #b0b7b2;
+  --text-muted: #8a918c;
+
+  --paper: var(--surface);
+  --shelf: var(--bg);
+  --ink: var(--text);
+  --tag: var(--surface-subtle);
+
+  --verdict-red: #b32d32;
+  --verdict-red-deep: #8e1f23;
+  --verdict-red-ink: #701317;
+  --verdict-red-soft: rgba(229, 90, 95, 0.18);
+
+  --swap-green: #216b43;
+  --swap-green-deep: #164f30;
+  --swap-green-ink: #113d25;
+  --swap-green-soft: rgba(68, 179, 117, 0.18);
+
+  --compare-blue: #2253b8;
+  --compare-blue-deep: #183e8f;
+  --compare-blue-ink: #122f6e;
+  --compare-blue-soft: rgba(92, 146, 255, 0.18);
+
+  --meal-orange: #a64608;
+  --meal-orange-deep: #823505;
+  --meal-orange-ink: #662803;
+  --meal-orange-soft: rgba(240, 140, 62, 0.18);
+
+  --info-violet: #5b3ba8;
+  --info-violet-deep: #452a86;
+  --info-violet-ink: #341f69;
+  --info-violet-soft: rgba(162, 134, 242, 0.18);
+}
+
+[data-answer-tone="red"] {
+  --block-bg: var(--verdict-red);
+  --block-deep: var(--verdict-red-deep);
+  --block-ink: var(--verdict-red-ink);
+  --block-soft: var(--verdict-red-soft);
+  --block-fg: #ffffff;
+  --block-border: transparent;
+}
+
+[data-answer-tone="green"] {
+  --block-bg: var(--swap-green);
+  --block-deep: var(--swap-green-deep);
+  --block-ink: var(--swap-green-ink);
+  --block-soft: var(--swap-green-soft);
+  --block-fg: #ffffff;
+  --block-border: transparent;
+}
+
+[data-answer-tone="blue"] {
+  --block-bg: var(--compare-blue);
+  --block-deep: var(--compare-blue-deep);
+  --block-ink: var(--compare-blue-ink);
+  --block-soft: var(--compare-blue-soft);
+  --block-fg: #ffffff;
+  --block-border: transparent;
+}
+
+[data-answer-tone="orange"] {
+  --block-bg: var(--meal-orange);
+  --block-deep: var(--meal-orange-deep);
+  --block-ink: var(--meal-orange-ink);
+  --block-soft: var(--meal-orange-soft);
+  --block-fg: #ffffff;
+  --block-border: transparent;
+}
+
+[data-answer-tone="violet"] {
+  --block-bg: var(--info-violet);
+  --block-deep: var(--info-violet-deep);
+  --block-ink: var(--info-violet-ink);
+  --block-soft: var(--info-violet-soft);
+  --block-fg: #ffffff;
+  --block-border: transparent;
 }

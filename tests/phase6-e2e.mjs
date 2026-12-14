@@ -51,6 +51,23 @@ function startPreviewServer() {
   });
 }
 
+async function waitForVisibleImages(page) {
+  await page.evaluate(async () => {
+    const imgs = Array.from(document.querySelectorAll("img"));
+    await Promise.all(
+      imgs.map((img) => {
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+        return new Promise((res) => {
+          const t = setTimeout(res, 5000);
+          img.addEventListener("load", () => { clearTimeout(t); res(); }, { once: true });
+          img.addEventListener("error", () => { clearTimeout(t); res(); }, { once: true });
+        });
+      }),
+    );
+  });
+  await page.waitForTimeout(180);
+}
+
 const executablePath =
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
   ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
@@ -222,7 +239,8 @@ try {
   }
   await page.getByTestId("cook-exit-btn").click();
 
-  // 4. Weekly report ("This week") + Ideas button
+  // 4. Weekly report ("This week") + Ideas button (via mobile More sheet at 390px)
+  await page.getByTestId("more-menu-btn").click();
   await page.getByTestId("nav-week-btn").click();
   await page.getByTestId("weekly-report-screen").waitFor({ state: "visible" });
   const scannedVal = await page.getByTestId("weekly-metric-scanned").innerText();
@@ -241,8 +259,10 @@ try {
   await page.getByTestId("theme-toggle-btn").click();
   await page.setViewportSize({ width: 390, height: 844 });
 
-  // 5. Turkish language answer
+  // 5. Turkish language answer (select language via mobile More sheet at 390px)
+  await page.getByTestId("more-menu-btn").click();
   await page.getByTestId("lang-select").selectOption("tr");
+  await page.getByTestId("more-sheet-close").click();
   await page.getByRole("button", { name: "Back to home" }).click();
   await page.getByTestId("demo-3017620422003").click();
   await page.getByTestId("product-card-A").waitFor({ state: "visible" });
@@ -254,10 +274,11 @@ try {
   }
 
   await page.waitForTimeout(200);
+  await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-turkish-answer-390-light.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.getByTestId("theme-toggle-btn").click();
-  await page.waitForTimeout(120);
+  await waitForVisibleImages(page);
   await page.screenshot({ path: resolve(SHOTS_DIR, "p6-turkish-answer-1280-dark.png"), fullPage: true });
 
   // Check zero horizontal overflow at 1280 & 390

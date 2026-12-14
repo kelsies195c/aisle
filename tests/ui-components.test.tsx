@@ -7,11 +7,12 @@ import { PersonCheckChips } from "../src/components/PersonCheckChips";
 import { OpenUiSourcePanel, tokenizeOpenUiLine } from "../src/components/openui/OpenUiSourcePanel";
 import { BasketTableView, PeopleMatrixView, VerdictView } from "../src/components/openui/AisleComponents";
 import { AisleRuntimeProvider } from "../src/lib/aisle-context";
+import { answerTheme, formatAnswerHeadline } from "../src/lib/answer-theme";
 import { library } from "../src/lib/library";
 import { createPerson } from "../src/lib/profile";
 
-describe("Phase 3 UI components", () => {
-  it("renders Verdict without repeating the status tag and keeps check-the-pack note at bottom", () => {
+describe("Phase 3 & 7 UI components", () => {
+  it("renders Verdict in sentence case without repeating status tag and keeps check-the-pack note at bottom", () => {
     render(
       <VerdictView
         status="contains"
@@ -21,11 +22,11 @@ describe("Phase 3 UI components", () => {
     );
 
     const verdict = screen.getByTestId("aisle-verdict");
-    expect(verdict.textContent).toContain("CONTAINS HAZELNUT");
+    expect(verdict.textContent).toContain("Contains hazelnut");
     expect(verdict.textContent).toContain("Ingredients list HAZELNUTS (13%)");
     expect(screen.getByTestId("verdict-note").textContent).toBe("Check the pack; labels change.");
-    // Only one occurrence of CONTAINS (in the headline, no redundant pill tag above it)
-    expect(verdict.textContent?.match(/CONTAINS/g)?.length).toBe(1);
+    // Only one occurrence of Contains (in the headline, no redundant pill tag above it)
+    expect(verdict.textContent?.match(/contains/gi)?.length).toBe(1);
   });
 
   it("renders lazy-loaded ProductThumb and falls back to category/initials placeholder when missing or errored", () => {
@@ -69,7 +70,7 @@ describe("Phase 3 UI components", () => {
       />,
     );
 
-    expect(screen.getByTestId("building-screen-label").textContent).toContain("Printing, 2 parts so far");
+    expect(screen.getByTestId("building-screen-label").textContent).toContain("Building live with OpenUI, 2 components so far");
     expect(screen.getByTestId("openui-component-count").textContent).toContain("2");
     expect(screen.getByTestId("view-openui-toggle").getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByTestId("openui-source-panel").getAttribute("aria-hidden")).toBe("true");
@@ -168,5 +169,23 @@ describe("Phase 3 UI components", () => {
     expect(screen.getByTestId("aisle-basket-table").textContent).toContain("Contains: HAZELNUTS");
     expect(screen.getByTestId("aisle-people-matrix").textContent).toContain("✗ Contains");
     expect(screen.getByTestId("aisle-people-matrix").textContent).toContain("✓ OK");
+  });
+
+  it("maps OpenUI programs to Direction D colour themes and splits long headlines into clause + subtitle", () => {
+    expect(answerTheme('root = Stack([v])\nv = Verdict("contains", "CONTAINS HAZELNUT", [])').tone).toBe("red");
+    expect(answerTheme('root = Stack([v])\nv = Verdict("clear", "No nuts listed", [])').tone).toBe("green");
+    expect(answerTheme('root = Stack([v, t])\nv = Verdict("info", "Compare", [])\nt = NutrientCompare(["A", "B"], [])').tone).toBe("blue");
+    expect(answerTheme('root = Stack([p])\np = MealPlan("Dinner", [], "Note")').tone).toBe("orange");
+    expect(answerTheme('root = Stack([a])\na = AdditiveCard("E471", "Mono", "Emulsifier", "Notes")').tone).toBe("violet");
+    expect(answerTheme('root = Stack([b])\nb = BasketTable(["Nuts"], [r1])\nr1 = BasketRow("Oat Drink", ["Clear"])').tone).toBe("green");
+    expect(answerTheme('root = Stack([b])\nb = BasketTable(["Nuts"], [r1])\nr1 = BasketRow("Nutella", ["Contains: nuts"])').tone).toBe("red");
+
+    const split = formatAnswerHeadline("Contains hazelnut and milk — check the full label carefully");
+    expect(split.headline).toBe("Contains hazelnut and milk");
+    expect(split.subtitle).toBe("Check the full label carefully");
+
+    const short = formatAnswerHeadline("56.3 g SUGAR PER 100 g");
+    expect(short.headline).toBe("56.3 g sugar per 100 g");
+    expect(short.subtitle).toBeNull();
   });
 });

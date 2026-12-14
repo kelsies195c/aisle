@@ -3,6 +3,7 @@ import { Renderer } from "@openuidev/react-lang";
 import type { ParseResult } from "@openuidev/lang-core";
 import { ArrowLeft, Check, Loader2, ShieldAlert, ShoppingBasket, Sparkles, Trash2, X } from "lucide-react";
 import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-context";
+import { answerTheme } from "../lib/answer-theme";
 import { askAisle } from "../lib/ask-client";
 import { playScanFeedback, processBasketScan, type BasketItem } from "../lib/basket";
 import { library } from "../lib/library";
@@ -295,21 +296,16 @@ export function StoreModeScreen({
           )}
 
           {(checkingBasket || basketProgram) && (
-            <section className="aisle-answer-screen" aria-live="polite" data-testid="basket-answer-screen">
+            <section
+              className="aisle-answer-screen"
+              aria-live="polite"
+              data-testid="basket-answer-screen"
+              data-answer-tone={answerTheme(basketProgram).tone}
+            >
               <div className="aisle-answer-screen__head">
                 <span className="aisle-answer-screen__q">
                   Basket check ({basket.length} {basket.length === 1 ? "item" : "items"})
                 </span>
-                <OpenUiStatusBar
-                  isStreaming={checkingBasket}
-                  statementCount={basketParseResult?.meta.statementCount ?? 0}
-                  answerSource={basketSource}
-                  sourceNote={basketNote}
-                  elapsedSec={basketElapsed}
-                  modelName={modelName}
-                  open={openUiOpen}
-                  onToggle={() => setOpenUiOpen((v) => !v)}
-                />
               </div>
               <div className="aisle-answer-screen__body">
                 {checkingBasket && !basketProgram.trim() ? (
@@ -328,6 +324,18 @@ export function StoreModeScreen({
                     />
                   </AisleRuntimeProvider>
                 )}
+              </div>
+              <div className="aisle-answer-screen__foot">
+                <OpenUiStatusBar
+                  isStreaming={checkingBasket}
+                  statementCount={basketParseResult?.meta.statementCount ?? 0}
+                  answerSource={basketSource}
+                  sourceNote={basketNote}
+                  elapsedSec={basketElapsed}
+                  modelName={modelName}
+                  open={openUiOpen}
+                  onToggle={() => setOpenUiOpen((v) => !v)}
+                />
               </div>
             </section>
           )}
