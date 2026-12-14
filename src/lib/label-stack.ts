@@ -12,6 +12,8 @@ export interface PrintedLabel {
   elapsedSec: number | null;
   modelName?: string | null;
   createdAt: number;
+  /** Tag flashed on answers built on this device (0 model calls). */
+  instant?: string | null;
 }
 
 export const MAX_VISIBLE_STACK = 4;

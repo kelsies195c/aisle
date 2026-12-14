@@ -83,13 +83,15 @@ export const CompareRow = defineComponent({
 export const NutrientCompare = defineComponent({
   name: "NutrientCompare",
   description:
-    "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked.",
+    "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked. Optional third argument is a reactive $row string (e.g. $row = \"\"): tapping a row sets it and highlights that row's winning product card.",
   props: z.object({
     products: z.array(z.string()),
     rows: z.array(CompareRow.ref),
+    selected: reactive(z.string()).optional(),
   }),
   component: ({ props }) => (
     <NutrientCompareView
+      selectedProp={props.selected}
       products={strs(props.products)}
       rows={(Array.isArray(props.rows) ? props.rows : []) as Array<{ props?: CompareRowInput } | CompareRowInput>}
     />
@@ -112,11 +114,12 @@ export const FilterChips = defineComponent({
 export const ProductList = defineComponent({
   name: "ProductList",
   description:
-    'Ranked list of similar products bound directly to a Query("similar", ...) result. Pass the Query variable directly (e.g. ProductList(q)).',
+    'Ranked list of similar products bound directly to a Query("similar", ...) result. Pass the Query variable directly (e.g. ProductList(q)). Optional second argument is a reactive $picked string (comma-separated barcodes) bound to the per-row Compare checkboxes; picking two opens a local side-by-side compare.',
   props: z.object({
     query: z.any(),
+    picked: reactive(z.string()).optional(),
   }),
-  component: ({ props }) => <ProductListView query={props.query} />,
+  component: ({ props }) => <ProductListView query={props.query} pickedProp={props.picked} />,
 });
 
 export const AdditiveCard = defineComponent({

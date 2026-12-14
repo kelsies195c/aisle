@@ -1,5 +1,6 @@
 import { lookupAdditive } from "./additives";
 import { fetchProductByBarcode, fetchSimilarProducts } from "./off";
+import { buildCompareRows } from "./touch";
 import { categoryToAisle, type AddToListInput } from "./shopping-list";
 
 export interface ToolStats {
@@ -33,6 +34,16 @@ export function makeAisleToolProvider(
       const sortBy = typeof args.sortBy === "string" ? args.sortBy : "sugars_asc";
       const filters = args.filters ?? "";
       return fetchSimilarProducts({ category, sortBy, filters }, fetchImpl);
+    },
+    /** Local side-by-side of two barcodes (0 model calls): returns names and CompareRow-shaped rows. */
+    compare: async (args: Record<string, unknown>) => {
+      onToolCall?.("compare");
+      const raw = Array.isArray(args.codes) ? args.codes.map(String) : String(args.codes ?? "").split(",");
+      const codes = raw.map((c) => c.trim()).filter(Boolean).slice(0, 2);
+      if (codes.length < 2) return { names: [], rows: [] };
+      const [a, b] = await Promise.all(codes.map((c) => fetchProductByBarcode(c, fetchImpl)));
+      if (!a || !b) return { names: [], rows: [] };
+      return buildCompareRows(a, b);
     },
     additive: async (args: Record<string, unknown>) => {
       onToolCall?.("additive");

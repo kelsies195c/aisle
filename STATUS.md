@@ -4,6 +4,15 @@ Honest inventory of Phase 1 through Phase 6 capabilities.
 
 ## What works
 
+- **Phase 9 (touch, not chat):** everything on the label is a question, answered with 0 model calls.
+  - **Touch the label:** ingredient words (dotted underline; additives open AdditiveCard, others a short "what it is / who it affects" card), traffic-light pills with chevron (same-category list sorted by that nutrient), Nutri-Score letter (A/B list), allergen pills (household verdict). Programs are built in `src/lib/instant.ts` and rendered by the same OpenUI components; a flash tag "0 model calls, from Open Food Facts / your label" shows on each.
+  - **Touch a person:** person chips re-render the answer area from that person's view (matched words highlighted, "pick instead" list filtered with `safe:`/`diet:`/`avoid:` filters on the `similar` Query); "Everyone" returns to the household matrix.
+  - **Drag and toggle:** portion slider (OFF serving, else 15 g spreads / 30 g other) rescales values live, sugar as teaspoon icons; "My goals" toggles (localStorage, header strip and Household sheet) re-sort/filter ProductList and the swap sheet with a "sorted by your goals" tag.
+  - **Swipe in store mode:** pointer-event swipe card (right = Got it, left = Swap sheet), buttons and arrow keys as fallback; threshold logic in `swipeDecision`.
+  - **Play with answers:** NutrientCompare row tap (reactive `$row`) outlines the winner card and dims the other; ProductList per-row Compare checkboxes (reactive `$picked`), two picks build a local compare (`buildCompareRows`, also a `compare` host tool).
+  - **Session counter** in More: "Model calls N · Instant answers M".
+  - Not covered by goals: model-generated weekly SwapIdea cards. Tests: `tests/touch.test.ts`, `tests/touch-e2e.mjs` (shots `docs/shots/p9-*`).
+
 - **Phase 8 (instant content, fewer empty states):**
   - **At a glance panel** (`AtAGlance`) on every opened product, no model call: FSA traffic lights per 100 g (thresholds in `src/lib/glance.ts`, unit-tested), ingredients with household allergens highlighted and listed, additive pills (tap asks "What is E322?"), one-line Nutri-Score and NOVA notes, and an inline household check. Answers appear above it.
   - **Home:** "Try asking" row of 5 colour cards (recorded answers, plus meal mode), Recent scans, "This week" summary card, new one-line intro. Demo shelf photos are now bundled in `public/demo/` (remote URL second, tinted initials last).

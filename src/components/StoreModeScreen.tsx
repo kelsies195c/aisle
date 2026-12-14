@@ -6,11 +6,13 @@ import { AisleRuntimeProvider, type AisleRuntimeValue } from "../lib/aisle-conte
 import { answerTheme } from "../lib/answer-theme";
 import { askAisle } from "../lib/ask-client";
 import { playScanFeedback, processBasketScan, type BasketItem } from "../lib/basket";
+import { SwipeDecideCard } from "./SwipeDecideCard";
+import { SwapModal } from "./SwapModal";
 import { library } from "../lib/library";
-import { tickMealAndCheckEaters, type ActiveMealPlan, type MealScanWarning } from "../lib/meal";
+import { fuzzyMatchIngredient, tickMealAndCheckEaters, type ActiveMealPlan, type MealScanWarning } from "../lib/meal";
 import { DEMO_PRODUCTS, fetchProductByBarcode, type ProductSummary } from "../lib/off";
-import { trimProfileForModel, type HouseholdProfile } from "../lib/profile";
-import type { ShoppingListItem } from "../lib/shopping-list";
+import { matchProductAgainstProfile, trimProfileForModel, type HouseholdProfile } from "../lib/profile";
+import { tickOffShoppingItemByCode, type ShoppingListItem } from "../lib/shopping-list";
 import { CameraViewfinder } from "./BarcodeScanner";
 import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
 import { PersonCheckChips } from "./PersonCheckChips";
@@ -55,6 +57,9 @@ export function StoreModeScreen({
   const [latestItem, setLatestItem] = useState<BasketItem | null>(basket[0] ?? null);
   const [mealWarnings, setMealWarnings] = useState<MealScanWarning[]>([]);
   const [latestMealTick, setLatestMealTick] = useState<string | null>(null);
+
+  const [decided, setDecided] = useState<Record<string, "got" | "swap">>({});
+  const [swapFor, setSwapFor] = useState<ProductSummary | null>(null);
 
   const [checkingBasket, setCheckingBasket] = useState(false);
   const [basketProgram, setBasketProgram] = useState("");
@@ -155,6 +160,42 @@ export function StoreModeScreen({
     }
   };
 
+  const handleDecide = (item: BasketItem, d: "got" | "swap") => {
+    if (swapFor) return;
+    runtimeValue.noteInstant?.();
+    if (d === "swap") {
+      setSwapFor(item.product);
+      return;
+    }
+    // Got it: keep it in the basket and tick it off the list.
+    const tick = tickOffShoppingItemByCode(shoppingList, item.product, fuzzyMatchIngredient);
+    if (tick.tickedOff) setShoppingList(tick.items);
+    const entry: BasketItem = { ...item, tickedOffList: item.tickedOffList || tick.tickedOff };
+    setBasket((prev) => [entry, ...prev.filter((b) => b.id !== item.id)]);
+    setLatestItem(entry);
+    setDecided((prev) => ({ ...prev, [item.id]: "got" }));
+    onToast(`Got it: ${item.product.name}${entry.tickedOffList ? ", ticked off your list" : ""}`);
+  };
+
+  const handleSwapPicked = (candidate: ProductSummary) => {
+    const old = swapFor;
+    if (!old) return;
+    const match = matchProductAgainstProfile(candidate, profile);
+    const entry: BasketItem = {
+      id: candidate.code,
+      product: candidate,
+      status: match.status,
+      headline: match.headline,
+      tickedOffList: false,
+      scannedAt: Date.now(),
+    };
+    setBasket((prev) => [entry, ...prev.filter((b) => b.id !== old.code && b.id !== candidate.code)]);
+    setLatestItem(entry);
+    setDecided((prev) => ({ ...prev, [candidate.code]: "got" }));
+    setSwapFor(null);
+    onToast(`Swapped ${old.name} for ${candidate.name}`);
+  };
+
   const removeBasketItem = (id: string) => {
     setBasket((prev) => prev.filter((b) => b.id !== id));
     if (latestItem?.id === id) setLatestItem(null);
@@ -251,7 +292,8 @@ export function StoreModeScreen({
             </div>
           )}
 
-          {latestItem && (
+{latestItem && (
+            <SwipeDecideCard decided={decided[latestItem.id] ?? null} onDecide={(d) => handleDecide(latestItem, d)}>
             <div
               key={`${latestItem.id}-${latestItem.scannedAt}`}
               className="aisle-store-latest aisle-reveal"
@@ -293,6 +335,7 @@ export function StoreModeScreen({
               <div className="aisle-store-latest__status">{latestItem.headline}</div>
               <PersonCheckChips people={profile.people} product={latestItem.product} compact />
             </div>
+            </SwipeDecideCard>
           )}
 
           {(checkingBasket || basketProgram) && (
@@ -394,6 +437,15 @@ export function StoreModeScreen({
           </div>
         )}
       </div>
+
+      <SwapModal
+        open={Boolean(swapFor)}
+        current={swapFor}
+        profile={profile}
+        goals={runtimeValue.goals ?? []}
+        onSwap={handleSwapPicked}
+        onClose={() => setSwapFor(null)}
+      />
     </section>
   );
 }

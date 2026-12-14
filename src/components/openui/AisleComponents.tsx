@@ -40,6 +40,15 @@ import { EMPTY_PROFILE, EU_ALLERGENS } from "../../lib/profile";
 import { NovaBadgeSvg, NutriScoreSvg } from "../NutriNovaBadges";
 import { ProductThumb } from "../ProductThumb";
 import { SwapComparisonCard } from "../SwapModal";
+import { fetchProductByBarcode } from "../../lib/off";
+import {
+  applyGoals,
+  buildCompareRows,
+  fromSimilarItem,
+  ingredientTokens,
+  type ComparableProduct,
+  type IngredientToken,
+} from "../../lib/touch";
 
 // ─── Verdict ─────────────────────────────────────────────────────────────────
 
@@ -156,11 +165,20 @@ export function findAllergenWords(text: string): string[] {
   return Array.from(found);
 }
 
-export function renderHighlightedIngredients(text: string, terms: string[]) {
+export function renderHighlightedIngredients(
+  text: string,
+  terms: string[],
+  onToken?: (token: IngredientToken) => void,
+) {
   if (!text) return null;
   const n = text.length;
   const isMark = new Uint8Array(n);
   const isAllergen = new Uint8Array(n);
+  const tokenAt = new Int16Array(n).fill(-1);
+  const tokens = onToken ? ingredientTokens(text) : [];
+  tokens.forEach((tk, idx) => {
+    for (let i = tk.start; i < tk.end; i++) tokenAt[i] = idx;
+  });
 
   if (terms.length > 0) {
     const re = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
@@ -177,20 +195,26 @@ export function renderHighlightedIngredients(text: string, terms: string[]) {
     for (let i = start; i < end; i++) isAllergen[i] = 1;
   }
 
-  const out: Array<{ text: string; mark: boolean; allergen: boolean }> = [];
+  const out: Array<{ text: string; mark: boolean; allergen: boolean; tok: number }> = [];
   let runStart = 0;
   for (let i = 1; i <= n; i++) {
-    if (i === n || isMark[i] !== isMark[runStart] || isAllergen[i] !== isAllergen[runStart]) {
+    if (
+      i === n ||
+      isMark[i] !== isMark[runStart] ||
+      isAllergen[i] !== isAllergen[runStart] ||
+      tokenAt[i] !== tokenAt[runStart]
+    ) {
       out.push({
         text: text.slice(runStart, i),
         mark: isMark[runStart] === 1,
         allergen: isAllergen[runStart] === 1,
+        tok: tokenAt[runStart],
       });
       runStart = i;
     }
   }
 
-  return out.map((part, i) => {
+  const nodes = out.map((part, i) => {
     if (part.mark) {
       return (
         <mark
@@ -214,10 +238,48 @@ export function renderHighlightedIngredients(text: string, terms: string[]) {
     }
     return <React.Fragment key={i}>{part.text}</React.Fragment>;
   });
+
+  if (!onToken) return nodes;
+
+  // Wrap each token's parts in one tappable element.
+  const grouped: React.ReactNode[] = [];
+  let i = 0;
+  while (i < out.length) {
+    const tok = out[i].tok;
+    if (tok < 0) {
+      grouped.push(nodes[i]);
+      i++;
+      continue;
+    }
+    const group: React.ReactNode[] = [];
+    while (i < out.length && out[i].tok === tok) group.push(nodes[i++]);
+    const token = tokens[tok];
+    grouped.push(
+      <span
+        key={`t${tok}-${i}`}
+        role="button"
+        tabIndex={0}
+        className="aisle-ingredient-token"
+        data-testid="ingredient-token"
+        data-token={token.label}
+        aria-label={`What is ${token.label}?`}
+        onClick={() => onToken(token)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onToken(token);
+          }
+        }}
+      >
+        {group}
+      </span>,
+    );
+  }
+  return grouped;
 }
 
 export function IngredientTextView({ text, highlight }: { text: string; highlight: string[] }) {
-  const { lang = "en", liveEnabled = false } = useAisleRuntime();
+  const { lang = "en", liveEnabled = false, onIngredientTap } = useAisleRuntime();
   const [showTranslated, setShowTranslated] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [translatedCache, setTranslatedCache] = useState<{ key: string; text: string } | null>(null);
@@ -298,7 +360,7 @@ export function IngredientTextView({ text, highlight }: { text: string; highligh
         )}
         <p className="aisle-ingredients__body">
           {text ? (
-            renderHighlightedIngredients(text, baseTerms)
+            renderHighlightedIngredients(text, baseTerms, onIngredientTap)
           ) : (
             <span className="aisle-muted">No ingredients text listed on Open Food Facts.</span>
           )}
@@ -322,11 +384,20 @@ const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boo
 export function NutrientCompareView({
   products,
   rows,
+  selectedProp,
+  local = false,
 }: {
   products: string[];
   rows: Array<{ props?: CompareRowInput } | CompareRowInput>;
+  selectedProp?: unknown;
+  /** Locally built compare inside a list: does not dim the page's product cards. */
+  local?: boolean;
 }) {
-  const { products: activeProducts } = useAisleRuntime();
+  const { products: activeProducts, onHighlightProduct: runtimeHighlight } = useAisleRuntime();
+  const onHighlightProduct = local ? undefined : runtimeHighlight;
+  // Reactive: a model-written $row binds here; unbound it is a local field.
+  const field = useStateField<string>(local ? "compareRow" : "row", selectedProp as string);
+  const pickedRow = typeof field.value === "string" ? field.value : "";
   const cols = products.length ? products : ["Product A", "Product B"];
   const normalizedRows: CompareRowInput[] = rows
     .map((r) => ("props" in r && r.props ? r.props : (r as CompareRowInput)))
@@ -340,6 +411,18 @@ export function NutrientCompareView({
       activeProducts[idx]
     );
   };
+
+  const pickedWinner = normalizedRows.find((r) => r.nutrient === pickedRow)?.winner;
+  const hasPick = typeof pickedWinner === "number" && pickedWinner >= 0;
+
+  useEffect(() => {
+    onHighlightProduct?.(hasPick ? (pickedWinner as number) : null);
+    return () => onHighlightProduct?.(null);
+    // Only when the picked row changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedRow, hasPick, pickedWinner]);
+
+  const pickRow = (nutrient: string) => field.setValue(pickedRow === nutrient ? "" : nutrient);
 
   return (
     <div className="aisle-compare aisle-reveal" data-testid="aisle-compare">
@@ -355,7 +438,11 @@ export function NutrientCompareView({
                 {cols.map((name, idx) => {
                   const matched = findProductForCol(name, idx);
                   return (
-                    <th key={idx}>
+                    <th
+                      key={idx}
+                      className={hasPick ? (pickedWinner === idx ? "is-picked" : "is-dim") : undefined}
+                      data-testid={`compare-col-${idx}`}
+                    >
                       <div className="aisle-compare__col-head">
                         {matched && (
                           <ProductThumb
@@ -377,7 +464,21 @@ export function NutrientCompareView({
               {normalizedRows.map((row, rIdx) => {
                 const isNutriScoreRow = /nutri[-\s]?score/i.test(row.nutrient);
                 return (
-                  <tr key={rIdx}>
+                  <tr
+                    key={rIdx}
+                    className={row.nutrient === pickedRow ? "aisle-compare__row is-picked" : "aisle-compare__row"}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={row.nutrient === pickedRow}
+                    data-testid="compare-row"
+                    onClick={() => pickRow(row.nutrient)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        pickRow(row.nutrient);
+                      }
+                    }}
+                  >
                     <td className="aisle-compare__label">{row.nutrient}</td>
                     {cols.map((_, cIdx) => {
                       const val = strs(row.values)[cIdx] ?? "—";
@@ -387,7 +488,10 @@ export function NutrientCompareView({
                       return (
                         <td
                           key={cIdx}
-                          className={isWinner ? "aisle-compare__cell is-winner" : "aisle-compare__cell"}
+                          className={
+                            (isWinner ? "aisle-compare__cell is-winner" : "aisle-compare__cell") +
+                            (hasPick ? (pickedWinner === cIdx ? " is-picked" : " is-dim") : "")
+                          }
                         >
                           {renderNsBadge ? (
                             <NutriScoreSvg grade={nsGrade} size="sm" />
@@ -482,17 +586,71 @@ export function FilterChipsView({
 
 // ─── ProductList ─────────────────────────────────────────────────────────────
 
-export function ProductListView({ query }: { query: unknown }) {
-  const isQueryLoading = useIsQueryLoading();
-  const { filterUsed, filterRefetchCount, onOpenBarcode, onAddToList, isInShoppingList } = useAisleRuntime();
+function InlineCompare({ a, b }: { a: SimilarProductItem; b: SimilarProductItem }) {
+  const [data, setData] = useState<{ names: string[]; rows: CompareRowInput[] }>(() =>
+    buildCompareRows(fromSimilarItem(a), fromSimilarItem(b)),
+  );
+  const { noteInstant } = useAisleRuntime();
 
-  const items: SimilarProductItem[] = useMemo(() => {
+  useEffect(() => {
+    let cancelled = false;
+    const asComparable = (p: ProductSummary | null, fallback: SimilarProductItem): ComparableProduct =>
+      p ? { name: p.name, nutriscore: p.nutriscore, nutriments: p.nutriments } : fromSimilarItem(fallback);
+    setData(buildCompareRows(fromSimilarItem(a), fromSimilarItem(b)));
+    void Promise.all([
+      fetchProductByBarcode(a.code).catch(() => null),
+      fetchProductByBarcode(b.code).catch(() => null),
+    ]).then(([pa, pb]) => {
+      if (!cancelled) setData(buildCompareRows(asComparable(pa, a), asComparable(pb, b)));
+    });
+    noteInstant?.();
+    return () => {
+      cancelled = true;
+    };
+    // noteInstant is stable per answer; recompute only when the pair changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.code, b.code]);
+
+  return (
+    <div className="aisle-inline-compare" data-testid="inline-compare">
+      <div className="aisle-inline-compare__head">
+        <span className="aisle-zero-calls" data-testid="compare-zero-calls">
+          0 model calls, from Open Food Facts
+        </span>
+      </div>
+      <NutrientCompareView products={data.names} rows={data.rows} local />
+    </div>
+  );
+}
+
+export function ProductListView({ query, pickedProp }: { query: unknown; pickedProp?: unknown }) {
+  const isQueryLoading = useIsQueryLoading();
+  const { filterUsed, filterRefetchCount, onOpenBarcode, onAddToList, isInShoppingList, goals = [] } =
+    useAisleRuntime();
+  const pickedField = useStateField<string>("picked", pickedProp as string);
+  const pickedCodes = useMemo(
+    () => (typeof pickedField.value === "string" ? pickedField.value.split(",").filter(Boolean) : []),
+    [pickedField.value],
+  );
+
+  const rawItems: SimilarProductItem[] = useMemo(() => {
     if (Array.isArray(query)) return query as SimilarProductItem[];
     if (query && typeof query === "object" && Array.isArray((query as { products?: unknown }).products)) {
       return (query as { products: SimilarProductItem[] }).products;
     }
     return [];
   }, [query]);
+  const items = useMemo(() => applyGoals(rawItems, goals), [rawItems, goals]);
+  const goalsEmptied = goals.length > 0 && rawItems.length > 0 && items.length === 0;
+
+  const togglePick = (code: string) => {
+    const has = pickedCodes.includes(code);
+    const next = has ? pickedCodes.filter((c) => c !== code) : [...pickedCodes, code].slice(-2);
+    pickedField.setValue(next.join(","));
+  };
+  const pickedItems = pickedCodes
+    .map((c) => rawItems.find((i) => i.code === c))
+    .filter((i): i is SimilarProductItem => Boolean(i));
 
   const categoryRaw =
     query && typeof query === "object" && typeof (query as { category?: unknown }).category === "string"
@@ -513,6 +671,11 @@ export function ProductListView({ query }: { query: unknown }) {
         <span style={{ fontSize: 16, fontWeight: 600 }}>
           {category ? `${category} (${items.length})` : `Similar products (${items.length})`}
         </span>
+        {goals.length > 0 && (
+          <span className="aisle-goals-tag" data-testid="goals-tag">
+            sorted by your goals
+          </span>
+        )}
         {(filterUsed || filterRefetchCount > 0) && (
           <span
             key={filterUsed ? `pulse-${filterRefetchCount}` : "init"}
@@ -539,7 +702,9 @@ export function ProductListView({ query }: { query: unknown }) {
         </div>
       ) : items.length === 0 ? (
         <p className="aisle-muted" style={{ margin: "10px 0 0" }}>
-          No matching products found for these filters. Clear a filter above.
+          {goalsEmptied
+            ? "None of these match all your goals. Turn a goal off to see them."
+            : "No matching products found for these filters. Clear a filter above."}
         </p>
       ) : (
         <div className="aisle-product-list__items" style={{ opacity: isQueryLoading ? 0.65 : 1 }}>
@@ -585,6 +750,16 @@ export function ProductListView({ query }: { query: unknown }) {
                     )}
                   </div>
                 </button>
+                <label className={pickedCodes.includes(item.code) ? "aisle-row-compare is-on" : "aisle-row-compare"}>
+                  <input
+                    type="checkbox"
+                    checked={pickedCodes.includes(item.code)}
+                    onChange={() => togglePick(item.code)}
+                    data-testid="row-compare"
+                    aria-label={`Compare ${item.name}`}
+                  />
+                  <span>Compare</span>
+                </label>
                 {onAddToList && (
                   <button
                     type="button"
@@ -608,6 +783,11 @@ export function ProductListView({ query }: { query: unknown }) {
             );
           })}
         </div>
+      )}
+
+      {pickedItems.length === 2 && <InlineCompare a={pickedItems[0]} b={pickedItems[1]} />}
+      {pickedItems.length === 1 && (
+        <p className="aisle-muted aisle-inline-compare__hint">Pick one more product to compare side by side.</p>
       )}
     </div>
   );

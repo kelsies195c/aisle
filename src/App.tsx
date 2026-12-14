@@ -98,6 +98,9 @@ import {
   type HouseholdProfile,
 } from "./lib/profile";
 import { householdRecordingQuestion, suggestedQuestionsFor } from "./lib/recordings";
+import { instantAnswerFor, type InstantAnswer, type TouchEvent as AisleTouchEvent } from "./lib/instant";
+import { loadGoals, saveGoals, toggleGoal, type GoalId, type IngredientToken } from "./lib/touch";
+import { GoalToggles } from "./components/GoalToggles";
 import {
   addToShoppingList,
   clearCheckedItems,
@@ -251,6 +254,11 @@ export function App() {
   const [filterRefetchCount, setFilterRefetchCount] = useState(0);
   const [filterUsed, setFilterUsed] = useState(false);
   const [pendingAsk, setPendingAsk] = useState<{ question: string; key: string } | null>(null);
+  const [goals, setGoals] = useState<GoalId[]>(loadGoals);
+  const [goalFlash, setGoalFlash] = useState(0);
+  const [counts, setCounts] = useState({ model: 0, instant: 0 });
+  const [highlightIdx, setHighlightIdx] = useState<number | null>(null);
+  const [viewPersonId, setViewPersonId] = useState<string | null>(null);
   const [mealAutoRun, setMealAutoRun] = useState<{ prompt: string; nonce: number } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -597,6 +605,7 @@ export function App() {
       const keyForAsk = productKeyFor(products);
 
       askStartedRef.current = performance.now();
+      setViewPersonId(null);
       setQuestionInput(trimmed);
       setParseResult(null);
       setFilterRefetchCount(0);
@@ -641,6 +650,7 @@ export function App() {
       });
 
       if (ctrl.signal.aborted) return;
+      if (res.source === "live") setCounts((c) => ({ ...c, model: c.model + 1 }));
       const elapsed = Math.max(0.1, (performance.now() - askStartedRef.current) / 1000);
       const finished: ActiveStreamState = {
         id: streamId,
@@ -651,6 +661,7 @@ export function App() {
         sourceNote: res.reason ?? null,
         fallbackKind: res.fallbackKind ?? null,
         elapsedSec: elapsed,
+        instant: null,
       };
       setActiveStream(finished);
 
@@ -666,6 +677,7 @@ export function App() {
           elapsedSec: elapsed,
           modelName: quota?.model ?? null,
           createdAt: Date.now(),
+          instant: null,
         };
         setLabelHistory((prev) => {
           const next = pushPrintedLabel(prev, printed);
@@ -675,6 +687,81 @@ export function App() {
       }
     },
     [products, profile, quota, lang],
+  );
+
+  const bumpInstant = useCallback(() => setCounts((c) => ({ ...c, instant: c.instant + 1 })), []);
+
+  /** Shows an answer built on this device (0 model calls) as the front label. */
+  const showInstant = useCallback(
+    (a: InstantAnswer) => {
+      if (products.length === 0) return;
+      abortRef.current?.abort();
+      const id = `lbl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+      setParseResult(null);
+      setFilterRefetchCount(0);
+      setFilterUsed(false);
+      setSelectedLabelId(id);
+      setActiveStream({
+        id,
+        question: a.question,
+        program: a.program,
+        isStreaming: false,
+        answerSource: "recorded",
+        sourceNote: null,
+        fallbackKind: null,
+        elapsedSec: 0.1,
+        instant: a.tag,
+      });
+      const printed: PrintedLabel = {
+        id,
+        productKey: productKeyFor(products),
+        question: a.question,
+        program: a.program,
+        answerSource: "recorded",
+        sourceNote: null,
+        fallbackKind: null,
+        elapsedSec: 0.1,
+        modelName: null,
+        createdAt: Date.now(),
+        instant: a.tag,
+      };
+      setLabelHistory((prev) => {
+        const next = pushPrintedLabel(prev, printed);
+        saveLabelHistory(next);
+        return next;
+      });
+      bumpInstant();
+      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+        requestAnimationFrame(() => {
+          const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+          answerStackRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        });
+      }
+    },
+    [products, bumpInstant],
+  );
+
+  const handleTouch = useCallback(
+    (e: AisleTouchEvent) => {
+      if (e.kind === "person") setViewPersonId(e.personId);
+      else setViewPersonId(null);
+      const a = instantAnswerFor(e, profile);
+      if (a) showInstant(a);
+    },
+    [profile, showInstant],
+  );
+
+  const handleGoalToggle = useCallback(
+    (id: GoalId) => {
+      setGoals((prev) => {
+        const next = toggleGoal(prev, id);
+        saveGoals(next);
+        return next;
+      });
+      setGoalFlash((n) => n + 1);
+      bumpInstant();
+    },
+    [bumpInstant],
   );
 
   const handleQuestionSubmit = (e: React.FormEvent) => {
@@ -708,7 +795,16 @@ export function App() {
       activeMeal,
       filterRefetchCount,
       filterUsed,
-      markFilterUsed: () => setFilterUsed(true),
+      markFilterUsed: () => {
+        setFilterUsed(true);
+        bumpInstant();
+      },
+      goals,
+      noteInstant: bumpInstant,
+      onHighlightProduct: setHighlightIdx,
+      onIngredientTap: (token: IngredientToken) => {
+        if (products[0]) handleTouch({ kind: "ingredient", token, product: products[0] });
+      },
       onOpenBarcode: (code: string) => void loadBarcode(code, false),
       onAddToList: handleAddToList,
       onAddMissingToList: handleAddMissingToList,
@@ -733,6 +829,9 @@ export function App() {
       handleStartCookMode,
       isInShoppingList,
       loadBarcode,
+      goals,
+      bumpInstant,
+      handleTouch,
     ],
   );
 
@@ -1052,6 +1151,9 @@ export function App() {
                         <span>{theme === "light" ? "Dark theme" : "Light theme"}</span>
                         {theme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />}
                       </button>
+<div className="aisle-more-status" data-testid="session-counter">
+                        Model calls {counts.model} · Instant answers {counts.instant}
+                      </div>
                       <div className="aisle-more-status">{statusLine}</div>
                     </div>
                   </>
@@ -1060,6 +1162,17 @@ export function App() {
             </nav>
           )}
         </header>
+
+        {view !== "week" && (
+          <div className="aisle-goals-strip" data-testid="goals-strip">
+            <GoalToggles goals={goals} onToggle={handleGoalToggle} compact />
+            {goalFlash > 0 && (
+              <span key={goalFlash} className="aisle-zero-calls is-pulsing" data-testid="goal-zero-calls">
+                0 model calls, re-sorted instantly
+              </span>
+            )}
+          </div>
+        )}
 
         {!isOnline && (
           <div className="aisle-notice-banner is-warning" role="status" data-testid="offline-banner">
@@ -1612,6 +1725,10 @@ export function App() {
                         comparingActive={products.length > 1}
                         onCompare={() => setComparePickerOpen((v) => !v)}
                         onSwap={() => setSwapTarget({ product: products[0], source: "card", cardIndex: 0 })}
+                        onNutriScore={() => handleTouch({ kind: "nutriscore", product: products[0] })}
+                        viewPersonId={viewPersonId}
+                        onViewPerson={(id) => handleTouch({ kind: "person", personId: id, product: products[0] })}
+                        highlight={highlightIdx == null ? null : highlightIdx === 0 ? "win" : "dim"}
                         onOpenProfile={() => setProfileOpen(true)}
                         onAddToList={() =>
                           handleAddToList({
@@ -1634,6 +1751,8 @@ export function App() {
                           inList={isInShoppingList(products[1].code)}
                           comparingActive
                           onSwap={() => setSwapTarget({ product: products[1], source: "card", cardIndex: 1 })}
+                          onNutriScore={() => handleTouch({ kind: "nutriscore", product: products[1] })}
+                          highlight={highlightIdx == null ? null : highlightIdx === 1 ? "win" : "dim"}
                           onOpenProfile={() => setProfileOpen(true)}
                           onAddToList={() =>
                             handleAddToList({
@@ -1740,7 +1859,8 @@ export function App() {
                         key={p.code}
                         product={p}
                         profile={profile}
-                        onAsk={(q) => void askQuestion(q)}
+                        onTouch={handleTouch}
+                        onInstant={bumpInstant}
                       />
                     ))}
                   </div>
@@ -1923,6 +2043,9 @@ export function App() {
                 <span>{theme === "light" ? "Dark theme" : "Light theme"}</span>
               </button>
 
+              <div className="aisle-more-status" data-testid="session-counter">
+                Model calls {counts.model} · Instant answers {counts.instant}
+              </div>
               <div className="aisle-more-status">{statusLine}</div>
             </div>
           </div>
@@ -1935,6 +2058,8 @@ export function App() {
         onChange={updateProfile}
         onOpenSetup={() => setSetupModalOpen(true)}
         onClose={() => setProfileOpen(false)}
+        goals={goals}
+        onToggleGoal={handleGoalToggle}
       />
 
       {setupModalOpen && (
@@ -1958,6 +2083,7 @@ export function App() {
         open={Boolean(swapTarget)}
         current={swapTarget?.product ?? null}
         profile={profile}
+        goals={goals}
         onSwap={handleConfirmSwap}
         onClose={() => setSwapTarget(null)}
       />

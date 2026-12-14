@@ -323,9 +323,9 @@ try {
   await page.getByTestId("more-sheet-close").click();
 
   const stackCounterText = await page.getByTestId("label-stack-counter").innerText();
-  // 1 auto-played household answer (profile set) + hazelnut verdict + this guests question
-  if (!/3 screens for this product/i.test(stackCounterText)) {
-    throw new Error(`Expected "3 screens for this product" in label stack, got: ${stackCounterText}`);
+  // 1 auto-played household answer (profile set) + person-chip view (phase 9) + hazelnut verdict + this guests question
+  if (!/4 screens for this product/i.test(stackCounterText)) {
+    throw new Error(`Expected "4 screens for this product" in label stack, got: ${stackCounterText}`);
   }
 
   // Capture PeopleMatrix at 1280px light

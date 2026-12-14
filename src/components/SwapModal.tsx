@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, Loader2, RefreshCw, X } from "lucide-react";
 import { fetchCategoryProducts, type ProductSummary } from "../lib/off";
 import type { HouseholdProfile } from "../lib/profile";
+import type { GoalId } from "../lib/touch";
 import { novaRank, nutriscoreRank, rankSwapCandidates } from "../lib/swap";
 import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
 import { PersonCheckChips } from "./PersonCheckChips";
@@ -168,12 +169,14 @@ export function SwapModal({
   open,
   current,
   profile,
+  goals = [],
   onSwap,
   onClose,
 }: {
   open: boolean;
   current: ProductSummary | null;
   profile: HouseholdProfile;
+  goals?: GoalId[];
   onSwap: (candidate: ProductSummary) => void;
   onClose: () => void;
 }) {
@@ -191,7 +194,7 @@ export function SwapModal({
     fetchCategoryProducts(current.primaryCategory || "foods")
       .then((raw) => {
         if (cancelled) return;
-        const ranked = rankSwapCandidates(current, raw, profile);
+        const ranked = rankSwapCandidates(current, raw, profile, goals);
         setCandidates(ranked);
       })
       .catch((err) => {
@@ -204,7 +207,7 @@ export function SwapModal({
     return () => {
       cancelled = true;
     };
-  }, [open, current, profile]);
+  }, [open, current, profile, goals]);
 
   useEffect(() => {
     if (!open) return;
@@ -237,6 +240,11 @@ export function SwapModal({
             <span className="aisle-zero-calls" data-testid="swap-zero-calls">
               0 model calls, from Open Food Facts
             </span>
+            {goals.length > 0 && (
+              <span className="aisle-goals-tag" data-testid="swap-goals-tag">
+                sorted by your goals
+              </span>
+            )}
           </div>
           <button type="button" className="aisle-icon-btn" onClick={onClose} aria-label="Close swap">
             <X size={18} />

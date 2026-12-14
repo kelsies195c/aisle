@@ -20,9 +20,11 @@ const NOVA_LABELS: Record<1 | 2 | 3 | 4, string> = {
 export function NutriScoreSvg({
   grade,
   size = "md",
+  testId = "nutriscore-svg",
 }: {
   grade: ProductSummary["nutriscore"] | string | null | undefined;
   size?: "sm" | "md";
+  testId?: string;
 }) {
   const norm = typeof grade === "string" ? grade.trim().toLowerCase() : "";
   const active = (norm === "a" || norm === "b" || norm === "c" || norm === "d" || norm === "e"
@@ -40,7 +42,7 @@ export function NutriScoreSvg({
         role="img"
         aria-label="Nutri-Score unknown"
         className="aisle-svg-badge"
-        data-testid="nutriscore-svg"
+        data-testid={testId}
       >
         <rect
           x="1"
@@ -80,7 +82,7 @@ export function NutriScoreSvg({
       role="img"
       aria-label={`Nutri-Score ${active.toUpperCase()}`}
       className="aisle-svg-badge"
-      data-testid="nutriscore-svg"
+      data-testid={testId}
       data-grade={active}
     >
       {NS_LETTERS.map((letter, idx) => {

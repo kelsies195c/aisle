@@ -18,8 +18,8 @@
       "description": "Shows the declared ingredients text with risky or queried words highlighted. highlight is an array of exact substrings to highlight (e.g. [\"HAZELNUTS\", \"MILK\"])."
     },
     "NutrientCompare": {
-      "signature": "NutrientCompare(products: string[], rows: CompareRow[])",
-      "description": "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked."
+      "signature": "NutrientCompare(products: string[], rows: CompareRow[], selected?: string)",
+      "description": "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked. Optional third argument is a reactive $row string (e.g. $row = \"\"): tapping a row sets it and highlights that row's winning product card."
     },
     "CompareRow": {
       "signature": "CompareRow(nutrient: string, values: string[], winner?: number)",
@@ -42,8 +42,8 @@
       "description": "Interactive filter chips bound to a reactive $selected string (e.g. $selected = \"\"). Supported option values: \"no_palm_oil\", \"vegan\", \"nutriscore_ab\", \"low_sugar\". Tapping a chip updates $selected and re-runs the Query with 0 model calls."
     },
     "ProductList": {
-      "signature": "ProductList(query: any)",
-      "description": "Ranked list of similar products bound directly to a Query(\"similar\", ...) result. Pass the Query variable directly (e.g. ProductList(q))."
+      "signature": "ProductList(query: any, picked?: string)",
+      "description": "Ranked list of similar products bound directly to a Query(\"similar\", ...) result. Pass the Query variable directly (e.g. ProductList(q)). Optional second argument is a reactive $picked string (comma-separated barcodes) bound to the per-row Compare checkboxes; picking two opens a local side-by-side compare."
     },
     "AdditiveCard": {
       "signature": "AdditiveCard(code: string, name: string, function: string, notes: string)",
@@ -423,6 +423,9 @@
             "items": {
               "$ref": "#/$defs/CompareRow"
             }
+          },
+          "selected": {
+            "type": "string"
           }
         },
         "required": [
@@ -430,7 +433,7 @@
           "rows"
         ],
         "additionalProperties": false,
-        "description": "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked."
+        "description": "Side-by-side nutrition comparison table (Sugar, Salt, Saturated fat, Fibre, Protein, Nutri-Score) with the winner per row marked. Optional third argument is a reactive $row string (e.g. $row = \"\"): tapping a row sets it and highlights that row's winning product card."
       },
       "CompareRow": {
         "type": "object",
@@ -561,13 +564,16 @@
       "ProductList": {
         "type": "object",
         "properties": {
-          "query": {}
+          "query": {},
+          "picked": {
+            "type": "string"
+          }
         },
         "required": [
           "query"
         ],
         "additionalProperties": false,
-        "description": "Ranked list of similar products bound directly to a Query(\"similar\", ...) result. Pass the Query variable directly (e.g. ProductList(q))."
+        "description": "Ranked list of similar products bound directly to a Query(\"similar\", ...) result. Pass the Query variable directly (e.g. ProductList(q)). Optional second argument is a reactive $picked string (comma-separated barcodes) bound to the per-row Compare checkboxes; picking two opens a local side-by-side compare."
       },
       "AdditiveCard": {
         "type": "object",

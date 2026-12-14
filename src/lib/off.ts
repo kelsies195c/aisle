@@ -1,3 +1,5 @@
+import { createPerson, matchProductAgainstPerson, type DietId, type EuAllergenId } from "./profile";
+
 export interface DemoProductEntry {
   barcode: string;
   label: string;
@@ -84,6 +86,8 @@ export interface ProductSummary {
   palmOil: "yes" | "no" | "may-be" | "unknown";
   vegan: "yes" | "no" | "may-be" | "unknown";
   nutriments: NutrientValues;
+  /** Typical serving in grams, from Open Food Facts serving data when present. */
+  servingGrams?: number | null;
   source?: "off" | "ocr";
 }
 
@@ -115,12 +119,23 @@ export interface SimilarProductItem {
   nova: number | null;
   sugars: number | null;
   salt: number | null;
+  fat?: number | null;
+  saturatedFat?: number | null;
+  proteins?: number | null;
+  fiber?: number | null;
   palmOil: string;
   vegan: string;
 }
 
-export type SimilarFilter = "no_palm_oil" | "vegan" | "nutriscore_ab" | "low_sugar";
-export type SimilarSort = "sugars_asc" | "nutriscore" | "popularity";
+export type SimilarFilter =
+  | "no_palm_oil"
+  | "vegan"
+  | "nutriscore_ab"
+  | "low_sugar"
+  | `safe:${string}`
+  | `diet:${string}`
+  | `avoid:${string}`;
+export type SimilarSort = "sugars_asc" | "salt_asc" | "fat_asc" | "satfat_asc" | "nutriscore" | "popularity";
 
 export const OFF_FIELDS = [
   "code",
@@ -140,6 +155,8 @@ export const OFF_FIELDS = [
   "categories_tags",
   "ingredients_analysis_tags",
   "nutriments",
+  "serving_size",
+  "serving_quantity",
 ].join(",");
 
 const USER_AGENT = "Aisle/0.1 (buildathon demo)";
@@ -261,6 +278,15 @@ function pickPrimaryCategory(categories: string[]): string {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseServingGrams(quantity: unknown, size: unknown): number | null {
+  const q = Number(quantity);
+  if (Number.isFinite(q) && q > 0) return q;
+  const m = String(size ?? "").match(/(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i);
+  if (!m) return null;
+  const n = Number(m[1].replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 export function parseOffProduct(raw: any): ProductSummary | null {
   if (!raw || typeof raw !== "object") return null;
   const code = String(raw.code ?? "").trim();
@@ -304,6 +330,7 @@ export function parseOffProduct(raw: any): ProductSummary | null {
     primaryCategory: pickPrimaryCategory(categories),
     palmOil,
     vegan,
+    servingGrams: parseServingGrams(raw.serving_quantity, raw.serving_size),
     nutriments: {
       energyKcal: numOrNull(nutriments["energy-kcal_100g"] ?? nutriments["energy-kcal"]),
       sugars: numOrNull(nutriments.sugars_100g ?? nutriments.sugars),
@@ -391,6 +418,11 @@ export function normalizeFilters(raw: unknown): Set<SimilarFilter> {
     else if (v === "vegan") out.add("vegan");
     else if (v === "nutriscore_ab" || v === "nutriscore_a_b" || v === "ab") out.add("nutriscore_ab");
     else if (v === "low_sugar" || v === "less_sugar") out.add("low_sugar");
+    else {
+      // Person-safe filters: "safe:nuts+milk" (allergen ids), "diet:vegan", "avoid:palm".
+      const m = s.trim().toLowerCase().match(/^(safe|diet|avoid):([a-z0-9_+ -]{1,60})$/);
+      if (m) out.add(`${m[1]}:${m[2].trim()}` as SimilarFilter);
+    }
   };
   if (Array.isArray(raw)) {
     for (const item of raw) if (typeof item === "string") addOne(item);
@@ -405,7 +437,19 @@ export function filterAndSortSimilar(
   sortBy: SimilarSort,
   filters: Set<SimilarFilter>,
 ): SimilarProductItem[] {
+  const personFilters = [...filters].filter((f) => /^(safe|diet|avoid):/.test(f));
   const filtered = products.filter((p) => {
+    if (personFilters.length > 0) {
+      const person = createPerson({ id: "filter", name: "filter" });
+      for (const f of personFilters) {
+        const [kind, rest] = f.split(":");
+        const parts = rest.split("+").map((x) => x.trim()).filter(Boolean);
+        if (kind === "safe") person.allergies.push(...(parts as EuAllergenId[]));
+        else if (kind === "diet") person.diets.push(...(parts as DietId[]));
+        else person.avoidWords.push(...parts);
+      }
+      if (matchProductAgainstPerson(p, person).status === "red") return false;
+    }
     if (filters.has("no_palm_oil") && p.palmOil !== "no") return false;
     if (filters.has("vegan") && p.vegan !== "yes") return false;
     if (filters.has("nutriscore_ab") && p.nutriscore !== "a" && p.nutriscore !== "b") return false;
@@ -419,6 +463,18 @@ export function filterAndSortSimilar(
       const sa = a.nutriments.sugars ?? Number.POSITIVE_INFINITY;
       const sb = b.nutriments.sugars ?? Number.POSITIVE_INFINITY;
       if (sa !== sb) return sa - sb;
+      return nsRank(a.nutriscore) - nsRank(b.nutriscore);
+    }
+    const column: Record<string, keyof NutrientValues> = {
+      salt_asc: "salt",
+      fat_asc: "fat",
+      satfat_asc: "saturatedFat",
+    };
+    if (column[sortBy]) {
+      const k = column[sortBy];
+      const va = a.nutriments[k] ?? Number.POSITIVE_INFINITY;
+      const vb = b.nutriments[k] ?? Number.POSITIVE_INFINITY;
+      if (va !== vb) return va - vb;
       return nsRank(a.nutriscore) - nsRank(b.nutriscore);
     }
     if (sortBy === "nutriscore") {
@@ -440,6 +496,10 @@ export function filterAndSortSimilar(
     nova: p.nova,
     sugars: p.nutriments.sugars,
     salt: p.nutriments.salt,
+    fat: p.nutriments.fat,
+    saturatedFat: p.nutriments.saturatedFat,
+    proteins: p.nutriments.proteins,
+    fiber: p.nutriments.fiber,
     palmOil: p.palmOil,
     vegan: p.vegan,
   }));
@@ -451,7 +511,13 @@ export async function fetchSimilarProducts(
 ): Promise<{ products: SimilarProductItem[]; category: string; totalFetched: number }> {
   const category = opts.category.replace(/^en:/, "").trim() || "foods";
   const sortBy: SimilarSort =
-    opts.sortBy === "nutriscore" || opts.sortBy === "popularity" ? opts.sortBy : "sugars_asc";
+    opts.sortBy === "nutriscore" ||
+    opts.sortBy === "popularity" ||
+    opts.sortBy === "salt_asc" ||
+    opts.sortBy === "fat_asc" ||
+    opts.sortBy === "satfat_asc"
+      ? opts.sortBy
+      : "sugars_asc";
   const filters = normalizeFilters(opts.filters);
   const filterKey = [...filters].sort().join(",");
   const cacheKey = `${category}::${sortBy}::${filterKey}`;

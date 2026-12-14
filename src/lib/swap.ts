@@ -1,5 +1,6 @@
 import type { ProductSummary } from "./off";
 import { matchProductAgainstProfile, type HouseholdProfile } from "./profile";
+import { compareGoals, passesGoals, productGoalFacts, type GoalId } from "./touch";
 
 export function nutriscoreRank(grade: ProductSummary["nutriscore"]): number {
   switch (grade) {
@@ -32,6 +33,7 @@ export function rankSwapCandidates(
   current: Pick<ProductSummary, "code">,
   candidates: ProductSummary[],
   profile: HouseholdProfile,
+  goals: GoalId[] = [],
 ): ProductSummary[] {
   const seen = new Set<string>([current.code]);
   const eligible: ProductSummary[] = [];
@@ -41,10 +43,13 @@ export function rankSwapCandidates(
     seen.add(candidate.code);
     const match = matchProductAgainstProfile(candidate, profile);
     if (match.status === "red") continue;
+    if (goals.length > 0 && !passesGoals(productGoalFacts(candidate), goals)) continue;
     eligible.push(candidate);
   }
 
   return eligible.sort((a, b) => {
+    const goalDiff = compareGoals(productGoalFacts(a), productGoalFacts(b), goals);
+    if (goalDiff !== 0) return goalDiff;
     const nsDiff = nutriscoreRank(a.nutriscore) - nutriscoreRank(b.nutriscore);
     if (nsDiff !== 0) return nsDiff;
 
@@ -63,6 +68,7 @@ export function pickBestSwapCandidate(
   current: Pick<ProductSummary, "code">,
   candidates: ProductSummary[],
   profile: HouseholdProfile,
+  goals: GoalId[] = [],
 ): ProductSummary | null {
-  return rankSwapCandidates(current, candidates, profile)[0] ?? null;
+  return rankSwapCandidates(current, candidates, profile, goals)[0] ?? null;
 }

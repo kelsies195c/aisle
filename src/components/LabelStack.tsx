@@ -19,6 +19,7 @@ export interface ActiveStreamState {
   sourceNote: string | null;
   fallbackKind: AskFallbackKind | null;
   elapsedSec: number | null;
+  instant?: string | null;
 }
 
 export function LabelStack({
@@ -63,6 +64,7 @@ export function LabelStack({
     sourceNote: string | null;
     fallbackKind: AskFallbackKind | null;
     elapsedSec: number | null;
+    instant?: string | null;
   }> = [];
 
   if (activeStream) {
@@ -85,6 +87,7 @@ export function LabelStack({
       sourceNote: s.sourceNote,
       fallbackKind: s.fallbackKind,
       elapsedSec: s.elapsedSec,
+      instant: s.instant ?? null,
     });
   }
 
@@ -204,6 +207,15 @@ export function LabelStack({
                 {isFirst && (
                   <div className="aisle-answer-screen__head">
                     <span className="aisle-answer-screen__q">{frontItem.question}</span>
+                    {frontItem.instant && (
+                      <span
+                        key={frontItem.id}
+                        className="aisle-zero-calls is-pulsing aisle-instant-tag"
+                        data-testid="instant-tag"
+                      >
+                        {frontItem.instant}
+                      </span>
+                    )}
                   </div>
                 )}
 

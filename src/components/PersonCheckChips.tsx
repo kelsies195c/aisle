@@ -22,25 +22,43 @@ export function PersonCheckChips({
   people,
   product,
   compact = false,
+  viewPersonId,
+  onViewPerson,
 }: {
   people: HouseholdPerson[];
   product: MatchableProduct;
   compact?: boolean;
+  /** When set, tapping a chip re-renders the answer area from that person's view. */
+  viewPersonId?: string | null;
+  onViewPerson?: (personId: string | null) => void;
 }) {
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const configured = people.filter((p) => isPersonConfigured(p));
 
   if (configured.length === 0) return null;
 
-  const selected = configured.find((p) => p.id === selectedPersonId) ?? null;
+  const viewMode = Boolean(onViewPerson);
+  const selected = configured.find((p) => p.id === (viewMode ? viewPersonId : selectedPersonId)) ?? null;
   const selectedMatch = selected ? matchProductAgainstPerson(product, selected) : null;
 
   return (
     <div className={compact ? "aisle-person-chips is-compact" : "aisle-person-chips"} data-testid="person-check-chips">
       <div className="aisle-person-chips__row" role="list" aria-label="Per-person household check">
+        {viewMode && configured.length > 0 && (
+          <button
+            type="button"
+            role="listitem"
+            data-testid="person-chip-everyone"
+            aria-pressed={!viewPersonId}
+            className={!viewPersonId ? "aisle-person-chip is-everyone is-selected" : "aisle-person-chip is-everyone"}
+            onClick={() => onViewPerson?.(null)}
+          >
+            <span>Everyone</span>
+          </button>
+        )}
         {configured.map((person) => {
           const m = matchProductAgainstPerson(product, person);
-          const isOpen = selectedPersonId === person.id;
+          const isOpen = viewMode ? viewPersonId === person.id : selectedPersonId === person.id;
           const symbol = m.status === "red" ? "✗" : m.status === "amber" ? "!" : "✓";
           const displayName = person.name.trim() || "Me";
           const shortTag = !compact && m.status !== "green" ? shortReasonTag(m.matchedLabels) : "";
@@ -49,11 +67,16 @@ export function PersonCheckChips({
               key={person.id}
               type="button"
               role="listitem"
-              aria-expanded={isOpen}
+              aria-expanded={viewMode ? undefined : isOpen}
+              aria-pressed={viewMode ? isOpen : undefined}
               data-testid={`person-chip-${person.id}`}
               data-status={m.status}
               className={`aisle-person-chip is-${m.status}${isOpen ? " is-selected" : ""}`}
-              onClick={() => setSelectedPersonId((prev) => (prev === person.id ? null : person.id))}
+              onClick={() =>
+                viewMode
+                  ? onViewPerson?.(viewPersonId === person.id ? null : person.id)
+                  : setSelectedPersonId((prev) => (prev === person.id ? null : person.id))
+              }
             >
               <span className={`aisle-person-dot is-${m.status}`} aria-hidden />
               <span>{displayName}</span>

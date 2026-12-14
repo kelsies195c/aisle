@@ -12,6 +12,8 @@ import {
   type HouseholdPerson,
   type HouseholdProfile,
 } from "../lib/profile";
+import type { GoalId } from "../lib/touch";
+import { GoalToggles } from "./GoalToggles";
 
 export function ProfileSheet({
   open,
@@ -19,12 +21,16 @@ export function ProfileSheet({
   onChange,
   onOpenSetup,
   onClose,
+  goals,
+  onToggleGoal,
 }: {
   open: boolean;
   profile: HouseholdProfile;
   onChange: (next: HouseholdProfile) => void;
   onOpenSetup?: () => void;
   onClose: () => void;
+  goals?: GoalId[];
+  onToggleGoal?: (id: GoalId) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string>("me");
   const [avoidDraft, setAvoidDraft] = useState("");
@@ -209,6 +215,12 @@ export function ProfileSheet({
             Add person
           </button>
         </div>
+
+        {goals && onToggleGoal && (
+          <div className="aisle-sheet-section" data-testid="sheet-goals">
+            <GoalToggles goals={goals} onToggle={onToggleGoal} />
+          </div>
+        )}
 
         <div className="aisle-sheet-section">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>

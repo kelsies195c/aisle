@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeftRight, Camera, Check, Plus, RefreshCw, X } from "lucide-react";
+import { ArrowLeftRight, Camera, Check, ChevronRight, Plus, RefreshCw, X } from "lucide-react";
 import type { ProductSummary } from "../lib/off";
 import { matchProductAgainstProfile, type HouseholdProfile } from "../lib/profile";
 import { NovaBadgeSvg, NutriScoreSvg } from "./NutriNovaBadges";
@@ -65,6 +65,10 @@ export function ProductCard({
   reveal = false,
   onCompare,
   onSwap,
+  onNutriScore,
+  viewPersonId,
+  onViewPerson,
+  highlight,
   onRemove,
   onAddToList,
   onOpenProfile,
@@ -77,6 +81,12 @@ export function ProductCard({
   reveal?: boolean;
   onCompare?: () => void;
   onSwap?: () => void;
+  /** Tap on the Nutri-Score letter: list A/B alternatives (no model call). */
+  onNutriScore?: () => void;
+  viewPersonId?: string | null;
+  onViewPerson?: (personId: string | null) => void;
+  /** NutrientCompare row tap: "win" outlines this card, "dim" fades it. */
+  highlight?: "win" | "dim" | null;
   onRemove?: () => void;
   onAddToList?: () => void;
   onOpenProfile?: () => void;
@@ -86,7 +96,11 @@ export function ProductCard({
 
   return (
     <section
-      className={reveal ? "aisle-product-card aisle-reveal" : "aisle-product-card"}
+      className={
+        (reveal ? "aisle-product-card aisle-reveal" : "aisle-product-card") +
+        (highlight === "win" ? " is-win" : highlight === "dim" ? " is-dim" : "")
+      }
+      data-highlight={highlight ?? undefined}
       aria-label={product.name}
       data-testid={`product-card-${role ?? "A"}`}
     >
@@ -130,7 +144,20 @@ export function ProductCard({
         <div className="aisle-scores-row">
           <div className="aisle-nutri-group">
             <span className="aisle-nutri-label">Nutri-Score</span>
-            <NutriScoreSvg grade={product.nutriscore} size="md" />
+            {onNutriScore && product.nutriscore ? (
+              <button
+                type="button"
+                className="aisle-nutri-btn"
+                onClick={onNutriScore}
+                data-testid="card-nutriscore"
+                aria-label={`Nutri-Score ${product.nutriscore.toUpperCase()}: show A or B alternatives`}
+              >
+                <NutriScoreSvg grade={product.nutriscore} size="md" />
+                <ChevronRight size={14} aria-hidden />
+              </button>
+            ) : (
+              <NutriScoreSvg grade={product.nutriscore} size="md" />
+            )}
           </div>
           <NovaBadgeSvg group={product.nova} size="md" />
         </div>
@@ -166,7 +193,12 @@ export function ProductCard({
           )}
         </div>
 
-        <PersonCheckChips people={profile.people} product={product} />
+        <PersonCheckChips
+          people={profile.people}
+          product={product}
+          viewPersonId={viewPersonId}
+          onViewPerson={onViewPerson}
+        />
 
         <ProfileStrip match={profileMatch} onOpenProfile={onOpenProfile} />
 

@@ -4,6 +4,7 @@ import type { SupportedLang } from "./i18n";
 import type { ActiveMealPlan, CookStepItem, MealDish } from "./meal";
 import type { ProductSummary } from "./off";
 import type { HouseholdProfile } from "./profile";
+import type { GoalId, IngredientToken } from "./touch";
 import type { AddToListInput, ShoppingListItem } from "./shopping-list";
 
 export interface AisleRuntimeValue {
@@ -36,6 +37,14 @@ export interface AisleRuntimeValue {
   onSyncMealPlan?: (title: string, dishes: MealDish[]) => void;
   /** Opens full-screen cook mode for a dish or explicit CookSteps payload. */
   onStartCookMode?: (dishName: string, servings: number, steps?: CookStepItem[]) => void;
+  /** Active "My goals" (re-sort and filter every list, 0 model calls). */
+  goals?: GoalId[];
+  /** Tapping an ingredient word in IngredientText opens its card. */
+  onIngredientTap?: (token: IngredientToken) => void;
+  /** NutrientCompare row tap: index of the winning product (or null) to highlight on the page. */
+  onHighlightProduct?: (index: number | null) => void;
+  /** Counts one instant (model-free) answer for the session counter. */
+  noteInstant?: () => void;
   /** Checks whether a product code/name is already on the shopping list. */
   isInShoppingList?: (codeOrName: string) => boolean;
 }
